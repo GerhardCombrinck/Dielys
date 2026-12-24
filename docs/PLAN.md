@@ -125,15 +125,16 @@ Where Dielys is and what comes next. Short by design — the standard is in
 - [x] **Tick-off chime** — a short two-note chime when an item is ticked off, on Android and web,
       with a Settings switch (on by default). Android stays quiet when the phone is on silent or
       vibrate. One WAV for both apps, drawn by `docs/sound/make_chime.py`.
-- [x] **Account signal socket** (ADR 0017) — web 0.5.36. A browser had no way to hear about a change made
-      elsewhere unless that list was open: the lists screen went stale until the tab regained
-      focus, and a list made on the phone did not appear at all. Now one socket per browser for
+- [x] **Account signal socket** (ADR 0017) — web 0.5.36. A browser had no way to hear about a
+      change made elsewhere unless that list was open: the lists screen went stale until the tab
+      regained focus, and a list made on the phone did not appear at all. One socket per browser for
       the whole account (`GET /auth/signals`, held by `UsersRoom`) carries content-free
       `list-changed` and `memberships-changed` signals, and the web engine pulls what they name
       over HTTP. A timer underneath syncs every 20 s while the socket is down and every 5 min
       while it is up. Checked on prod on 2026-12-24: a list made on the phone appeared in an
-      open, unfocused browser about 1.4 s after the tap. Android could use the same socket in
-      place of one per list; not started.
+      open, unfocused browser about 1.4 s after the tap, and one made in the browser reached the
+      phone's open Lists screen in 2–4 s (by the wake push; Android is not on this socket).
+      Android could use the same socket in place of one per list; not started.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — hold the send button, say one item,
       release; it lands in the field cleaned up and you tap Done. Google's recognizer on the
       phone, then a small LLM on Workers AI that knows your items and learns from your fixes
