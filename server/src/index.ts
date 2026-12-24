@@ -6,6 +6,7 @@ import type { ErrorCode, MembershipRole, VoiceAction } from "@dielys/protocol";
 import { authenticate, authorizeAdmin, authorizeListAccess } from "./auth/authorize.js";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
+  bearerToken,
   isUsableSigningKey,
   signAccessToken,
   verifyInviteToken,
@@ -150,6 +151,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
         return await handleSetListNotify(request, env);
       case "/auth/ws-ticket":
         return await handleMintWsTicket(request, env, now);
+      case "/auth/signals":
+        return await handleSignals(request, env, url, now);
       case "/auth/sync-settings":
         return await handleSyncSettings(request, env);
       case "/voice/corrections":
@@ -928,6 +931,7 @@ async function handleSetListPosition(request: Request, env: Env): Promise<Respon
     auth.value.userId,
     parsed.value.listId,
     parsed.value.position,
+    auth.value.deviceId,
   );
   // 403 for a list the caller is not on, never 404 (L3).
   if (!result.ok) return errorResponse(result.code, 403);
@@ -956,6 +960,7 @@ async function handleSetListNotify(request: Request, env: Env): Promise<Response
     auth.value.userId,
     parsed.value.listId,
     parsed.value.events,
+    auth.value.deviceId,
   );
   // 403 for a list the caller is not on, never 404 (L3).
   if (!result.ok) return errorResponse(result.code, 403);
@@ -1015,6 +1020,37 @@ async function handleMintWsTicket(request: Request, env: Env, now: number): Prom
   if (!result.ok) return errorResponse(result.code, result.code === "rate-limited" ? 429 : 400);
 
   return Response.json(result.value);
+}
+
+/**
+ * `GET /auth/signals` (ADR 0017): the upgrade for the one socket a client
+ * holds for its whole account. Authenticated like a list socket's upgrade —
+ * bearer, or a browser's `?ticket=` (ADR 0009) — but with no membership check,
+ * because it is not for a list and nothing on it is list content.
+ *
+ * The URL handed to `UsersRoom` is built here from nothing. A caller's own
+ * `?userId=` never reaches the object: only a verified token's claims do, or
+ * the ticket, which the object redeems itself in the same call.
+ */
+async function handleSignals(request: Request, env: Env, url: URL, now: number): Promise<Response> {
+  if (request.method !== "GET") return errorResponse("malformed", 405);
+  if (request.headers.get("Upgrade") !== "websocket") return errorResponse("malformed", 426);
+
+  const target = new URL("https://users-room/signals");
+  target.searchParams.set("now", String(now));
+
+  if (bearerToken(request) !== null) {
+    const auth = await authenticate(request, env);
+    if (!auth.ok) return errorResponse(auth.code, auth.status);
+    target.searchParams.set("userId", auth.value.userId);
+    target.searchParams.set("deviceId", auth.value.deviceId);
+  } else {
+    const ticket = url.searchParams.get("ticket");
+    if (ticket === null) return errorResponse("unauthorized", 401);
+    target.searchParams.set("ticket", ticket);
+  }
+
+  return await usersRoom(env).fetch(new Request(target, request));
 }
 
 /**
@@ -1308,7 +1344,12 @@ async function handleClaimList(
   const auth = await authenticate(request, env);
   if (!auth.ok) return errorResponse(auth.code, auth.status);
 
-  const result = await usersRoom(env).claimList(auth.value.userId, listId, now);
+  const result = await usersRoom(env).claimList(
+    auth.value.userId,
+    listId,
+    now,
+    auth.value.deviceId,
+  );
   if (!result.ok) return errorResponse(result.code, 403);
 
   return Response.json({ listId, role: "owner", alreadyMember: result.value.alreadyMember });
@@ -1390,6 +1431,7 @@ async function handleRemoveMember(
     auth.value.principal.userId,
     listId,
     targetUserId,
+    auth.value.principal.deviceId,
   );
   if (!result.ok) return errorResponse(result.code, 403);
 
@@ -1422,6 +1464,7 @@ async function handleAcceptInvite(request: Request, env: Env, now: number): Prom
     "member",
     now,
     invite.claims.email,
+    auth.value.deviceId,
   );
   if (!result.ok) return errorResponse(result.code, result.code === "forbidden" ? 403 : 404);
 

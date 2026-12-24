@@ -1,12 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+  type AccountSignal,
   type AuthErrorCode,
+  type ErrorCode,
   type ListMember,
+  MAX_ACCOUNT_SOCKETS_PER_USER,
   MAX_STORED_VOICE_CORRECTIONS,
   type Membership,
   type MembershipRole,
   NOTIFY_EVENTS,
   type NotifyEvent,
+  SIGNAL_LIST_CHANGED,
+  SIGNAL_MEMBERSHIPS_CHANGED,
   type SyncSettings,
   type SyncSettingsPatch,
   type VoiceCorrectionRecord,
@@ -102,6 +107,7 @@ import {
   selectMagicLinkByRequestId,
   selectMembership,
   selectMemberships,
+  selectMemberUserIds,
   selectRateLimit,
   selectRefreshToken,
   selectRolesForUser,
@@ -173,6 +179,19 @@ export interface Session {
   refreshToken: string;
 }
 
+/** What an account socket carries between frames, so it survives hibernation
+ * (ADR 0017). The user id is also the socket's tag, which is how a signal
+ * finds it; the device id is how a signal skips the device that already knows. */
+interface AccountSocketSession {
+  userId: string;
+  deviceId: string;
+}
+
+/** Nobody already knows — the default for a signal with no author device. */
+const NO_DEVICES: ReadonlySet<string> = new Set();
+
+const MEMBERSHIPS_CHANGED: AccountSignal = { type: SIGNAL_MEMBERSHIPS_CHANGED };
+
 /**
  * Singleton Durable Object (idFromName("users-v1")) holding accounts,
  * device-scoped refresh tokens, and list membership. See
@@ -216,6 +235,119 @@ export class UsersRoom extends DurableObject {
         applyPendingMigrations(this.sql, USERS_MIGRATIONS);
       });
     });
+
+    // Liveness for the account sockets without waking this object, exactly as
+    // ListRoom does it: the runtime answers the client's ping from the edge.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  // --- Account signals (ADR 0017) -------------------------------------------
+
+  /**
+   * The one thing this object is reached for over `fetch` rather than RPC: the
+   * account socket's upgrade, because a WebSocket has to come back on a
+   * Response. Reached only from the Worker's `/auth/signals` route, which
+   * builds this URL from scratch — either a `ticket` the browser presented, or
+   * the `userId` and `deviceId` of a bearer token it has already verified.
+   * Nothing a client put on its own query string arrives here.
+   *
+   * A ticket is redeemed in this same call rather than in one before it, so
+   * opening the socket costs one round trip to this object.
+   */
+  override async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname !== "/signals") return jsonError("malformed", 404);
+    if (request.headers.get("Upgrade") !== "websocket") return jsonError("malformed", 426);
+
+    // `Number(null)` is 0, which would make every ticket look unexpired.
+    const nowParam = url.searchParams.get("now");
+    const now = Number(nowParam);
+    if (nowParam === null || !Number.isSafeInteger(now)) return jsonError("malformed", 400);
+
+    let session: AccountSocketSession;
+    const ticket = url.searchParams.get("ticket");
+    if (ticket !== null) {
+      const redeemed = await this.redeemWsTicket(ticket, now);
+      if (!redeemed.ok) return jsonError("unauthorized", 401);
+      session = redeemed.value;
+    } else {
+      const userId = url.searchParams.get("userId");
+      const deviceId = url.searchParams.get("deviceId");
+      if (userId === null || deviceId === null) return jsonError("malformed", 400);
+      session = { userId, deviceId };
+    }
+
+    // An access token outlives its account by up to fifteen minutes (ADR 0007).
+    if (selectUserById(this.sql, session.userId) === null) return jsonError("unauthorized", 401);
+
+    if (this.ctx.getWebSockets(session.userId).length >= MAX_ACCOUNT_SOCKETS_PER_USER) {
+      log("warn", "usersroom.signals.too-many", { userId: session.userId });
+      return jsonError("rate-limited", 429);
+    }
+
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    // Hibernation, not addEventListener (D3), tagged so a signal for one
+    // account does not have to walk every socket this singleton holds.
+    this.ctx.acceptWebSocket(server, [session.userId]);
+    server.serializeAttachment(session);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** The client sends nothing here but `ping`, which never reaches this
+   * method. Anything else is ignored rather than answered: every frame this
+   * socket sends is read as a hint to sync, and an error frame would be one. */
+  override async webSocketMessage(_ws: WebSocket, _message: string | ArrayBuffer): Promise<void> {}
+
+  override async webSocketClose(ws: WebSocket, code: number, _reason: string): Promise<void> {
+    // Same reserved-code rule as ListRoom.webSocketClose: 1005 and 1006 are
+    // reported by the runtime but may not be sent back.
+    try {
+      ws.close(code === 1005 || code === 1006 ? 1000 : code);
+    } catch (err) {
+      log("debug", "usersroom.signals.close-failed", { error: String(err) });
+    }
+  }
+
+  /**
+   * Sends one signal to every account socket of [userIds], except those of a
+   * device in [informed] — the one that made the change, or one that has had
+   * it over a list socket already.
+   *
+   * Who is in [userIds] is the caller's decision and is always read from the
+   * membership table at this moment. A signal carries no content (the type in
+   * `protocol/src/signal.ts` cannot), so this is a fan-out of hints, not a
+   * second place that decides who may read a list (L3).
+   */
+  private signal(
+    userIds: Iterable<string>,
+    signal: AccountSignal,
+    informed: ReadonlySet<string> = NO_DEVICES,
+  ): void {
+    const payload = JSON.stringify(signal);
+    for (const userId of new Set(userIds)) {
+      for (const socket of this.ctx.getWebSockets(userId)) {
+        const session = socket.deserializeAttachment() as AccountSocketSession | null;
+        if (session !== null && informed.has(session.deviceId)) continue;
+        try {
+          socket.send(payload);
+        } catch (err) {
+          // A dead socket must not fail the write being announced; its owner
+          // syncs when it reconnects.
+          log("warn", "usersroom.signals.send-failed", { error: String(err) });
+        }
+      }
+    }
+  }
+
+  /** `memberships-changed` for [userIds], skipping the device that caused it. */
+  private membershipsChanged(userIds: Iterable<string>, byDeviceId?: string): void {
+    this.signal(
+      userIds,
+      MEMBERSHIPS_CHANGED,
+      byDeviceId === undefined ? NO_DEVICES : new Set([byDeviceId]),
+    );
   }
 
   /**
@@ -844,6 +976,19 @@ export class UsersRoom extends DurableObject {
       deleteUser(this.sql, userId);
     });
 
+    // The account's own sockets go with it, and whoever is left on a list it
+    // shared is one member fewer — and possibly its owner now (ADR 0017).
+    for (const socket of this.ctx.getWebSockets(userId)) {
+      try {
+        socket.close(1008, "account-deleted");
+      } catch (err) {
+        log("warn", "usersroom.signals.close-failed", { error: String(err) });
+      }
+    }
+    this.membershipsChanged(
+      erasure.sharedLists.flatMap((listId) => selectMemberUserIds(this.sql, listId)),
+    );
+
     log("info", "usersroom.account.deleted", {
       userId,
       erased: erasure.erasedLists.length,
@@ -972,6 +1117,7 @@ export class UsersRoom extends DurableObject {
     callerUserId: string,
     listId: string,
     targetUserId: string,
+    byDeviceId?: string,
   ): Promise<UsersResult<{ listId: string; userId: string }>> {
     const caller = selectMembership(this.sql, callerUserId, listId);
     if (caller === null) return { ok: false, code: "forbidden" };
@@ -992,6 +1138,8 @@ export class UsersRoom extends DurableObject {
     });
     if (!removed) return { ok: false, code: "forbidden" };
 
+    // The one who left loses the list; everybody still on it is one fewer.
+    this.membershipsChanged([targetUserId, ...selectMemberUserIds(this.sql, listId)], byDeviceId);
     log("info", "usersroom.membership.removed", { listId, removingSelf });
     return { ok: true, value: { listId, userId: targetUserId } };
   }
@@ -1009,6 +1157,7 @@ export class UsersRoom extends DurableObject {
     userId: string,
     listId: string,
     position: string,
+    byDeviceId?: string,
   ): Promise<UsersResult<{ listId: string; position: string }>> {
     let moved = false;
     this.ctx.storage.transactionSync(() => {
@@ -1018,6 +1167,7 @@ export class UsersRoom extends DurableObject {
       log("warn", "usersroom.position.not-a-member", { userId, listId });
       return { ok: false, code: "forbidden" };
     }
+    this.membershipsChanged([userId], byDeviceId);
     return { ok: true, value: { listId, position } };
   }
 
@@ -1031,6 +1181,7 @@ export class UsersRoom extends DurableObject {
     userId: string,
     listId: string,
     events: NotifyEvent[],
+    byDeviceId?: string,
   ): Promise<UsersResult<{ listId: string; events: NotifyEvent[] }>> {
     let changed = false;
     this.ctx.storage.transactionSync(() => {
@@ -1040,6 +1191,7 @@ export class UsersRoom extends DurableObject {
       log("warn", "usersroom.notify.not-a-member", { userId, listId });
       return { ok: false, code: "forbidden" };
     }
+    this.membershipsChanged([userId], byDeviceId);
     // Answered in the protocol's order, the same way `/auth/memberships` reads
     // it back, so a client comparing the two never sees a spurious difference.
     return { ok: true, value: { listId, events: NOTIFY_EVENTS.filter((e) => events.includes(e)) } };
@@ -1121,6 +1273,7 @@ export class UsersRoom extends DurableObject {
     role: MembershipRole,
     now: number,
     expectedEmail?: string,
+    byDeviceId?: string,
   ): Promise<UsersResult<{ alreadyMember: boolean }>> {
     const user = selectUserById(this.sql, userId);
     if (user === null) return { ok: false, code: "not-found" };
@@ -1143,6 +1296,8 @@ export class UsersRoom extends DurableObject {
     this.ctx.storage.transactionSync(() => {
       insertMembership(this.sql, userId, listId, role, new Date(now).toISOString());
     });
+    // The joiner gains a list; everybody already on it gains a member.
+    this.membershipsChanged(selectMemberUserIds(this.sql, listId), byDeviceId);
     log("info", "usersroom.membership.added", { userId, listId, role });
     return { ok: true, value: { alreadyMember: false } };
   }
@@ -1164,6 +1319,7 @@ export class UsersRoom extends DurableObject {
     userId: string,
     listId: string,
     now: number,
+    byDeviceId?: string,
   ): Promise<UsersResult<{ alreadyMember: boolean }>> {
     const existing = selectMembership(this.sql, userId, listId);
     if (existing !== null) return { ok: true, value: { alreadyMember: true } };
@@ -1176,6 +1332,8 @@ export class UsersRoom extends DurableObject {
     this.ctx.storage.transactionSync(() => {
       insertMembership(this.sql, userId, listId, "owner", new Date(now).toISOString());
     });
+    // This account's other devices have a list they have never heard of.
+    this.membershipsChanged([userId], byDeviceId);
     log("info", "usersroom.list.claimed", { userId, listId });
     return { ok: true, value: { alreadyMember: false } };
   }
@@ -1247,10 +1405,21 @@ export class UsersRoom extends DurableObject {
   ): Promise<void> {
     recordListHead(this.sql, listId, seq);
 
+    // After the head, so a client that answers a signal by asking for its
+    // memberships already sees it. Before the push, and not dependent on it:
+    // a deployment with no FCM credential still has browsers (ADR 0017).
+    const already = new Set(connected);
+    if (this.ctx.getWebSockets().length > 0) {
+      this.signal(
+        selectMemberUserIds(this.sql, listId),
+        { type: SIGNAL_LIST_CHANGED, listId, seq },
+        already,
+      );
+    }
+
     const sender = this.fcm();
     if (sender === null) return;
 
-    const already = new Set(connected);
     const targets: WakeTarget[] = planWake(
       selectDevicesForList(this.sql, listId),
       already,
@@ -1396,6 +1565,15 @@ export class UsersRoom extends DurableObject {
 
     return { userId, refreshToken: token };
   }
+}
+
+/** The same body the Worker's `errorResponse` sends: a stable code, nothing
+ * internal (D4). */
+function jsonError(code: ErrorCode, status: number): Response {
+  return new Response(JSON.stringify({ type: "error", code, idempotencyKey: null }), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 }
 
 /**

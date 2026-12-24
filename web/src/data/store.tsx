@@ -10,6 +10,9 @@
  * - Other tabs of the same browser share the database; a `BroadcastChannel`
  *   ping after each write makes them reload it, so an item added in one tab
  *   shows up in the other.
+ * - Changes made somewhere else arrive by the account socket telling the
+ *   engine to go and look, with a timer underneath for when it cannot
+ *   (ADR 0017).
  * - A browser that refuses IndexedDB (some private modes) still works — it
  *   just keeps everything in memory, which is what this client did before.
  */
@@ -21,6 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { AccountSocket } from "../api/accountSocket.js";
 import {
   catchUp,
   claimList,
@@ -29,6 +33,7 @@ import {
   setListNotify,
   setListPosition,
 } from "../api/lists.js";
+import { Freshness } from "./freshness.js";
 import { IdbPersistence, loadAll, openDb, resetFor } from "./idb.js";
 import { Replica } from "./replica.js";
 import { Repository } from "./repository.js";
@@ -42,6 +47,9 @@ export interface DataStore {
 }
 
 const CHANNEL_NAME = "dielys.replica";
+/** Coming back to a tab fires `focus` and `visibilitychange` together. One
+ * sync answers both. */
+const SAME_MOMENT_MS = 250;
 
 const api: SyncApi = {
   memberships: getMemberships,
@@ -132,7 +140,40 @@ async function start(userId: string, deviceId: string, control: Control): Promis
     };
   }
 
-  const syncNow = () => engine.request("sync");
+  // Everything that asks for a sync from outside the engine comes through
+  // here, so the timer below knows when one last went out.
+  let lastAsked = Number.NEGATIVE_INFINITY;
+  const syncNow = () => {
+    const now = Date.now();
+    if (now - lastAsked < SAME_MOMENT_MS) return;
+    lastAsked = now;
+    freshness.noteSync();
+    engine.request("sync");
+  };
+
+  // How this browser hears about a change made on another device: the server
+  // says which list moved, the engine pulls it (ADR 0017).
+  const signals = new AccountSocket({
+    // Never folded into a sync asked for a moment ago: that one may have read
+    // the server before this socket was there to hear what happened next. The
+    // engine runs it after whatever is already going.
+    onOpen: () => {
+      freshness.noteSync();
+      engine.request("sync");
+    },
+    onSignal: (hint) => engine.signal(hint),
+  });
+  const freshness = new Freshness({
+    sync: syncNow,
+    connected: () => signals.connected,
+    visible: () => document.visibilityState === "visible",
+    now: Date.now,
+  });
+  cleanups.push(() => {
+    signals.stop();
+    freshness.stop();
+  });
+
   const onVisible = () => {
     if (document.visibilityState === "visible") syncNow();
   };
@@ -145,7 +186,9 @@ async function start(userId: string, deviceId: string, control: Control): Promis
     document.removeEventListener("visibilitychange", onVisible);
   });
 
-  engine.request("sync");
+  syncNow();
+  signals.start();
+  freshness.start();
   return { store, db };
 }
 

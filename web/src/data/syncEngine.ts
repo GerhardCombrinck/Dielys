@@ -18,7 +18,9 @@ import type {
   SetListNotifyRequest,
   SetListPositionRequest,
 } from "@dielys/protocol";
+import { SIGNAL_LIST_CHANGED } from "@dielys/protocol";
 import { ApiError } from "../api/client.js";
+import type { Hint } from "../api/signals.js";
 import type { OutboxRow, Replica } from "./replica.js";
 
 export interface SyncApi {
@@ -66,6 +68,13 @@ export class SyncEngine {
    * list, which bounds how long a lost head report can leave one behind —
    * the web's stand-in for Android's daily sweep, since a tab rarely lives a day. */
   private sweepDone = false;
+  /** Lists whose changelog has answered since this page loaded. A list the
+   * server has no head for (`maxSeq: null`) has to be asked — but once, not on
+   * every sync: after it has answered, a head that is still null means no
+   * write has been recorded since, the same as a head that equals the cursor
+   * (ADR 0017). Without this the timer under the account socket would pull
+   * every such list every time it fired. */
+  private readonly asked = new Set<string>();
   /** One pull per list at a time — the socket's hello, opening the list and
    * a full sync can all ask for the same one at once. */
   private readonly pulling = new Map<string, Promise<SyncOutcome>>();
@@ -174,9 +183,10 @@ export class SyncEngine {
   }
 
   private isCaughtUp(listId: string, head: number | undefined): boolean {
-    return (
-      head !== undefined && this.replica.hasCursor(listId) && this.replica.cursor(listId) >= head
-    );
+    if (head === undefined) return this.asked.has(listId);
+    // An empty changelog leaves no cursor behind, so having asked counts too.
+    const known = this.replica.hasCursor(listId) || this.asked.has(listId);
+    return known && this.replica.cursor(listId) >= head;
   }
 
   /**
@@ -231,8 +241,32 @@ export class SyncEngine {
       if (this.stopped) return "success";
       this.replica.applyAll(page.changes);
       // An empty page that still claims more would loop forever.
-      if (!page.truncated || page.changes.length === 0) return "success";
+      if (!page.truncated || page.changes.length === 0) {
+        this.asked.add(listId);
+        return "success";
+      }
     }
+  }
+
+  /**
+   * A hint from the account socket (ADR 0017): something moved, go and look.
+   * It carries no content, so nothing is applied from it — a named list that
+   * is past this browser's cursor is pulled over HTTP like any other catch-up
+   * (F5.6), and anything else (a list never heard of, a membership change, a
+   * kind of signal this build does not know) is answered with a full sync,
+   * which is always a correct response to a hint.
+   */
+  signal(hint: Hint): void {
+    if (hint.type === SIGNAL_LIST_CHANGED && this.replica.getList(hint.listId) !== null) {
+      // Already here: this browser made the change, or its list socket had it.
+      if (hint.seq <= this.replica.cursor(hint.listId)) return;
+      void this.catchUp(hint.listId).then((outcome) => {
+        // The run loop is what retries with backoff; a bare pull does not.
+        if (outcome !== "success") this.request("sync");
+      });
+      return;
+    }
+    this.request("sync");
   }
 
   /** A change pushed over the socket. A gap pulls the missing range over HTTP. */

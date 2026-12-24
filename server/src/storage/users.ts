@@ -350,6 +350,19 @@ export function countListMembers(sql: SqlStorage, listId: string): number {
 }
 
 /**
+ * Whose account sockets hear about a change to this list (ADR 0017). Read at
+ * the moment a signal is sent, never remembered from when a socket connected,
+ * so somebody taken off the list stops hearing about it at once.
+ */
+export function selectMemberUserIds(sql: SqlStorage, listId: string): string[] {
+  const cursor = sql.exec(
+    "SELECT user_id FROM memberships WHERE list_id = ? ORDER BY user_id",
+    listId,
+  );
+  return [...cursor].map((row) => String(row.user_id));
+}
+
+/**
  * The caller's lists in the caller's own order (PROTOCOL.md "Ordering the
  * lists").
  *

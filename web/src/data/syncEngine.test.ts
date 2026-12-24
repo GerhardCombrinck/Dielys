@@ -13,7 +13,7 @@ import type {
   Task,
   TaskList,
 } from "@dielys/protocol";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client.js";
 import { Replica } from "./replica.js";
 import { Repository } from "./repository.js";
@@ -26,6 +26,11 @@ class FakeServer implements SyncApi {
   readonly changelogs = new Map<string, ChangeEnvelope[]>();
   readonly members = new Map<string, Membership>();
   readonly sentKeys: string[] = [];
+  /** How often each was asked, so a test can tell a targeted pull from a full sync. */
+  membershipsCalls = 0;
+  readonly changesCalls: string[] = [];
+  /** Lists the server has no recorded head for (`maxSeq: null`). */
+  readonly noHead = new Set<string>();
   private readonly seen = new Map<string, MutationAck>();
   private clock = 0;
 
@@ -36,14 +41,16 @@ class FakeServer implements SyncApi {
 
   async memberships(): Promise<Membership[]> {
     this.check();
+    this.membershipsCalls += 1;
     return [...this.members.values()].map((m) => ({
       ...m,
-      maxSeq: this.changelogs.get(m.listId)?.length ?? 0,
+      maxSeq: this.noHead.has(m.listId) ? null : (this.changelogs.get(m.listId)?.length ?? 0),
     }));
   }
 
   async changes(listId: string, since: number): Promise<CatchUpResponse> {
     this.check();
+    this.changesCalls.push(listId);
     const log = this.changelogs.get(listId) ?? [];
     const after = log.filter((c) => c.seq > since);
     const page = after.slice(0, this.pageSize);
@@ -165,6 +172,25 @@ async function createSyncedList(title = "Shop"): Promise<string> {
   const id = repo.createList(title);
   expect(await engine.sync()).toBe("success");
   return id;
+}
+
+/** Another device's edit, written straight into the server's changelog. */
+function theirs(
+  listId: string,
+  entityId: string,
+  patch: object,
+  entityType: "task" | "list" = "task",
+): void {
+  server.record(listId, {
+    type: "mutate",
+    protocolVersion: 2,
+    listId,
+    idempotencyKey: `theirs-${entityId}-${Math.random()}`,
+    deviceId: "other",
+    entityId,
+    entityType,
+    patch,
+  } as Mutation);
 }
 
 describe("local-first writes", () => {
@@ -353,6 +379,154 @@ describe("pulling", () => {
     server.members.delete(listId);
     expect(await engine.sync()).toBe("success");
     expect(replica.getList(listId)).toBeNull();
+  });
+});
+
+describe("lists the server has no head for (ADR 0017)", () => {
+  const shared = (listId: string) => {
+    server.members.set(listId, {
+      listId,
+      role: "member",
+      position: null,
+      memberCount: 2,
+      maxSeq: null,
+      notify: [],
+    });
+    server.noHead.add(listId);
+    theirs(listId, listId, { title: "Theirs" }, "list");
+  };
+
+  it("asks once, then not again until the head moves", async () => {
+    await createSyncedList();
+    shared("no-head");
+
+    // Never asked: `null` means ask, never "nothing new".
+    expect(await engine.sync()).toBe("success");
+    expect(server.changesCalls).toContain("no-head");
+    expect(replica.getList("no-head")?.list?.title).toBe("Theirs");
+
+    // Asked and answered. A head that is still null has had no write since.
+    server.changesCalls.length = 0;
+    expect(await engine.sync()).toBe("success");
+    expect(await engine.sync()).toBe("success");
+    expect(server.changesCalls).toEqual([]);
+
+    // A write records a head, and a head past the cursor is pulled as ever.
+    server.noHead.delete("no-head");
+    theirs("no-head", "t1", { title: "Melk", position: "a0" });
+    expect(await engine.sync()).toBe("success");
+    expect(server.changesCalls).toEqual(["no-head"]);
+    expect(replica.getTask("t1")?.title).toBe("Melk");
+  });
+
+  it("asks every list again after a reload, whatever the heads say", async () => {
+    await createSyncedList();
+    shared("no-head");
+    expect(await engine.sync()).toBe("success");
+
+    // A new page load: a new engine over the same stored replica.
+    engine = new SyncEngine(replica, server);
+    server.changesCalls.length = 0;
+    expect(await engine.sync()).toBe("success");
+    expect(server.changesCalls).toContain("no-head");
+  });
+});
+
+describe("account signals (ADR 0017)", () => {
+  afterEach(() => {
+    engine.stop();
+    vi.useRealTimers();
+  });
+
+  it("pulls just the list a signal names, without asking for memberships", async () => {
+    const listId = await createSyncedList();
+    const other = await createSyncedList("Other");
+    theirs(listId, "t1", { title: "Melk", position: "a0" });
+    server.membershipsCalls = 0;
+    server.changesCalls.length = 0;
+
+    engine.signal({ type: "list-changed", listId, seq: 2 });
+    // The same in-flight pull the signal started.
+    expect(await engine.catchUp(listId)).toBe("success");
+
+    expect(replica.getTask("t1")?.title).toBe("Melk");
+    expect(server.changesCalls).toEqual([listId]);
+    expect(server.changesCalls).not.toContain(other);
+    expect(server.membershipsCalls).toBe(0);
+  });
+
+  it("does nothing for a change it already has", async () => {
+    const listId = await createSyncedList();
+    server.membershipsCalls = 0;
+    server.changesCalls.length = 0;
+
+    // Its own write, or one its list socket delivered: the cursor is there.
+    engine.signal({ type: "list-changed", listId, seq: replica.cursor(listId) });
+    await Promise.resolve();
+
+    expect(server.changesCalls).toEqual([]);
+    expect(server.membershipsCalls).toBe(0);
+  });
+
+  it("finds a list it has never heard of by syncing in full", async () => {
+    await createSyncedList();
+    server.members.set("made-elsewhere", {
+      listId: "made-elsewhere",
+      role: "owner",
+      position: null,
+      memberCount: 1,
+      maxSeq: null,
+      notify: [],
+    });
+    theirs("made-elsewhere", "made-elsewhere", { title: "Test2" }, "list");
+
+    engine.signal({ type: "list-changed", listId: "made-elsewhere", seq: 1 });
+
+    await vi.waitFor(() => {
+      expect(replica.getList("made-elsewhere")?.list?.title).toBe("Test2");
+    });
+  });
+
+  it("syncs in full when the memberships changed, or the signal is one it does not know", async () => {
+    await createSyncedList();
+
+    server.membershipsCalls = 0;
+    engine.signal({ type: "memberships-changed" });
+    await vi.waitFor(() => expect(server.membershipsCalls).toBe(1));
+
+    engine.signal({ type: "unknown" });
+    await vi.waitFor(() => expect(server.membershipsCalls).toBe(2));
+  });
+
+  it("keeps trying when the pull a signal asked for fails", async () => {
+    const listId = await createSyncedList();
+    theirs(listId, "t1", { title: "Melk", position: "a0" });
+    vi.useFakeTimers();
+
+    server.offline = true;
+    engine.signal({ type: "list-changed", listId, seq: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(replica.getTask("t1")).toBeNull();
+
+    // Back online: the run loop's backoff, not another signal, is what retries.
+    server.offline = false;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(replica.getTask("t1")?.title).toBe("Melk");
+  });
+
+  it("ignores a signal after it has been stopped", async () => {
+    const listId = await createSyncedList();
+    theirs(listId, "t1", { title: "Melk", position: "a0" });
+    server.changesCalls.length = 0;
+    server.membershipsCalls = 0;
+
+    engine.stop();
+    engine.signal({ type: "list-changed", listId, seq: 2 });
+    engine.signal({ type: "memberships-changed" });
+    await Promise.resolve();
+
+    expect(server.changesCalls).toEqual([]);
+    expect(server.membershipsCalls).toBe(0);
   });
 });
 

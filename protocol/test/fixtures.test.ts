@@ -9,6 +9,11 @@ import {
 } from "../src/auth.js";
 import { PUSH_TYPE_SYNC } from "../src/push.js";
 import {
+  type AccountSignal,
+  SIGNAL_LIST_CHANGED,
+  SIGNAL_MEMBERSHIPS_CHANGED,
+} from "../src/signal.js";
+import {
   type ChangeEnvelope,
   type ClientMessage,
   MAX_POSITION_LENGTH,
@@ -27,7 +32,8 @@ import { PROTOCOL_VERSION } from "../src/version.js";
  * holds whole wire messages, which carry a `type` discriminator;
  * `fixtures/auth/` holds plain-HTTP auth request/response shapes (ADR 0009 is
  * the first of these — most of `auth.ts` predates this directory and has no
- * fixture yet).
+ * fixture yet); `fixtures/signals/` holds what the account socket sends
+ * (ADR 0017).
  */
 
 const fixturesDir = join(import.meta.dirname, "..", "fixtures");
@@ -47,6 +53,7 @@ const messageFixtures = load("messages");
 const pushFixtures = load("push");
 const authFixtures = load("auth");
 const voiceFixtures = load("voice");
+const signalFixtures = load("signals");
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -64,6 +71,7 @@ describe("protocol fixtures round-trip (F4)", () => {
     ...pushFixtures,
     ...authFixtures,
     ...voiceFixtures,
+    ...signalFixtures,
   ]) {
     it(`${file} round-trips through JSON without data loss`, () => {
       expect(JSON.parse(JSON.stringify(parsed))).toEqual(parsed);
@@ -93,6 +101,42 @@ describe("wake push fixtures carry nothing but a hint to sync (M1)", () => {
       // it, so `seq` is a decimal string the client parses back.
       expect(typeof payload.seq).toBe("string");
       expect(Number.isSafeInteger(Number(payload.seq))).toBe(true);
+    });
+  }
+});
+
+/**
+ * The same kind of rule as M1, for the same reason (ADR 0017): a signal names
+ * what moved and nothing else. Each key list below is complete, so a list name
+ * added to one fails here.
+ */
+describe("account signal fixtures carry nothing but a hint to sync (ADR 0017)", () => {
+  // Every member of AccountSignal, listed by hand: a new signal with no
+  // fixture, or a fixture with no key list, fails here.
+  const keys: Record<AccountSignal["type"], string[]> = {
+    [SIGNAL_LIST_CHANGED]: ["listId", "seq", "type"],
+    [SIGNAL_MEMBERSHIPS_CHANGED]: ["type"],
+  };
+
+  const types = signalFixtures.map((f) => (isRecord(f.parsed) ? f.parsed["type"] : undefined));
+  for (const type of Object.keys(keys)) {
+    it(`has a fixture for "${type}"`, () => {
+      expect(types).toContain(type);
+    });
+  }
+
+  for (const { file, parsed } of signalFixtures) {
+    it(file, () => {
+      expect(isRecord(parsed)).toBe(true);
+      const signal = parsed as Record<string, unknown>;
+      const expected = keys[signal["type"] as AccountSignal["type"]];
+      expect(expected).toBeDefined();
+      expect(Object.keys(signal).sort()).toEqual(expected);
+      if (signal["type"] === SIGNAL_LIST_CHANGED) {
+        expect(typeof signal["listId"]).toBe("string");
+        // A JSON number here, unlike the wake push: this never goes through FCM.
+        expect(Number.isSafeInteger(signal["seq"])).toBe(true);
+      }
     });
   }
 });

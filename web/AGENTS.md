@@ -20,7 +20,8 @@ a tap and the screen.
 | `replica.ts` — lists, tasks, cursors, outbox; `apply()` | Room tables + `ChangeApplier.kt` |
 | `idb.ts` — IndexedDB persistence, one transaction per write | Room / `withTransaction` |
 | `repository.ts` — every user action as a local commit | `DielysRepository.kt` |
-| `syncEngine.ts` — drain, memberships, catch-up, backoff | `SyncEngine.kt` + `WorkManager` |
+| `syncEngine.ts` — drain, memberships, catch-up, backoff, signals | `SyncEngine.kt` + `WorkManager` |
+| `freshness.ts` — the timer under the account socket | the periodic `WorkManager` sync |
 | `store.tsx` — per-account lifecycle, React bindings | Hilt wiring |
 
 The rules in `android/.../data/sync/AGENTS.md` apply here unchanged:
@@ -45,10 +46,37 @@ database, with a `BroadcastChannel` reload after each write and a Web Lock aroun
 sync per page load pulls every list instead of Android's daily sweep; sign-out erases the replica,
 and data belonging to another user id is wiped on open.
 
+### Hearing about changes made elsewhere
+
+A browser has no push, so [ADR 0017](../docs/adr/0017-account-signal-socket.md) gives it one
+socket for the whole account: `src/api/accountSocket.ts` on `GET /auth/signals`. The server sends
+content-free signals down it (`src/api/signals.ts` reads them): `list-changed {listId, seq}` and
+`memberships-changed`. `SyncEngine.signal` answers a named list that is past its cursor with a
+plain HTTP catch-up of that list, and everything else — a list it has never heard of, a
+membership change, a signal this build does not know — with a full sync. Nothing is ever applied
+from a signal itself; it is the web's equivalent of the wake push (M1), not a second transport.
+
+- The socket is not relied on. `src/data/freshness.ts` syncs on a timer while the tab is visible:
+  every 20 seconds when the socket is down, every 5 minutes when it is up.
+- The socket opening always runs a full sync, to cover what was sent while it was closed. It is
+  deliberately not folded into a sync asked for a moment earlier, which may have read the server
+  before the socket was there.
+- Everything else outside the engine that wants a sync goes through `store.tsx`'s `syncNow`,
+  which folds `focus` and `visibilitychange` firing together into one and tells the timer.
+- A list the server has no head for (`Membership.maxSeq` null) is pulled on the first sync of a
+  page load like every other list, then not again until its head moves (`SyncEngine.asked`).
+  Don't "fix" that back to pulling it on every sync: the timer would then pull every such list
+  every 20 seconds.
+- The per-list socket in `useTaskBoard` stays. It delivers the change itself for the list that is
+  open; a signal only delivers a reason to fetch it.
+
 Tests: `src/data/replica.test.ts` (the F5 rules) and `src/data/syncEngine.test.ts` (the H3
-scenarios this client can reach, against a fake server with a real changelog). Pure logic also
-keeps its fixture-verified tests (`src/domain/position.test.ts` against
-`protocol/fixtures/positions.json`).
+scenarios this client can reach, and the signal handling, against a fake server with a real
+changelog). `src/api/accountSocket.test.ts` covers reconnecting and a socket that dies silently,
+against a stand-in socket and fake timers; `src/api/signals.test.ts` parses the protocol's own
+fixtures; `src/data/freshness.test.ts` covers the timer. `store.tsx` itself has no tests — the
+suite runs without a DOM. Pure logic also keeps its fixture-verified tests
+(`src/domain/position.test.ts` against `protocol/fixtures/positions.json`).
 
 Guest/offline mode (`HANDOFF-67-guest-mode.md`, Android-only, issue #67) is unrelated to this
 and not in scope here.
@@ -147,6 +175,7 @@ first (`server/wrangler.jsonc`).
 - Tracking issue: #74 — all six build phases are done (auth, scaffold, lists/tasks, sharing,
   settings/account, this doc pass), deployed to dielys.com.
 - `docs/adr/0009-web-websocket-ticket-auth.md` — the WebSocket auth decision.
+- `docs/adr/0017-account-signal-socket.md` — the account socket and the timer under it.
 - `docs/adr/0007-account-deletion.md` — why account deletion has two paths and erases rather
   than tombstones.
 - `protocol/PROTOCOL.md` — the wire contract this client and `server/` both implement.

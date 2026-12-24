@@ -113,6 +113,7 @@ rules are CODE_STANDARD.md L1–L3.
 | GET | `/auth/memberships` | access token | Lists the caller can reach, in the caller's own order |
 | POST | `/auth/memberships/position` | access token | `SetListPositionRequest` → `SetListPositionResponse` |
 | POST | `/auth/ws-ticket` | access token | No body → `WsTicketResponse`. See "Authenticating the WebSocket from a browser" |
+| GET | `/auth/signals` | access token or ticket | WebSocket upgrade. See "Account signals" |
 | GET | `/auth/sync-settings` | access token | No body → `SyncSettings`. See "Background sync setting" |
 | PATCH | `/auth/sync-settings` | access token | `SyncSettingsPatch` → `SyncSettings`. See "Background sync setting" |
 | POST | `/lists/{listId}` | access token | Claim a client-generated list id as owner |
@@ -304,6 +305,50 @@ half-hourly `WorkManager` sync is the floor under it (H3.12).
 The device the token is filed under comes from the access token's `deviceId` claim, not from
 the body: a client must not be able to register a push token against somebody else's device.
 
+## Account signals (ADR 0017)
+
+Types in `src/signal.ts`. One socket per signed-in client, for the whole account rather than for
+one list: `GET /auth/signals`, a WebSocket upgrade. It exists so that a client with no push
+channel — a browser — still hears that something changed on a list it does not have open, or
+that it has a list it has never heard of.
+
+A signal is a **hint to sync**, held to the wake push's rule (M1): it names what moved and never
+what it moved to. There are two, and these are their complete key sets:
+
+```json
+{ "type": "list-changed", "listId": "01936b2a-4c3d-7e8f-9a0b-1c2d3e4f5a6b", "seq": 7 }
+{ "type": "memberships-changed" }
+```
+
+- **`list-changed`** — a list this account is on has a change this device was not already sent.
+  Not sent to the device that made the write, nor to one holding that list's own socket, which
+  has had the change itself. `seq` is a JSON number; the wake push's decimal string is FCM's
+  constraint and does not apply here. The client pulls `GET /lists/{listId}/changes?since=cursor`
+  when `seq` is past its cursor, and does nothing when it is not.
+- **`memberships-changed`** — what `GET /auth/memberships` answers for this account is different
+  now: a list claimed or joined on another device, the account taken off one, somebody joining
+  or leaving a list it is on, or its own order or notification choice set elsewhere. The client
+  asks again.
+
+A client treats a `type` it does not know, or a `list-changed` for a list it does not know, as a
+plain hint to run a full sync. So a new signal is an additive change.
+
+Server to client only. There is no handshake and no cursor: the client runs one full sync each
+time the socket opens, which covers whatever was sent while it was not connected, and from then
+on the signals keep it current. Liveness is the same automatic `ping`/`pong` the list socket
+uses.
+
+The upgrade authenticates the way the list socket's does — `Authorization: Bearer`, or from a
+browser `?ticket=` from `POST /auth/ws-ticket` — but there is no membership check, because the
+socket is not for a list. Who a signal goes to is decided from the memberships **as they stand
+when it is sent**, so an account taken off a list hears nothing more about it on a socket it
+opened before. An account may hold `MAX_ACCOUNT_SOCKETS_PER_USER` of them; one more is refused
+with `429 rate-limited`. Deleting the account closes them.
+
+Delivery is best-effort, like the push. A client MUST NOT rely on it: it still syncs when it
+comes to the foreground and on a slow timer underneath, and faster on that timer while the
+socket is down.
+
 ## Positions (F5.5)
 
 `Task.position` is an opaque string to the server — it stores and returns it, and never
@@ -349,7 +394,9 @@ update pair that ties on `serverTimestamp` so the device-id tiebreak is pinned d
 `catch-up-response`. `fixtures/push/` holds the wake payload, whose test asserts the *complete*
 key set rather than a subset — that assertion is how M1 fails a build instead of leaking.
 `fixtures/positions.json` holds the fractional-indexing vectors. `fixtures/auth/` holds
-plain-HTTP request/response bodies, each with its own shape check.
+plain-HTTP request/response bodies, each with its own shape check. `fixtures/signals/` holds one
+account signal per `type`, with the same complete-key-set assertion as the wake payload. No
+Android code reads a signal yet, so the Kotlin suite does not parse that directory.
 `changes/task-created-no-author.json` is a change written before `authorUserId` existed.
 
 Both the TypeScript and Kotlin test suites parse every fixture and assert a byte-identical
