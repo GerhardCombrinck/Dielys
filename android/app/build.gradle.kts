@@ -29,7 +29,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = "0.5.33"
+        versionName = "0.5.34"
         // Voice input (ADR 0016) is switched off: little used, and it sent a
         // recording and the list's contents to the server. All of its code is
         // still here. Turning it back on is this flag, the microphone and
