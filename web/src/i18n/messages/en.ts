@@ -80,6 +80,41 @@ export const en = {
   "signin.useDifferentEmail": "Use a different email",
   "signin.errorCodeInvalid": "That code didn't match. Check the email and try again.",
   "signin.errorCodeExpired": "That code has expired — resend and try again.",
+  "signin.methodLabel": "How to sign in",
+  "signin.methodEmail": "Email link",
+  "signin.methodPassword": "Password",
+  "signin.passwordIntro": "Sign in with the password you chose for Die Lys.",
+  "signin.signIn": "Sign in",
+  "signin.forgotPassword": "Forgot your password?",
+  "signin.createPassword": "New here, or no password yet? Choose one",
+  "signin.chooseTitle": "Choose a password",
+  "signin.chooseIntro":
+    "Enter your email and the password you want. We'll email you a code to confirm the address is yours. This works for a new account and for a forgotten password.",
+  "signin.chooseSubmit": "Email me a code",
+  "signin.haveAPassword": "I have a password — sign in",
+  "signin.sentForPassword":
+    "We sent a code to {email}. Type it below to save your password and sign in. It can take a few minutes to arrive.",
+  "signin.codeHintForPassword":
+    "Type the 6-digit code from the email. Its link works too: it opens a page where you choose the password again.",
+  "signin.savePasswordWithCode": "Save password and sign in",
+  "signin.errorPassword":
+    "That email and password don't match. If you have not chosen a password yet, choose one below.",
+
+  "password.label": "Password",
+  "password.new": "New password",
+  "password.current": "Current password",
+  "password.hint": "At least {n} characters.",
+  "password.tooShort": "Use at least {n} characters.",
+  "password.tooLong": "That password is too long.",
+  "password.show": "Show",
+  "password.hide": "Hide",
+
+  "passwordLink.intro":
+    "Choose a password for your Die Lys account. You'll be signed in on this device, and can use the password from now on.",
+  "passwordLink.submit": "Save password and sign in",
+  "passwordLink.deadTitle": "This link can't be used",
+  "passwordLink.dead":
+    "It has expired or has already been used. Go back to sign in and ask for a new one.",
 
   "magicLink.signingIn": "Signing you in…",
   "magicLink.failed": "That link didn't work — it may have expired or already been used.",
@@ -128,6 +163,19 @@ export const en = {
   "settings.account": "Account",
   "settings.email": "Email",
   "settings.emailUnknown": "Unknown",
+  "settings.password": "Password",
+  "settings.passwordNone":
+    "You sign in with a link or code sent to your email. Set a password to sign in without one.",
+  "settings.passwordSet":
+    "You can sign in with your password. A link or code by email still works too.",
+  "settings.passwordLoadError": "Could not check whether a password is set. Reload to try again.",
+  "settings.setPassword": "Set a password",
+  "settings.changePassword": "Change password",
+  "settings.savePassword": "Save password",
+  "settings.passwordSaved": "Password saved. Look out for an email confirming it.",
+  "settings.passwordCurrentWrong": "That is not your current password.",
+  "settings.passwordForgot":
+    "Forgot it? Sign out, then choose “Forgot your password?” on the sign-in screen.",
   "settings.newItemsGoTo": "New items go to",
   "settings.tickSound": "Sound when ticking off",
   "settings.top": "Top",

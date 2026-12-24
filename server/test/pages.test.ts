@@ -1,5 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { webOriginFor } from "../src/index.js";
 
 /**
  * The static pages in `public/` (server/public-static/, served by Workers
@@ -60,5 +61,111 @@ describe("web client shell", () => {
       method: "POST",
     });
     expect(response.status).toBe(404);
+  });
+});
+
+/**
+ * ADR 0018: one Worker, two hosts. `dielys.com` (`APP_BASE_URL`) is the public
+ * site — the home page at `/`, and every page that belongs to the web client
+ * redirected to it; `app.dielys.com` (`WEB_BASE_URL`) is the web client. The
+ * hosts come from wrangler.jsonc's top-level `vars`, which is what these tests
+ * run with. Through SELF for the same reason as above: telling the hosts apart
+ * is the Worker's job. What SELF cannot show is that `/` reaches the Worker at
+ * all once deployed (`run_worker_first` in wrangler.jsonc) — the asset router
+ * that decides that is not in front of SELF.
+ */
+describe("the public site and the web client share a Worker (ADR 0018)", () => {
+  const SITE = "https://dielys.com";
+  const WEB = "https://app.dielys.com";
+
+  it("serves the home page at the public site's root", async () => {
+    const response = await SELF.fetch(`${SITE}/`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    const body = await response.text();
+    expect(body).toContain("One list the whole household can see.");
+    expect(body).not.toContain('<div id="root">');
+    // Both ways in: the store, and the web client on its own host.
+    expect(body).toContain('href="https://play.google.com/store/apps/details?id=za.co.dielys"');
+    expect(body).toContain(`href="${WEB}"`);
+  });
+
+  it("serves everything the home page loads", async () => {
+    const home = await (await env.ASSETS.fetch(`${SITE}/home`)).text();
+    const local = [...home.matchAll(/(?:src|href)="(\/[^"#]*)"/g)].map(
+      (match) => match[1] as string,
+    );
+    expect(local).toContain("/home.css");
+    expect(local.filter((path) => path.startsWith("/img/")).length).toBeGreaterThan(0);
+    for (const path of new Set(local)) {
+      if (path === "/") continue; // the Worker's, covered above
+      const asset = await env.ASSETS.fetch(`${SITE}${path}`);
+      expect(asset.status, path).toBe(200);
+    }
+  });
+
+  it("serves the web client at its own host's root", async () => {
+    const response = await SELF.fetch(`${WEB}/`);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<div id="root">');
+  });
+
+  for (const path of [
+    "/magic?token=abc_DEF-123",
+    "/invite?token=xyz",
+    "/settings",
+    "/admin",
+    `/lists/${crypto.randomUUID()}`,
+  ]) {
+    it(`sends ${path.split("?")[0]} on the public site to the web client`, async () => {
+      const response = await SELF.fetch(`${SITE}${path}`, { redirect: "manual" });
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(`${WEB}${path}`);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    });
+
+    it(`serves the web client for ${path.split("?")[0]} on its own host`, async () => {
+      const response = await SELF.fetch(`${WEB}${path}`, { redirect: "manual" });
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain('<div id="root">');
+    });
+  }
+
+  it("answers the API the same on both hosts", async () => {
+    for (const origin of [SITE, WEB]) {
+      const health = await SELF.fetch(`${origin}/health`);
+      expect(await health.json()).toMatchObject({ ok: true });
+
+      // Android was built against the public site's host; the web client
+      // calls its own. Neither may be redirected to the other.
+      const memberships = await SELF.fetch(`${origin}/auth/memberships`, { redirect: "manual" });
+      expect(memberships.status).toBe(401);
+
+      const links = await SELF.fetch(`${origin}/.well-known/assetlinks.json`);
+      expect(links.headers.get("content-type")).toContain("application/json");
+    }
+  });
+
+  it("cannot be made to redirect anywhere but the web client", async () => {
+    const response = await SELF.fetch(`${SITE}//evil.example/x?y=1`, { redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(new URL(response.headers.get("location") as string).origin).toBe(WEB);
+  });
+
+  it("only splits hosts when it has two to split", () => {
+    const at = (href: string) => new URL(href);
+    const both = { APP_BASE_URL: SITE, WEB_BASE_URL: WEB };
+    expect(webOriginFor(at(`${SITE}/settings`), both)).toBe(WEB);
+    expect(webOriginFor(at(`${WEB}/settings`), both)).toBeNull();
+    // dev: served from one workers.dev address, which is neither.
+    expect(webOriginFor(at("https://dielys-dev.dielys.workers.dev/"), both)).toBeNull();
+    expect(webOriginFor(at("http://localhost:8787/"), both)).toBeNull();
+    // One host for both, or nothing usable to redirect to: as before the split.
+    expect(webOriginFor(at(`${SITE}/`), { APP_BASE_URL: SITE })).toBeNull();
+    expect(webOriginFor(at(`${SITE}/`), { APP_BASE_URL: SITE, WEB_BASE_URL: "" })).toBeNull();
+    expect(webOriginFor(at(`${SITE}/`), { APP_BASE_URL: SITE, WEB_BASE_URL: SITE })).toBeNull();
+    expect(
+      webOriginFor(at(`${SITE}/`), { APP_BASE_URL: SITE, WEB_BASE_URL: "not a url" }),
+    ).toBeNull();
   });
 });

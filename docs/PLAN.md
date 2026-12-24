@@ -135,6 +135,27 @@ Where Dielys is and what comes next. Short by design — the standard is in
       open, unfocused browser about 1.4 s after the tap, and one made in the browser reached the
       phone's open Lists screen in 2–4 s (by the wake push; Android is not on this socket).
       Android could use the same socket in place of one per list; not started.
+- [ ] **A home page on `dielys.com`, the web app on `app.dielys.com`** (ADR 0018) — built, not
+      deployed. One Worker serves both hosts: `dielys.com/` is a static page that sells the app
+      (`server/public-static/home.html`), every web-client address on `dielys.com` redirects to
+      the same path on `app.dielys.com`, and emailed links and the Android app keep using
+      `dielys.com`. Checked on a local Worker with `Host` headers only. Still to see on a real
+      deployment: the `app.dielys.com` custom domain being created, and `run_worker_first: ["/"]`
+      on Cloudflare itself. The move signs every web user out once (a session belongs to an
+      origin).
+- [ ] **Password as a second way in** (ADR 0019) — built for the server and the web, not
+      deployed; Android has no password screen yet. A password is chosen with the emailed code
+      or link (sign-up with a password and "forgot my password" are the same flow) or in
+      Settings, and used at `/auth/login`. Open before it reaches prod: the PBKDF2 work factor
+      for passwords people choose (Workers Paid and 100,000 iterations, or stretching in the
+      client).
+- [ ] **No public registration** (ADR 0020) — built, not deployed. `POST /auth/register` is
+      removed: it was the one way to put a password on an address without proving its inbox,
+      and nothing but two scripts and the server's tests still called it. `scripts/smoke.sh`
+      and `scripts/push-probe.sh` now make their accounts with `POST /admin/users` and need
+      `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks
+      green. Still to do: a smoke run against dev after the deploy, and removing the unused
+      `AuthApi.register` / `SessionRepository.signUp` from the Android app.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — hold the send button, say one item,
       release; it lands in the field cleaned up and you tap Done. Google's recognizer on the
       phone, then a small LLM on Workers AI that knows your items and learns from your fixes

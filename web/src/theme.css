@@ -1399,3 +1399,63 @@ body.reordering * {
   font-size: 0.8125rem;
   color: rgba(var(--on-surface-rgb), 0.6);
 }
+
+/* Signing in with a password, and choosing one (ADR 0019) */
+
+.auth-method {
+  margin: 0 0 20px;
+}
+
+.auth-stage .text-input + .password-field,
+.settings-password-form .password-field + .password-field {
+  margin-top: 12px;
+}
+
+.password-field-row {
+  position: relative;
+}
+
+/* Room for the Show/Hide button, which sits inside the field. */
+.password-field-row .text-input {
+  padding-right: 4.75rem;
+}
+
+.password-field-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(var(--on-surface-rgb), 0.65);
+}
+
+.password-field-hint {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(var(--on-surface-rgb), 0.6);
+}
+
+.settings-password-open {
+  margin-top: 14px;
+}
+
+.settings-password-form {
+  margin-top: 14px;
+}
+
+.settings-password-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.settings-saved {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sage);
+}

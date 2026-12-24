@@ -1,0 +1,597 @@
+/* The home page at dielys.com (home.html). Its own sheet, not style.css: that
+   one is a narrow reading column for the policy pages. The palette is the
+   app's (web/src/theme.css): navy chrome, sand ground, amber accent.
+   No web fonts and nothing loaded from another origin, on purpose: the page
+   says "no tracking". */
+:root {
+  --navy: #1b2a4a;
+  --navy-light: #2e4372;
+  --navy-deep: #0e1728;
+  --sand: #f6f4ef;
+  --amber: #e8a33d;
+  --amber-hover: #f0b458;
+
+  --bg: var(--sand);
+  --bg-alt: #ffffff;
+  --ink: var(--navy-deep);
+  --muted: #55607a;
+  --rule: rgba(14, 23, 40, 0.12);
+  --card: #ffffff;
+  --accent-ink: #9a6410;
+  --link: var(--navy);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--navy-deep);
+    --bg-alt: #131f38;
+    --ink: var(--sand);
+    --muted: rgba(246, 244, 239, 0.72);
+    --rule: rgba(246, 244, 239, 0.14);
+    --card: var(--navy);
+    --accent-ink: var(--amber);
+    --link: #9cb6e8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    17px / 1.6 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--link);
+}
+a:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  background: var(--amber);
+  color: var(--navy-deep);
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  z-index: 10;
+}
+.skip:focus {
+  left: 0.5rem;
+}
+
+.wrap {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--accent-ink);
+  margin-bottom: 0.9rem;
+}
+
+.title {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 750;
+  margin-bottom: 1rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  padding: 0.7rem 1.6rem;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--navy-deep);
+  font-weight: 650;
+  text-decoration: none;
+  border: 1.5px solid var(--amber);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.button:hover {
+  background: var(--amber-hover);
+  border-color: var(--amber-hover);
+}
+.button.ghost {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.button.ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #ffffff;
+}
+.button.small {
+  min-height: 2.5rem;
+  padding: 0.4rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+/* --- Hero: always navy, in light and dark, like the app's own chrome. --- */
+.hero {
+  background:
+    radial-gradient(60rem 30rem at 85% 10%, rgba(232, 163, 61, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.top {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1.1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.01em;
+}
+.brand svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+}
+.top nav a:not(.button) {
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.top nav a:not(.button):hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.hero-inner {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 3rem;
+  align-items: center;
+}
+.hero-copy {
+  padding-bottom: 4.5rem;
+}
+.hero .eyebrow {
+  color: var(--amber);
+}
+.hero h1 {
+  font-size: clamp(2.4rem, 1.3rem + 4.4vw, 4.25rem);
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.4rem;
+}
+.lede {
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 34rem;
+  margin-bottom: 2rem;
+}
+.fine {
+  margin-top: 1.4rem;
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* A phone drawn in CSS around a real capture of the app. */
+.phone {
+  background: #070c17;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 2.4rem;
+  padding: 0.55rem;
+  box-shadow:
+    0 30px 60px -20px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+.phone img {
+  border-radius: 1.9rem;
+  width: 100%;
+}
+
+.hero-art {
+  position: relative;
+  height: 31rem;
+  align-self: end;
+}
+.hero-art .phone {
+  position: absolute;
+  width: 16.5rem;
+}
+.hero-art .front {
+  left: 2%;
+  top: 1.5rem;
+  z-index: 1;
+}
+.hero-art .back {
+  right: 0;
+  top: 5rem;
+  transform: rotate(4deg);
+}
+
+/* --- Sections --- */
+section {
+  padding: 5rem 0;
+}
+/* `.wrap` alone would win over `section` and take the vertical padding away. */
+section.wrap {
+  padding: 5rem 1.5rem;
+}
+
+.strip {
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--rule);
+  padding: 3.5rem 0;
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
+}
+.strip h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  padding-top: 1rem;
+  border-top: 3px solid var(--amber);
+}
+.strip p {
+  color: var(--muted);
+}
+
+.intro {
+  color: var(--muted);
+  font-size: 1.1rem;
+  max-width: 40rem;
+}
+
+.grid {
+  list-style: none;
+  margin: 2.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.grid li {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 1.25rem;
+  padding: 1.6rem 1.5rem 1.7rem;
+}
+.grid svg {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.6rem;
+  border-radius: 0.9rem;
+  background: rgba(232, 163, 61, 0.16);
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  margin-bottom: 1.1rem;
+}
+.grid h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.grid p {
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.show,
+.yours {
+  background: var(--bg-alt);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 4rem;
+  align-items: center;
+}
+.split.reverse {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+}
+.split p {
+  max-width: 36rem;
+}
+.split p + p,
+.split ul + p {
+  margin-top: 1.25rem;
+}
+.phone.solo {
+  width: min(100%, 18rem);
+  justify-self: center;
+}
+
+.ticks {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 36rem;
+}
+.ticks li {
+  position: relative;
+  padding-left: 2rem;
+}
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.3rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.35rem;
+  background: var(--amber);
+}
+.ticks li::after {
+  content: "";
+  position: absolute;
+  left: 0.32rem;
+  top: 0.58rem;
+  width: 0.5rem;
+  height: 0.27rem;
+  border-left: 2px solid var(--navy-deep);
+  border-bottom: 2px solid var(--navy-deep);
+  transform: rotate(-45deg);
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin-bottom: 1.1rem;
+}
+@media (prefers-color-scheme: dark) {
+  .steps li::before {
+    background: var(--amber);
+    color: var(--navy-deep);
+  }
+}
+.steps h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.steps p {
+  color: var(--muted);
+}
+
+.note {
+  background: var(--navy);
+  color: #ffffff;
+  border-radius: 1.5rem;
+  padding: 2.25rem 2rem;
+}
+.note .quote {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--amber);
+  margin-bottom: 1rem;
+}
+.note p:last-child {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cta {
+  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+  color: #ffffff;
+  text-align: center;
+  border: 0;
+}
+.cta h2 {
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3rem);
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.9rem;
+}
+.cta p {
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 34rem;
+  margin: 0 auto 2rem;
+}
+.cta .actions {
+  justify-content: center;
+}
+
+footer {
+  background: var(--navy-deep);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.92rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  padding-top: 1.75rem;
+  padding-bottom: 1.75rem;
+}
+.foot a {
+  color: inherit;
+}
+.foot a:hover {
+  color: #ffffff;
+}
+
+/* --- Narrower screens --- */
+@media (max-width: 60rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-top: 2.5rem;
+  }
+  .hero-copy {
+    padding-bottom: 1rem;
+  }
+  .hero-art {
+    height: 24rem;
+    max-width: 30rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .hero-art .phone {
+    width: 14.5rem;
+  }
+  .hero-art .front {
+    left: 4%;
+  }
+  .hero-art .back {
+    right: 4%;
+  }
+  .split,
+  .split.reverse {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+@media (max-width: 42rem) {
+  body {
+    font-size: 16px;
+  }
+  section {
+    padding: 3.5rem 0;
+  }
+  section.wrap {
+    padding: 3.5rem 1.5rem;
+  }
+  .top nav a:not(.button) {
+    display: none;
+  }
+  .three,
+  .steps,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .three {
+    gap: 1.75rem;
+  }
+  .steps {
+    gap: 2rem;
+  }
+  .actions .button {
+    flex: 1 1 100%;
+  }
+  .hero-art {
+    height: 20rem;
+  }
+  .hero-art .phone {
+    width: 11.5rem;
+    border-radius: 1.8rem;
+    padding: 0.4rem;
+  }
+  .hero-art .phone img {
+    border-radius: 1.45rem;
+  }
+  .hero-art .front {
+    left: 0;
+  }
+  .hero-art .back {
+    right: 0;
+    top: 3.5rem;
+  }
+}

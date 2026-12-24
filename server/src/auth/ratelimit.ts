@@ -5,8 +5,9 @@
  * counting is in `UsersRoom`, which owns the table; nothing here touches
  * storage (D1).
  *
- * Registration is public as of ADR 0004, which removed the premise ADR 0002
- * used to skip rate limiting entirely.
+ * ADR 0004 brought these in with public registration. The registration route
+ * is gone again (ADR 0020) and its two limits with it; the rest stand, because
+ * signing in is as public as it ever was.
  */
 import { encodeBase64Url } from "../lib/base64url.js";
 
@@ -21,23 +22,11 @@ export interface RateLimit {
   readonly windowMs: number;
 }
 
-/** A person makes one account, not three. */
-export const REGISTER_PER_CLIENT: RateLimit = {
-  action: "register",
-  limit: 3,
-  windowMs: HOUR_MS,
-};
-
 /**
- * A ceiling on what strangers can cost this deployment in a day, in DO storage
- * and in PBKDF2 CPU. Deliberately low: a household app that needs more than
- * twenty new accounts in a day is a household app something is happening to.
+ * No limit below may have a longer window than this: `UsersRoom` prunes
+ * counters older than it. `ratelimit.test.ts` holds every limit to that.
  */
-export const REGISTER_GLOBAL: RateLimit = {
-  action: "register-all",
-  limit: 20,
-  windowMs: DAY_MS,
-};
+export const LONGEST_WINDOW_MS = DAY_MS;
 
 /**
  * Far above a person retyping a password, far below anything worth calling an
@@ -50,12 +39,41 @@ export const LOGIN_PER_CLIENT: RateLimit = {
 };
 
 /**
+ * Wrong passwords for one account address, from anywhere (ADR 0019). This is
+ * the guessing defence now that a password can be one a person made up:
+ * LOGIN_PER_CLIENT only bounds one source, and a guesser has many. Ten an hour
+ * is 240 a day against a ten-character minimum.
+ *
+ * Counts wrong passwords only, for addresses with no account as well, and is
+ * checked before the password is — so past it the right password is refused
+ * too, and the answer never says which guess was right or whether there is an
+ * account at all. Like MAGIC_CODE_WRONG_PER_EMAIL, this lets a stranger switch
+ * off one way of signing in to an address for a while; the emailed link and
+ * code are untouched by it.
+ */
+export const LOGIN_WRONG_PER_EMAIL: RateLimit = {
+  action: "login-wrong-email",
+  limit: 10,
+  windowMs: HOUR_MS,
+};
+
+/**
+ * Setting a password from a session (ADR 0019). Each one is a PBKDF2 run and
+ * may be an email; nobody changes their password six times in an hour.
+ */
+export const PASSWORD_SET_PER_USER: RateLimit = {
+  action: "password-set",
+  limit: 5,
+  windowMs: HOUR_MS,
+};
+
+/**
  * Not a guessing defence — a refresh token is 256 random bits, and rotation
  * plus reuse-detection already cover a stolen one. This is a volumetric
  * backstop: `UsersRoom` is a singleton DO that single-threads every auth
  * route, so an unauthenticated flood of garbage refresh tokens (one hash and
  * one indexed lookup each, otherwise ungated) can queue up on that one object
- * and degrade login, register and every other route behind it. Generous,
+ * and degrade login and every other route behind it. Generous,
  * because a real client refreshes far more often than it logs in.
  */
 export const REFRESH_PER_CLIENT: RateLimit = {

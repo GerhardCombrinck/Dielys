@@ -128,16 +128,35 @@ reaching them at all means there is no reason to expect a session.
 
 `src/router.tsx` is a few lines of `history.pushState` plus a `popstate` listener — the same call
 Android's Compose UI already made ("no navigation library — the back stack is one nullable list
-id", `docs/PLAN.md`). A handful of routes (`/`, `/magic`, `/invite`, `/settings`, `/help`, list detail,
-`/account/delete`, `/account/delete/confirm`) do not earn a routing dependency (N1).
+id", `docs/PLAN.md`). A handful of routes (`/`, `/magic`, `/password`, `/invite`, `/settings`,
+`/help`, list detail, `/account/delete`, `/account/delete/confirm`) do not earn a routing
+dependency (N1).
 
-## Auth: magic-link + code only
+## Auth: an emailed link or code, and an optional password
 
-No password field anywhere, matching ADR 0005/0008. `src/pages/SignInPage.tsx` mirrors
+By email (ADR 0005/0008): `src/pages/SignInPage.tsx` mirrors
 `android/.../ui/auth/AuthScreen.kt`'s state machine (email → "check your email" with a code field
 shown alongside it, not a separate step). The magic link itself is a real `https://dielys.com/magic`
 URL, so there is no App-Links-style deep-link setup to port — `src/pages/MagicLinkPage.tsx` just
-reads the `token` query param.
+reads the `token` query param. (`dielys.com` redirects it to this client's own host, ADR 0018.)
+
+With a password (ADR 0019), which Android does not have yet. Three rules hold the design
+together:
+
+- **A password is only ever chosen with proof of the inbox, or from a session.** Choosing one on
+  the sign-in screen ("new here" and "forgot" are the same flow) asks for the email with
+  `purpose: "set-password"` and sends the password along with the code that comes back
+  (`verifyMagicCode(..., password)`). The link in that email opens `src/pages/PasswordLinkPage.tsx`
+  (`/password?token=…`), which asks for the password and redeems the token with it. There is
+  no registration route to call instead (ADR 0020).
+- **The sign-in screen never asks the server how an address signs in.** Both ways are always
+  shown; which one is selected first is this browser's memory of the last one used
+  (`getSignInMethod` in `src/domain/uiPrefs.ts`). An endpoint that answered "does this address
+  have a password" would be an account-existence oracle.
+- **A wrong current password in Settings is a 403, not a 401** (`src/pages/PasswordSettings.tsx`).
+  `apiFetch` treats a 401 as a session to refresh; this is not one.
+
+The length rule shown to the person is `src/domain/password.ts`, the same floor the server holds.
 
 ## Session storage
 

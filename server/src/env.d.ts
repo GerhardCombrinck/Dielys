@@ -30,6 +30,13 @@ declare global {
        * wrangler.jsonc, not a secret.
        */
       APP_BASE_URL: string;
+      /**
+       * Where the web client lives (ADR 0018), e.g. "https://app.dielys.com".
+       * A browser page asked for on `APP_BASE_URL`'s host is redirected here,
+       * and `/` there is the home page instead. Absent, or the same origin as
+       * `APP_BASE_URL`, means one host does both, as before ADR 0018.
+       */
+      WEB_BASE_URL?: string;
       /** Secrets — never in wrangler.jsonc `vars` (I1). Set with `wrangler secret put`. */
       JWT_SIGNING_KEY: string;
       ADMIN_TOKEN: string;

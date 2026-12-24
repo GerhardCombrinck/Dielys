@@ -364,9 +364,12 @@ describe("admin account deletion", () => {
   });
 });
 
-/** ADR 0004 replaced L2's admin-only registration with a public route. */
-describe("public registration (L2, ADR 0004)", () => {
-  it("creates the account and signs the caller in, in one call", async () => {
+/**
+ * ADR 0004 made registration public; ADR 0020 removed it again, because it was
+ * the one way to put a password on an address without proving its inbox.
+ */
+describe("no public registration (L2, ADR 0020)", () => {
+  it("does not make an account for whoever asks", async () => {
     const email = uniqueEmail();
     const response = await post("/auth/register", {
       email,
@@ -374,44 +377,48 @@ describe("public registration (L2, ADR 0004)", () => {
       deviceId: "device-a",
     });
 
-    expect(response.status).toBe(201);
-    const tokens = (await response.json()) as TokenPair;
-    expect(tokens.userId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(tokens.accessToken.split(".")).toHaveLength(3);
+    // What any path the Worker does not know gets.
+    const unknown = await post("/auth/no-such-route", {});
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe(await unknown.text());
 
-    // The session it handed back is a real one, not a placeholder.
-    const memberships = await get("/auth/memberships", tokens.accessToken);
-    expect(memberships.status).toBe(200);
+    // Not just a refusal: nothing was created that the password opens. The
+    // admin route can still make this very address, which it could not if an
+    // account for it existed.
+    const login = await post("/auth/login", { email, password: PASSWORD, deviceId: "device-a" });
+    expect(login.status).toBe(401);
+    await createUser(email);
   });
 
-  it("enforces the minimum password length, where login does not", async () => {
-    const response = await post("/auth/register", {
-      email: uniqueEmail(),
-      password: "short",
+  it("is not there for a holder of the admin token either", async () => {
+    // One route makes accounts with the token, not two (ADR 0020).
+    const response = await post(
+      "/auth/register",
+      { email: uniqueEmail(), password: PASSWORD, deviceId: "device-a" },
+      ADMIN,
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it("says nothing about whether an address has an account", async () => {
+    // The old route answered 409 `already-exists` for a taken address — an
+    // enumeration oracle ADR 0004 accepted. The answer is now the same either way.
+    const taken = uniqueEmail();
+    await createUser(taken);
+
+    const forTaken = await post("/auth/register", {
+      email: taken,
+      password: PASSWORD,
       deviceId: "device-a",
     });
-    expect(response.status).toBe(400);
-  });
-
-  it("refuses an email that is already taken, case-insensitively", async () => {
-    const email = uniqueEmail();
-    await createUser(email);
-
-    const response = await post("/auth/register", {
-      email: email.toUpperCase(),
+    const forFree = await post("/auth/register", {
+      email: uniqueEmail(),
       password: PASSWORD,
-      deviceId: "device-b",
+      deviceId: "device-a",
     });
-    // Knowingly an enumeration oracle, bounded by the rate limit — ADR 0004.
-    expect(response.status).toBe(409);
-  });
 
-  it("signs in on an account made this way", async () => {
-    const email = uniqueEmail();
-    await post("/auth/register", { email, password: PASSWORD, deviceId: "device-a" });
-
-    const tokens = await login(email, "device-b");
-    expect(tokens.accessToken.split(".")).toHaveLength(3);
+    expect(forTaken.status).toBe(forFree.status);
+    expect(await forTaken.text()).toBe(await forFree.text());
   });
 });
 
@@ -419,39 +426,17 @@ describe("auth rate limits (L2, ADR 0004)", () => {
   /** Same address every time: one client, one bucket. */
   const from = (n: number) => `198.51.100.${n}`;
 
-  it("stops a client registering over and over", async () => {
-    const client = from(1);
-    const attempt = () =>
-      post(
-        "/auth/register",
-        { email: uniqueEmail(), password: PASSWORD, deviceId: "device-a" },
-        undefined,
-        client,
-      );
-
-    expect((await attempt()).status).toBe(201);
-    expect((await attempt()).status).toBe(201);
-    expect((await attempt()).status).toBe(201);
-
-    const refused = await attempt();
-    expect(refused.status).toBe(429);
-    expect(((await refused.json()) as { code: string }).code).toBe("rate-limited");
-  });
-
   it("does not spend one client's allowance on another's attempts", async () => {
     const one = from(2);
     const two = from(3);
-    const register = (client: string) =>
-      post(
-        "/auth/register",
-        { email: uniqueEmail(), password: PASSWORD, deviceId: "device-a" },
-        undefined,
-        client,
-      );
+    const email = uniqueEmail();
+    await createUser(email);
+    const signIn = (client: string) =>
+      post("/auth/login", { email, password: PASSWORD, deviceId: "d" }, undefined, client);
 
-    for (let i = 0; i < 3; i += 1) expect((await register(one)).status).toBe(201);
-    expect((await register(one)).status).toBe(429);
-    expect((await register(two)).status).toBe(201);
+    for (let i = 0; i < 10; i += 1) expect((await signIn(one)).status).toBe(200);
+    expect((await signIn(one)).status).toBe(429);
+    expect((await signIn(two)).status).toBe(200);
   });
 
   it("stops a client guessing passwords", async () => {

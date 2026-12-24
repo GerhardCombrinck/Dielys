@@ -16,6 +16,7 @@ import {
 import { APP_LANGUAGES, useI18n } from "../i18n/I18nContext.js";
 import { navigate } from "../router.js";
 import { BackChevronIcon, ChevronDownIcon } from "../ui/icons.js";
+import { PasswordSettings } from "./PasswordSettings.js";
 
 /** A handful of common choices — Android's own picker is freeform, so
  * whatever it last sent is added below if it is not already one of these
@@ -126,6 +127,8 @@ export function SettingsPage() {
           <p className="settings-detail-label">{t("settings.email")}</p>
           <p className="settings-detail-value">{session.email ?? t("settings.emailUnknown")}</p>
         </section>
+
+        <PasswordSettings />
 
         <section className="settings-card">
           <h2>{t("settings.newItemsGoTo")}</h2>

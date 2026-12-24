@@ -80,6 +80,41 @@ export const af: Messages = {
   "signin.errorCodeInvalid":
     "Daardie kode het nie ooreengestem nie. Gaan die e-pos na en probeer weer.",
   "signin.errorCodeExpired": "Daardie kode het verval — stuur weer en probeer weer.",
+  "signin.methodLabel": "Hoe om aan te meld",
+  "signin.methodEmail": "E-posskakel",
+  "signin.methodPassword": "Wagwoord",
+  "signin.passwordIntro": "Meld aan met die wagwoord wat jy vir Die Lys gekies het.",
+  "signin.signIn": "Meld aan",
+  "signin.forgotPassword": "Wagwoord vergeet?",
+  "signin.createPassword": "Nuut hier, of nog nie 'n wagwoord nie? Kies een",
+  "signin.chooseTitle": "Kies 'n wagwoord",
+  "signin.chooseIntro":
+    "Tik jou e-pos en die wagwoord wat jy wil hê. Ons pos jou 'n kode om te bevestig dat die adres joune is. Dit werk vir 'n nuwe rekening en vir 'n vergete wagwoord.",
+  "signin.chooseSubmit": "Pos my 'n kode",
+  "signin.haveAPassword": "Ek het 'n wagwoord — meld aan",
+  "signin.sentForPassword":
+    "Ons het 'n kode na {email} gestuur. Tik dit hieronder in om jou wagwoord te stoor en aan te meld. Dit kan 'n paar minute neem om aan te kom.",
+  "signin.codeHintForPassword":
+    "Tik die 6-syfer kode uit die e-pos in. Die skakel daarin werk ook: dit maak 'n bladsy oop waar jy weer die wagwoord kies.",
+  "signin.savePasswordWithCode": "Stoor wagwoord en meld aan",
+  "signin.errorPassword":
+    "Daardie e-pos en wagwoord pas nie. As jy nog nie 'n wagwoord gekies het nie, kies een hieronder.",
+
+  "password.label": "Wagwoord",
+  "password.new": "Nuwe wagwoord",
+  "password.current": "Huidige wagwoord",
+  "password.hint": "Minstens {n} karakters.",
+  "password.tooShort": "Gebruik minstens {n} karakters.",
+  "password.tooLong": "Daardie wagwoord is te lank.",
+  "password.show": "Wys",
+  "password.hide": "Versteek",
+
+  "passwordLink.intro":
+    "Kies 'n wagwoord vir jou Die Lys-rekening. Jy word op hierdie toestel aangemeld en kan voortaan die wagwoord gebruik.",
+  "passwordLink.submit": "Stoor wagwoord en meld aan",
+  "passwordLink.deadTitle": "Hierdie skakel kan nie gebruik word nie",
+  "passwordLink.dead":
+    "Dit het verval of is reeds gebruik. Gaan terug na aanmeld en vra 'n nuwe een aan.",
 
   "magicLink.signingIn": "Meld jou tans aan…",
   "magicLink.failed":
@@ -131,6 +166,20 @@ export const af: Messages = {
   "settings.account": "Rekening",
   "settings.email": "E-pos",
   "settings.emailUnknown": "Onbekend",
+  "settings.password": "Wagwoord",
+  "settings.passwordNone":
+    "Jy meld aan met 'n skakel of kode wat na jou e-pos gestuur word. Stel 'n wagwoord om sonder een aan te meld.",
+  "settings.passwordSet":
+    "Jy kan met jou wagwoord aanmeld. 'n Skakel of kode per e-pos werk steeds.",
+  "settings.passwordLoadError":
+    "Kon nie nagaan of 'n wagwoord gestel is nie. Herlaai om weer te probeer.",
+  "settings.setPassword": "Stel 'n wagwoord",
+  "settings.changePassword": "Verander wagwoord",
+  "settings.savePassword": "Stoor wagwoord",
+  "settings.passwordSaved": "Wagwoord gestoor. Kyk uit vir 'n e-pos wat dit bevestig.",
+  "settings.passwordCurrentWrong": "Dit is nie jou huidige wagwoord nie.",
+  "settings.passwordForgot":
+    "Vergeet? Meld af en kies dan “Wagwoord vergeet?” op die aanmeldskerm.",
   "settings.newItemsGoTo": "Nuwe items gaan na",
   "settings.tickSound": "Klank wanneer jy afmerk",
   "settings.top": "Bo",

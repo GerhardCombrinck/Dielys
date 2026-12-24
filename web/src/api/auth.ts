@@ -1,11 +1,15 @@
 /**
- * Auth calls. Magic-link + code only (ADR 0005/0008) — there is no password
- * field anywhere in this client, same as Android.
+ * Auth calls: the emailed link and code (ADR 0005/0008), and the password a
+ * person may choose as a second way in (ADR 0019).
  */
 import type {
+  LoginRequest,
+  MagicLinkPurpose,
   MagicLinkStatusResponse,
+  PasswordStatusResponse,
   RequestMagicLinkRequest,
   RequestMagicLinkResponse,
+  SetPasswordRequest,
   SyncSettings,
   SyncSettingsPatch,
   TokenPair,
@@ -15,8 +19,16 @@ import type {
 } from "@dielys/protocol";
 import { apiFetch } from "./client.js";
 
-export function requestMagicLink(email: string): Promise<RequestMagicLinkResponse> {
-  const body: RequestMagicLinkRequest = { email };
+/**
+ * `purpose` is only sent when it is not the default, so a plain sign-in asks
+ * exactly what it always has. `set-password` gets the email worded for
+ * choosing a password, with a link to `/password` (PasswordLinkPage).
+ */
+export function requestMagicLink(
+  email: string,
+  purpose: MagicLinkPurpose = "sign-in",
+): Promise<RequestMagicLinkResponse> {
+  const body: RequestMagicLinkRequest = purpose === "sign-in" ? { email } : { email, purpose };
   return apiFetch("/auth/magic/request", { body, auth: false });
 }
 
@@ -26,14 +38,54 @@ export function magicLinkStatus(requestId: string): Promise<MagicLinkStatusRespo
   });
 }
 
-export function verifyMagicCode(email: string, code: string, deviceId: string): Promise<TokenPair> {
-  const body: VerifyMagicCodeRequest = { email, code, deviceId };
+/** With `password`, the code also sets it as the account's password in the
+ * same step (ADR 0019) — sign-up with a password, and a forgotten one. */
+export function verifyMagicCode(
+  email: string,
+  code: string,
+  deviceId: string,
+  password?: string,
+): Promise<TokenPair> {
+  const body: VerifyMagicCodeRequest =
+    password === undefined ? { email, code, deviceId } : { email, code, deviceId, password };
   return apiFetch("/auth/magic/verify-code", { body, auth: false });
 }
 
-export function verifyMagicLink(token: string, deviceId: string): Promise<TokenPair> {
-  const body: VerifyMagicLinkRequest = { token, deviceId };
+export function verifyMagicLink(
+  token: string,
+  deviceId: string,
+  password?: string,
+): Promise<TokenPair> {
+  const body: VerifyMagicLinkRequest =
+    password === undefined ? { token, deviceId } : { token, deviceId, password };
   return apiFetch("/auth/magic/verify", { body, auth: false });
+}
+
+/** `POST /auth/login`. Wrong password, wrong email and no such account all
+ * answer `invalid-credentials`, on purpose (L1). */
+export function signInWithPassword(
+  email: string,
+  password: string,
+  deviceId: string,
+): Promise<TokenPair> {
+  const body: LoginRequest = { email, password, deviceId };
+  return apiFetch("/auth/login", { body, auth: false });
+}
+
+/** `GET /auth/password` — whether the signed-in account has a password. */
+export function getPasswordStatus(): Promise<PasswordStatusResponse> {
+  return apiFetch("/auth/password");
+}
+
+/**
+ * `PUT /auth/password`. `currentPassword` is needed once the account has one;
+ * a wrong one is a 403 `invalid-credentials`, which `apiFetch` throws like any
+ * other error (it only treats a 401 as a session that needs refreshing).
+ */
+export function setPassword(password: string, currentPassword?: string): Promise<void> {
+  const body: SetPasswordRequest =
+    currentPassword === undefined ? { password } : { password, currentPassword };
+  return apiFetch("/auth/password", { method: "PUT", body });
 }
 
 /** ADR 0009 — exchanges the caller's access token for a one-time WebSocket ticket. */

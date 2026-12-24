@@ -6,6 +6,7 @@ import {
   type ListMember,
   MAX_ACCOUNT_SOCKETS_PER_USER,
   MAX_STORED_VOICE_CORRECTIONS,
+  type MagicLinkPurpose,
   type Membership,
   type MembershipRole,
   NOTIFY_EVENTS,
@@ -23,6 +24,7 @@ import {
   hashPassword,
   hashRefreshToken,
   PASSWORD_ITERATIONS,
+  type PasswordHash,
   verifyPassword,
 } from "../auth/password.js";
 import {
@@ -34,15 +36,16 @@ import {
   INVITE_EMAIL_PER_LIST,
   INVITE_EMAIL_PER_RECIPIENT,
   LOGIN_PER_CLIENT,
+  LOGIN_WRONG_PER_EMAIL,
+  LONGEST_WINDOW_MS,
   MAGIC_CODE_WRONG_PER_EMAIL,
   MAGIC_REQUEST_PER_CLIENT,
   MAGIC_REQUEST_PER_EMAIL,
   MAGIC_STATUS_PER_CLIENT,
   MAGIC_VERIFY_PER_CLIENT,
+  PASSWORD_SET_PER_USER,
   type RateLimit,
   REFRESH_PER_CLIENT,
-  REGISTER_GLOBAL,
-  REGISTER_PER_CLIENT,
   WS_TICKET_MINT_PER_CLIENT,
 } from "../auth/ratelimit.js";
 import { normalizeMagicCode } from "../domain/magiccode.js";
@@ -54,6 +57,7 @@ import {
   parseEmailSender,
   sendAccountDeletionEmail,
   sendMagicLinkEmail,
+  sendPasswordSetNotice,
 } from "../email/brevo.js";
 import { log } from "../lib/log.js";
 import {
@@ -116,6 +120,7 @@ import {
   selectUserById,
   selectVoiceCorrections,
   selectWsTicket,
+  setUserPassword,
   updateMembershipNotify,
   updateMembershipPosition,
   updateMembershipRole,
@@ -157,10 +162,10 @@ const MAX_WAKE_TARGETS = 32;
 
 /**
  * A window that closed this long ago cannot affect any limit, so its row is
- * dead weight. The longest window in use, by construction — a shorter value
- * here would silently reset the daily registration ceiling.
+ * dead weight. The longest window in use — a shorter value here would
+ * silently reset the day-long limits (wrong codes, invite mail) part-way.
  */
-const RATE_LIMIT_RETENTION_MS = REGISTER_GLOBAL.windowMs;
+const RATE_LIMIT_RETENTION_MS = LONGEST_WINDOW_MS;
 
 export type UsersResult<T> = { ok: true; value: T } | { ok: false; code: AuthErrorCode };
 
@@ -351,9 +356,9 @@ export class UsersRoom extends DurableObject {
   }
 
   /**
-   * Creates the account and nothing else. Reached by the `ADMIN_TOKEN` route,
-   * which is how the first account on a fresh deployment is made, and by
-   * [register], which is the public path (L2, ADR 0004).
+   * Creates the account and nothing else. Reached only by the `ADMIN_TOKEN`
+   * route (L2, ADR 0020) — there is no public registration; a person's account
+   * begins in [signInByEmail].
    *
    * Rate limiting is the caller's job, not this method's: the admin route is
    * already behind a secret, and limiting it would mean a held secret could
@@ -372,6 +377,9 @@ export class UsersRoom extends DurableObject {
         id,
         email: normalized,
         password: hashed,
+        // A password somebody chose, so Settings says the account has one
+        // (ADR 0019) — which matters most to an owner who did not choose it.
+        passwordSetAt: new Date(now).toISOString(),
         createdAt: new Date(now).toISOString(),
       });
     });
@@ -379,40 +387,6 @@ export class UsersRoom extends DurableObject {
     // correlate with anything else.
     log("info", "usersroom.user.created", { userId: id });
     return { ok: true, value: id };
-  }
-
-  /**
-   * Public registration (L2, ADR 0004). Creates the account and signs the
-   * caller in, because a second round trip to log in afterwards would be two
-   * chances to fail for one intent.
-   *
-   * Both limits are consumed before the password is hashed. PBKDF2 is the
-   * expensive thing on this path, and a limiter that runs after it has already
-   * paid for the request it was meant to refuse.
-   *
-   * `already-exists` here is an account-enumeration oracle. It is accepted, and
-   * bounded by [REGISTER_PER_CLIENT] — see ADR 0004. Login must not leak the
-   * same thing, and does not.
-   */
-  async register(
-    email: string,
-    password: string,
-    deviceId: string,
-    clientKey: string,
-    now: number,
-  ): Promise<UsersResult<Session>> {
-    if (!this.consume(REGISTER_PER_CLIENT, clientKey, now)) {
-      return { ok: false, code: "rate-limited" };
-    }
-    if (!this.consume(REGISTER_GLOBAL, "all", now)) {
-      log("warn", "usersroom.register.ceiling", {});
-      return { ok: false, code: "rate-limited" };
-    }
-
-    const created = await this.createUser(email, password, now);
-    if (!created.ok) return created;
-
-    return { ok: true, value: await this.issueSession(created.value, deviceId, now) };
   }
 
   async login(
@@ -428,17 +402,32 @@ export class UsersRoom extends DurableObject {
       return { ok: false, code: "rate-limited" };
     }
 
-    const user = selectUserByEmail(this.sql, normalizeEmail(email));
+    const normalized = normalizeEmail(email);
+
+    // The guessing defence (ADR 0019): wrong passwords for this address from
+    // anywhere. Checked before the password is, so that past it the right one
+    // is refused too and the answer does not single it out. The emailed link
+    // and code still work.
+    const wrongBucket = await emailKey(normalized, this.env.JWT_SIGNING_KEY);
+    if (this.exhausted(LOGIN_WRONG_PER_EMAIL, wrongBucket, now)) {
+      log("warn", "usersroom.login.locked", {});
+      return { ok: false, code: "rate-limited" };
+    }
+
+    const user = selectUserByEmail(this.sql, normalized);
 
     if (user === null) {
       // Hash anyway. Returning early here would make "no such account" measurably
       // faster than "wrong password", turning the one shared error code into a
-      // timing oracle for which emails exist.
+      // timing oracle for which emails exist. Counted too, for the same reason:
+      // an address that locks after ten tries has an account, unless they all do.
       await hashPassword(password);
+      this.consume(LOGIN_WRONG_PER_EMAIL, wrongBucket, now);
       return { ok: false, code: "invalid-credentials" };
     }
 
     if (!(await verifyPassword(password, user.password))) {
+      this.consume(LOGIN_WRONG_PER_EMAIL, wrongBucket, now);
       return { ok: false, code: "invalid-credentials" };
     }
 
@@ -466,13 +455,14 @@ export class UsersRoom extends DurableObject {
    * [verifyMagicLink] creates the account on first use, so "link sent" is
    * honest for every address either way.
    *
-   * Both limiters are consumed before Brevo is called, mirroring [register]:
-   * the expensive/external step never runs for a request already over budget.
+   * Both limiters are consumed before Brevo is called, as in [login]: the
+   * expensive/external step never runs for a request already over budget.
    */
   async requestMagicLink(
     email: string,
     clientKey: string,
     now: number,
+    purpose: MagicLinkPurpose = "sign-in",
   ): Promise<UsersResult<{ expiresIn: number; requestId: string }>> {
     const normalized = normalizeEmail(email);
 
@@ -505,7 +495,14 @@ export class UsersRoom extends DurableObject {
 
     const token = generateRefreshToken();
     const code = generateMagicCode();
-    const link = magicLinkUrl(this.env.APP_BASE_URL, token);
+    // Somebody choosing a password is sent to the web client's page for it,
+    // not the App Link: the installed app would take the token and sign in,
+    // and no password would have been set (ADR 0019). The purpose changes the
+    // email and nothing else — it is not stored with the link.
+    const link =
+      purpose === "set-password"
+        ? passwordLinkUrl(this.webBaseUrl(), token)
+        : magicLinkUrl(this.env.APP_BASE_URL, token);
     const result = await sendMagicLinkEmail(
       this.env.BREVO_API_KEY,
       sender,
@@ -513,6 +510,7 @@ export class UsersRoom extends DurableObject {
       link,
       code,
       MAGIC_LINK_TTL_MS / 60_000,
+      purpose,
     );
     if (!result.sent) return { ok: false, code: "internal" };
 
@@ -631,8 +629,7 @@ export class UsersRoom extends DurableObject {
 
   /**
    * Verifies a token and signs in, creating the account first if the email it
-   * names has never been seen (ADR 0005) — the same collapse-into-one-call
-   * shape as [register]. The created account gets a password hash nobody
+   * names has never been seen (ADR 0005), in one call. The created account gets a password hash nobody
    * knows (random bytes, never derived from anything) rather than no
    * password at all: the `users` table's password columns are `NOT NULL`,
    * and a hash nobody can reproduce is what makes `/auth/login` correctly
@@ -648,6 +645,7 @@ export class UsersRoom extends DurableObject {
     deviceId: string,
     clientKey: string,
     now: number,
+    password?: string,
   ): Promise<UsersResult<Session>> {
     if (!this.consume(MAGIC_VERIFY_PER_CLIENT, clientKey, now)) {
       return { ok: false, code: "rate-limited" };
@@ -663,7 +661,7 @@ export class UsersRoom extends DurableObject {
       return { ok: false, code: "token-expired" };
     }
 
-    return this.signInByEmail(row.email, deviceId, now);
+    return this.signInByEmail(row.email, deviceId, now, password);
   }
 
   /**
@@ -684,6 +682,7 @@ export class UsersRoom extends DurableObject {
     deviceId: string,
     clientKey: string,
     now: number,
+    password?: string,
   ): Promise<UsersResult<Session>> {
     if (!this.consume(MAGIC_VERIFY_PER_CLIENT, clientKey, now)) {
       return { ok: false, code: "rate-limited" };
@@ -695,6 +694,8 @@ export class UsersRoom extends DurableObject {
     const review = this.reviewAccount();
     if (review !== null && review.email === normalizedEmail && review.code === typed) {
       log("info", "usersroom.magiccode.review-account", {});
+      // Never with a password: the review code is a shared secret in a store
+      // console, not proof of an inbox, and must not be a way to set one.
       return this.signInByEmail(normalizedEmail, deviceId, now);
     }
 
@@ -729,22 +730,40 @@ export class UsersRoom extends DurableObject {
     }
 
     this.ctx.storage.transactionSync(() => deleteMagicLink(this.sql, row.tokenHash));
-    return this.signInByEmail(row.email, deviceId, now);
+    return this.signInByEmail(row.email, deviceId, now, password);
   }
 
-  /** Signs in as the account for an address whose inbox has just been proved,
+  /**
+   * Signs in as the account for an address whose inbox has just been proved,
    * creating it the first time — shared by the link, the code, and the review
-   * account. */
+   * account.
+   *
+   * With [password], that becomes the account's password in the same step
+   * (ADR 0019): a new account is created with it, an existing one has its
+   * password replaced. This is the only way a password is ever attached to an
+   * address without a session for it, and it is reached only past the proof
+   * above. One derivation either way — a new account is not first given the
+   * random hash and then a real one.
+   */
   private async signInByEmail(
     email: string,
     deviceId: string,
     now: number,
+    password?: string,
   ): Promise<UsersResult<Session>> {
+    const chosen = password === undefined ? null : await hashPassword(password);
+
     let user = selectUserByEmail(this.sql, email);
     if (user === null) {
-      const created = await this.createPasswordlessUser(email, now);
+      const created = await this.createProvenUser(email, now, chosen);
       if (!created.ok) return created;
       user = selectUserByEmail(this.sql, email);
+    } else if (chosen !== null) {
+      const userId = user.id;
+      this.ctx.storage.transactionSync(() =>
+        setUserPassword(this.sql, userId, chosen, new Date(now).toISOString()),
+      );
+      log("info", "usersroom.password.set", { userId, via: "email" });
     }
     // Unreachable except by a storage bug: just written or just read above.
     if (user === null) return { ok: false, code: "not-found" };
@@ -764,25 +783,114 @@ export class UsersRoom extends DurableObject {
     return { email: normalizeEmail(email), code: normalizedCode };
   }
 
-  /** See the note on [verifyMagicLink] for why the password is random rather
-   * than absent. Not rate-limited itself — [verifyMagicLink] already consumed
-   * the caller's budget before reaching here. */
-  private async createPasswordlessUser(email: string, now: number): Promise<UsersResult<string>> {
+  /** An account for an address that has just proved its inbox. Without a
+   * chosen password it gets a random one — see the note on [verifyMagicLink]
+   * for why that is random rather than absent. Not rate-limited itself: the
+   * verify that led here already consumed the caller's budget. */
+  private async createProvenUser(
+    email: string,
+    now: number,
+    chosen: PasswordHash | null,
+  ): Promise<UsersResult<string>> {
     if (selectUserByEmail(this.sql, email) !== null) {
       return { ok: false, code: "already-exists" };
     }
-    const unusable = await hashPassword(generateRefreshToken());
+    const password = chosen ?? (await hashPassword(generateRefreshToken()));
     const id = crypto.randomUUID();
+    const createdAt = new Date(now).toISOString();
     this.ctx.storage.transactionSync(() => {
       insertUser(this.sql, {
         id,
         email,
-        password: unusable,
-        createdAt: new Date(now).toISOString(),
+        password,
+        passwordSetAt: chosen === null ? null : createdAt,
+        createdAt,
       });
     });
-    log("info", "usersroom.user.created", { userId: id, via: "magic-link" });
+    log("info", "usersroom.user.created", {
+      userId: id,
+      via: chosen === null ? "magic-link" : "magic-link-with-password",
+    });
     return { ok: true, value: id };
+  }
+
+  // --- Passwords from a session (ADR 0019) ----------------------------------
+
+  /** Whether this account has a password somebody chose. Null for an id with
+   * no account — a session that outlived its account's deletion. */
+  async passwordStatus(userId: string): Promise<{ hasPassword: boolean } | null> {
+    const user = selectUserById(this.sql, userId);
+    return user === null ? null : { hasPassword: user.passwordSetAt !== null };
+  }
+
+  /**
+   * Whether [password] is this account's current one. Its own call, apart from
+   * [setPassword], because each is one PBKDF2 derivation and a single
+   * invocation has CPU for about one (see PASSWORD_ITERATIONS).
+   *
+   * Wrong ones count towards the same per-address allowance as wrong logins,
+   * and past it the right one is refused too: a stolen session must not be a
+   * way around the limit on guessing the password.
+   */
+  async checkPassword(userId: string, password: string, now: number): Promise<UsersResult<null>> {
+    const user = selectUserById(this.sql, userId);
+    if (user === null) return { ok: false, code: "not-found" };
+
+    const wrongBucket = await emailKey(user.email, this.env.JWT_SIGNING_KEY);
+    if (this.exhausted(LOGIN_WRONG_PER_EMAIL, wrongBucket, now)) {
+      return { ok: false, code: "rate-limited" };
+    }
+    if (!(await verifyPassword(password, user.password))) {
+      this.consume(LOGIN_WRONG_PER_EMAIL, wrongBucket, now);
+      return { ok: false, code: "invalid-credentials" };
+    }
+    return { ok: true, value: null };
+  }
+
+  /**
+   * Sets this account's password. Whether the caller had to show the current
+   * one first is the Worker's decision (`handlePassword`), made from
+   * [passwordStatus] and [checkPassword]; this method trusts its caller the
+   * way every other one here does (L3).
+   *
+   * The account's address is then told, best-effort: this is the one way a
+   * password changes without the inbox being involved, so somebody who took a
+   * session cannot quietly turn it into a password. A failed send does not
+   * undo the change — the person who asked is looking at a "saved" they are
+   * owed.
+   */
+  async setPassword(userId: string, password: string, now: number): Promise<UsersResult<null>> {
+    const user = selectUserById(this.sql, userId);
+    if (user === null) return { ok: false, code: "not-found" };
+    if (!this.consume(PASSWORD_SET_PER_USER, userId, now)) {
+      return { ok: false, code: "rate-limited" };
+    }
+
+    const hashed = await hashPassword(password);
+    this.ctx.storage.transactionSync(() =>
+      setUserPassword(this.sql, userId, hashed, new Date(now).toISOString()),
+    );
+    log("info", "usersroom.password.set", { userId, via: "session" });
+
+    const sender = this.email();
+    if (sender !== null && typeof this.env.BREVO_API_KEY === "string") {
+      const notice = await sendPasswordSetNotice(
+        this.env.BREVO_API_KEY,
+        sender,
+        user.email,
+        this.webBaseUrl(),
+      );
+      if (!notice.sent) log("warn", "usersroom.password.notice-failed", { userId });
+    }
+    return { ok: true, value: null };
+  }
+
+  /** Where the web client lives (ADR 0018), for a link that must open there
+   * rather than in the app. A deployment with one host for both has only
+   * `APP_BASE_URL`. */
+  private webBaseUrl(): string {
+    const web = this.env.WEB_BASE_URL;
+    return typeof web === "string" && web.length > 0 ? web : this.env.APP_BASE_URL;
   }
 
   /**
@@ -1593,6 +1701,17 @@ function normalizeEmail(email: string): string {
  */
 function magicLinkUrl(baseUrl: string, token: string): string {
   const url = new URL("/magic", baseUrl);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
+/**
+ * The link in a `set-password` email (ADR 0019): the web client's page that
+ * asks for the new password and redeems the token with it. Deliberately not
+ * under `/magic`, which the Android app claims as an App Link.
+ */
+function passwordLinkUrl(baseUrl: string, token: string): string {
+  const url = new URL("/password", baseUrl);
   url.searchParams.set("token", token);
   return url.toString();
 }

@@ -9,9 +9,9 @@ Utility and maintenance scripts. POSIX `sh` or Node only — CI runs on Linux
 | `node-tests.sh`   | Runs one node component's tests, bounded and retried past [workers-sdk#15498](https://github.com/cloudflare/workers-sdk/issues/15498). Called by `verify.sh` and by `ci.yml`. | No |
 | `build-web-public.sh` | Builds `web/` and merges it into `server/public/` (gitignored) with `server/public-static/` — what `server/`'s Worker actually deploys as its static assets. Called by `verify.sh`, `ci.yml`'s `server` job, and `deploy-server.yml`. | No |
 | `check-r8-keeps.sh` | Fails if R8 dropped a class or constructor the release build only reaches by reflection (WorkManager's InputMergers, `SyncWorker`, wire serializers). Reads `seeds.txt` after `assembleRelease`. Called by `verify.sh` and `ci.yml`. | No |
-| `smoke.sh`        | End-to-end check against a running server — local, dev or prod. Run after a deploy. | Creates two throwaway accounts, one list and two device rows, and deletes them at the end |
-| `push-probe.sh`   | Makes a deployed server attempt one real FCM send, to prove the credential works. Read `wrangler tail` for the answer. | Creates one throwaway account and one list, and deletes them at the end |
-| `create-user.ts`  | Creates one Dielys account in `UsersRoom`. See [L2](../docs/CODE_STANDARD.md#standard-l2) — there is no public registration endpoint, this is the only way an account gets created. | Yes |
+| `smoke.sh`        | End-to-end check against a running server — local, dev or prod. Run after a deploy. Needs `DIELYS_ADMIN_TOKEN`. | Creates two throwaway accounts, one list and two device rows, and deletes them at the end |
+| `push-probe.sh`   | Makes a deployed server attempt one real FCM send, to prove the credential works. Read `wrangler tail` for the answer. Needs `DIELYS_ADMIN_TOKEN`. | Creates one throwaway account and one list, and deletes them at the end |
+| `create-user.ts`  | Creates one Dielys account in `UsersRoom`. See [L2](../docs/CODE_STANDARD.md#standard-l2) — there is no public registration endpoint ([ADR 0020](../docs/adr/0020-registration-closed.md)). People's accounts begin with the emailed link or code; this is the way to make one with a password and no inbox. | Yes |
 
 A script that touches production data MUST print what it is about to do and prompt for
 confirmation before doing it. Anything run by hand more than twice becomes a script here.
@@ -37,25 +37,27 @@ and closest to the Linux shell CI runs, so a script that works there works in CI
 ## smoke.sh
 
 ```sh
+export DIELYS_ADMIN_TOKEN='<the ADMIN_TOKEN secret of that environment>'
 scripts/smoke.sh https://dielys-dev.dielys.workers.dev
 ```
 
-31 checks over the whole contract: registration, login, list claim, mutation, an
+32 checks over the whole contract: account creation, login, list claim, mutation, an
 idempotent retry that must return the original result at the same seq without
 adding a changelog row, catch-up, the invite route up to its send, push-token
 registration, refresh rotation, a lost refresh answer (ADR 0013), replay detection,
 and deleting both accounts.
 Exits non-zero on the first disagreement and prints the body.
 
-No admin token any more: registration is public ([ADR 0004](../docs/adr/0004-open-registration.md)),
-so the script makes its own accounts. The one check that still concerns
-`/admin/users` sends no token and expects to be refused, which is how it stays
-honest without holding a secret.
+**It needs the admin token**, as `push-probe.sh` does. There is no public registration
+([ADR 0020](../docs/adr/0020-registration-closed.md)), so the script makes its accounts with
+`POST /admin/users`. The token is read from `DIELYS_ADMIN_TOKEN` in the environment — the
+variable `create-user.ts` reads — and never taken as an argument, which would put it in shell
+history and the process list. Without it the script stops at once and says so. For a local
+`wrangler dev` it is the `ADMIN_TOKEN` line of `server/.dev.vars`. It also checks that
+`/auth/register` answers `404` and that `/admin/users` without a token answers `401`.
 
-**Once per hour against a deployed environment.** A run spends all three of the
-registrations a client gets per hour, so a second run inside the hour fails at
-the first step and proves nothing. `push-probe.sh` shares that budget. A local
-`wrangler dev` keeps its counters in a throwaway DO, so restarting clears them.
+No longer once an hour: that was the registration limit, which went with the route. A run
+signs in a handful of times against a limit of ten per fifteen minutes.
 
 It is not read-only: it creates two `smoke-*@dielys.test` accounts and one list
 per run, then deletes both accounts with `DELETE /account`, which erases the list
@@ -77,8 +79,12 @@ deployment is right after one. Neither replaces the other.
 
 ```sh
 npx wrangler tail --env dev --format pretty   # in one window
+export DIELYS_ADMIN_TOKEN='<the ADMIN_TOKEN secret of that environment>'
 scripts/push-probe.sh https://dielys-dev.dielys.workers.dev
 ```
+
+Needs the admin token in the environment, for the same reason and in the same way as
+`smoke.sh`.
 
 `smoke.sh` proves `/devices/token` stores a token. It cannot prove the server can
 then authenticate to Google, because the send is best-effort and off the response

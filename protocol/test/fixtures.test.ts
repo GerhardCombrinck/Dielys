@@ -2,9 +2,17 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  MAGIC_CODE_LENGTH,
+  MAGIC_LINK_PURPOSES,
+  MAX_PASSWORD_LENGTH,
   type MembershipsResponse,
+  MIN_PASSWORD_LENGTH,
   NOTIFY_EVENTS,
+  type PasswordStatusResponse,
+  type RequestMagicLinkRequest,
   type SetListNotifyRequest,
+  type SetPasswordRequest,
+  type VerifyMagicCodeRequest,
   type WsTicketResponse,
 } from "../src/auth.js";
 import { PUSH_TYPE_SYNC } from "../src/push.js";
@@ -240,6 +248,32 @@ describe("auth fixtures have their declared shape", () => {
       expect(typeof request.listId).toBe("string");
       expectNotifyEvents(request.events);
     },
+    // ADR 0019. The request for an email names what it is for...
+    "request-magic-link-set-password.json": (parsed) => {
+      const request = parsed as RequestMagicLinkRequest;
+      expect(Object.keys(request).sort()).toEqual(["email", "purpose"]);
+      expect(MAGIC_LINK_PURPOSES).toContain(request.purpose);
+      expect(request.purpose).toBe("set-password");
+    },
+    // ...and redeeming its code may carry the password being chosen.
+    "verify-magic-code-with-password.json": (parsed) => {
+      const request = parsed as VerifyMagicCodeRequest;
+      expect(Object.keys(request).sort()).toEqual(["code", "deviceId", "email", "password"]);
+      expect(request.code).toHaveLength(MAGIC_CODE_LENGTH);
+      expectChosenPassword(request.password);
+    },
+    "set-password-request.json": (parsed) => {
+      const request = parsed as SetPasswordRequest;
+      expect(Object.keys(request).sort()).toEqual(["currentPassword", "password"]);
+      expectChosenPassword(request.password);
+      expect(typeof request.currentPassword).toBe("string");
+    },
+    "password-status-response.json": (parsed) => {
+      const response = parsed as PasswordStatusResponse;
+      // The whole key set: nothing about the account but this one fact.
+      expect(Object.keys(response)).toEqual(["hasPassword"]);
+      expect(typeof response.hasPassword).toBe("boolean");
+    },
   };
 
   for (const { file, parsed } of authFixtures) {
@@ -251,6 +285,13 @@ describe("auth fixtures have their declared shape", () => {
     });
   }
 });
+
+function expectChosenPassword(password: unknown): void {
+  expect(typeof password).toBe("string");
+  const length = (password as string).length;
+  expect(length).toBeGreaterThanOrEqual(MIN_PASSWORD_LENGTH);
+  expect(length).toBeLessThanOrEqual(MAX_PASSWORD_LENGTH);
+}
 
 function expectNotifyEvents(events: unknown): void {
   expect(Array.isArray(events)).toBe(true);

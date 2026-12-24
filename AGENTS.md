@@ -81,9 +81,16 @@ spend a runner minute on per commit. Push when the change is complete and testab
   answers would be an account-enumeration oracle. A list you are not a member of is **403,
   not 404**, for the same reason.
 - **`PASSWORD_ITERATIONS` is 10,000 on purpose**, capped by the free plan's 10 ms CPU budget.
-  It is stored per user so it can be raised without locking anyone out. The real control is
-  that passwords are generated, not chosen. See
-  [L1](docs/CODE_STANDARD.md#the-pbkdf2-work-factor).
+  It is stored per user so it can be raised without locking anyone out. The real control was
+  that passwords are generated, not chosen — which stops being true once the web client lets
+  people choose one ([ADR 0019](docs/adr/0019-optional-password.md), where raising it is an
+  open decision). See [L1](docs/CODE_STANDARD.md#the-pbkdf2-work-factor).
+- **Two hosts, one Worker** ([ADR 0018](docs/adr/0018-public-site-and-app-host.md)).
+  `dielys.com` (`APP_BASE_URL`) is the public site and the address every emailed link and the
+  Android app use; `app.dielys.com` (`WEB_BASE_URL`) is the web client. A web-client page asked
+  for on `dielys.com` is redirected there with its path and query. The API answers on both.
+  The one link that goes straight to `WEB_BASE_URL` is the set-password one, so that the
+  Android app's `/magic` App Link never swallows it.
 - **FCM payloads carry no list content**, ever — data-only, `{type, listId, seq}`. See
   [M1](docs/CODE_STANDARD.md#standard-m1).
 - **Anything tagged (SYNC) in the standard is a hard line**, not a style preference. Relaxing

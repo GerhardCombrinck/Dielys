@@ -1,6 +1,7 @@
 # 0004 — Open registration, and the rate limiting it forces
 
-**Status:** Accepted
+**Status:** Accepted; its public `POST /auth/register` is superseded by
+[ADR 0020](0020-registration-closed.md), which removes the route. The rate limiting stands.
 **Date:** 2026-09-09
 **Supersedes:** the "Registration: admin-seeded, not open signup" decision in
 [ADR 0002](0002-authentication.md). Everything else in 0002 — token shapes, PBKDF2, refresh

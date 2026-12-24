@@ -9,6 +9,7 @@
  * (`UsersRoom.requestMagicLink`) surfaces a failed send as an error rather
  * than swallowing it the way a dead FCM token is swallowed.
  */
+import type { MagicLinkPurpose } from "@dielys/protocol";
 import { log } from "../lib/log.js";
 import { escapeHtml, renderEmailHtml } from "./template.js";
 
@@ -55,7 +56,90 @@ export async function sendMagicLinkEmail(
   link: string,
   code: string,
   ttlMinutes: number,
+  purpose: MagicLinkPurpose = "sign-in",
 ): Promise<SendResult> {
+  const words = purpose === "set-password" ? setPasswordWords : signInWords;
+  return send(apiKey, {
+    sender: { email: sender.email, name: sender.name },
+    to: [{ email: to }],
+    ...words(link, code, ttlMinutes),
+  });
+}
+
+interface EmailWords {
+  subject: string;
+  textContent: string;
+  htmlContent: string;
+}
+
+const CODE_STYLE =
+  "margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:0.12em;";
+
+function signInWords(link: string, code: string, ttlMinutes: number): EmailWords {
+  return {
+    subject: "Sign in to Die Lys",
+    textContent: `Tap this link on your phone to sign in to Die Lys:\n\n${link}\n\nOr type this code in the app: ${code}\n\nThey expire in ${ttlMinutes} minutes and work once. If you did not request this, ignore this email.`,
+    htmlContent: renderEmailHtml({
+      heading: "Sign in to Die Lys",
+      bodyHtml: `<p style="margin:0 0 8px;">Tap the button below on your phone to sign in.</p><p style="margin:16px 0 4px;">Reading this somewhere else? Type this code in the app:</p><p style="${CODE_STYLE}">${escapeHtml(code)}</p>`,
+      buttonText: "Sign in",
+      buttonUrl: link,
+      footerNote: `The link and code expire in ${ttlMinutes} minutes and work once. If you did not request this, you can ignore this email.`,
+    }),
+  };
+}
+
+/**
+ * The same link-and-code email, for somebody choosing a password (ADR 0019):
+ * a new account that wants one, or a forgotten one. Worded so that a person
+ * who did not ask can see that ignoring it changes nothing — the password
+ * they have, if any, stays as it is until the link or code is used.
+ */
+function setPasswordWords(link: string, code: string, ttlMinutes: number): EmailWords {
+  return {
+    subject: "Set your Die Lys password",
+    textContent: `Open this link to choose a password for Die Lys:\n\n${link}\n\nOr type this code on the screen where you asked for it: ${code}\n\nThey expire in ${ttlMinutes} minutes and work once. If you did not ask for this, ignore this email and nothing changes.`,
+    htmlContent: renderEmailHtml({
+      heading: "Set your password",
+      bodyHtml: `<p style="margin:0 0 8px;">Use the button below to choose a password for your Die Lys account.</p><p style="margin:16px 0 4px;">Still have the screen open where you asked for this? Type this code there:</p><p style="${CODE_STYLE}">${escapeHtml(code)}</p>`,
+      buttonText: "Choose a password",
+      buttonUrl: link,
+      footerNote: `The link and code expire in ${ttlMinutes} minutes and work once. If you did not ask for this, ignore this email and nothing changes.`,
+    }),
+  };
+}
+
+/**
+ * Tells an account's owner that a password was set or changed from a session
+ * that was already signed in (ADR 0019) — the one place a password changes
+ * without the inbox being involved, so the inbox is told afterwards. `link`
+ * is where to go to replace it.
+ */
+export async function sendPasswordSetNotice(
+  apiKey: string,
+  sender: EmailSender,
+  to: string,
+  link: string,
+): Promise<SendResult> {
+  return send(apiKey, {
+    sender: { email: sender.email, name: sender.name },
+    to: [{ email: to }],
+    subject: "A password was set on your Die Lys account",
+    textContent: `A password was just set or changed on your Die Lys account, from a device that was already signed in.\n\nIf that was you, there is nothing to do.\n\nIf it was not, choose a new password now. Open Die Lys, choose "Use a password" and then "Forgot password", and follow the email it sends you:\n\n${link}`,
+    htmlContent: renderEmailHtml({
+      heading: "A password was set on your account",
+      bodyHtml: `<p style="margin:0 0 8px;">A password was just set or changed on your Die Lys account, from a device that was already signed in.</p><p style="margin:0 0 8px;">If that was you, there is nothing to do.</p><p style="margin:0 0 8px;">If it was not, choose a new password now: open Die Lys, choose <strong>Use a password</strong> and then <strong>Forgot password</strong>.</p>`,
+      buttonText: "Open Die Lys",
+      buttonUrl: link,
+      footerNote:
+        "You can always sign in with a link or code sent to this address, whether or not a password is set.",
+    }),
+  });
+}
+
+/** One transactional send. Never throws: every caller decides what a failed
+ * send means for the request it is part of. */
+async function send(apiKey: string, message: Record<string, unknown>): Promise<SendResult> {
   let response: Response;
   try {
     response = await fetch(BREVO_SEND_URL, {
@@ -65,19 +149,7 @@ export async function sendMagicLinkEmail(
         "content-type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify({
-        sender: { email: sender.email, name: sender.name },
-        to: [{ email: to }],
-        subject: "Sign in to Die Lys",
-        textContent: `Tap this link on your phone to sign in to Die Lys:\n\n${link}\n\nOr type this code in the app: ${code}\n\nThey expire in ${ttlMinutes} minutes and work once. If you did not request this, ignore this email.`,
-        htmlContent: renderEmailHtml({
-          heading: "Sign in to Die Lys",
-          bodyHtml: `<p style="margin:0 0 8px;">Tap the button below on your phone to sign in.</p><p style="margin:16px 0 4px;">Reading this somewhere else? Type this code in the app:</p><p style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:0.12em;">${escapeHtml(code)}</p>`,
-          buttonText: "Sign in",
-          buttonUrl: link,
-          footerNote: `The link and code expire in ${ttlMinutes} minutes and work once. If you did not request this, you can ignore this email.`,
-        }),
-      }),
+      body: JSON.stringify(message),
     });
   } catch (error) {
     log("warn", "brevo.send.failed", { error: String(error) });

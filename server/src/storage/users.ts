@@ -17,6 +17,10 @@ export interface UserRow {
   id: string;
   email: string;
   password: PasswordHash;
+  /** When a real password was last set (ADR 0019). Null for an account that
+   * signs in by email only — its `password` is a hash of random bytes — and
+   * for every row older than migration 0016. */
+  passwordSetAt: string | null;
   createdAt: string;
 }
 
@@ -47,13 +51,15 @@ export interface RefreshTokenRow {
 
 export function insertUser(sql: SqlStorage, user: UserRow): void {
   sql.exec(
-    `INSERT INTO users (id, email, password_hash, password_salt, password_iterations, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO users
+       (id, email, password_hash, password_salt, password_iterations, password_set_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     user.id,
     user.email,
     user.password.hash,
     user.password.salt,
     user.password.iterations,
+    user.passwordSetAt,
     user.createdAt,
   );
 }
@@ -61,7 +67,8 @@ export function insertUser(sql: SqlStorage, user: UserRow): void {
 export function selectUserByEmail(sql: SqlStorage, email: string): UserRow | null {
   return firstUser(
     sql.exec(
-      `SELECT id, email, password_hash, password_salt, password_iterations, created_at
+      `SELECT id, email, password_hash, password_salt, password_iterations, password_set_at,
+              created_at
          FROM users WHERE email = ?`,
       email,
     ),
@@ -71,13 +78,38 @@ export function selectUserByEmail(sql: SqlStorage, email: string): UserRow | nul
 export function selectUserById(sql: SqlStorage, id: string): UserRow | null {
   return firstUser(
     sql.exec(
-      `SELECT id, email, password_hash, password_salt, password_iterations, created_at
+      `SELECT id, email, password_hash, password_salt, password_iterations, password_set_at,
+              created_at
          FROM users WHERE id = ?`,
       id,
     ),
   );
 }
 
+/**
+ * A password the person chose (ADR 0019), as against [updateUserPassword]'s
+ * re-hash of one they already had: this is the write that makes
+ * `password_set_at` say the account has one.
+ */
+export function setUserPassword(
+  sql: SqlStorage,
+  userId: string,
+  password: PasswordHash,
+  setAt: string,
+): void {
+  sql.exec(
+    `UPDATE users
+        SET password_hash = ?, password_salt = ?, password_iterations = ?, password_set_at = ?
+      WHERE id = ?`,
+    password.hash,
+    password.salt,
+    password.iterations,
+    setAt,
+    userId,
+  );
+}
+
+/** The same password at a new cost. Leaves `password_set_at` alone. */
 export function updateUserPassword(sql: SqlStorage, userId: string, password: PasswordHash): void {
   sql.exec(
     `UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ? WHERE id = ?`,
@@ -148,6 +180,7 @@ function firstUser(cursor: SqlStorageCursor<Record<string, SqlStorageValue>>): U
       salt: String(row.password_salt),
       iterations: Number(row.password_iterations),
     },
+    passwordSetAt: row.password_set_at === null ? null : String(row.password_set_at),
     createdAt: String(row.created_at),
   };
 }

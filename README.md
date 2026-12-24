@@ -7,7 +7,8 @@ offline-tolerant, syncs over Cloudflare Durable Objects.
 
 - **Android:** [Die Lys on Google Play](https://play.google.com/store/apps/details?id=za.co.dielys),
   in production since 2026-09-25
-- **Web:** [dielys.com](https://dielys.com)
+- **Web:** [app.dielys.com](https://app.dielys.com), and the home page at
+  [dielys.com](https://dielys.com)
 
 <p>
   <img src="docs/screenshots/01-lists.png" alt="All lists, each with its own colour" width="200">
@@ -93,6 +94,7 @@ short a time as possible, and that nothing breaks in between.
 5. Verify the new one actually authenticates, with `wrangler tail --env dev` in one window:
 
    ```bash
+   export DIELYS_ADMIN_TOKEN='<the ADMIN_TOKEN secret for dev>'
    scripts/push-probe.sh https://dielys-dev.dielys.workers.dev
    ```
 

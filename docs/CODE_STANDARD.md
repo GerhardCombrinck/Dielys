@@ -1333,6 +1333,13 @@ not invalidate existing accounts: an old hash keeps verifying at the cost it was
 and is re-hashed at the current cost on that user's next successful login. Raising it is
 therefore a one-line change plus a plan upgrade, at any time.
 
+**[ADR 0019](adr/0019-optional-password.md) takes the first of those away** for anyone who
+chooses a password in the web client: that password is a human's, not a manager's, and 10,000
+iterations is not enough for one if the stored hashes are ever copied. Guessing through the
+API is limited separately (`LOGIN_WRONG_PER_EMAIL`, ten wrong passwords an hour per address).
+What to do about the stored hash — Workers Paid and a higher count, or stretching in the
+client — is the open decision in that ADR, to be made before chosen passwords reach prod.
+
 ---
 
 <a id="standard-l2"></a>
@@ -1344,24 +1351,33 @@ therefore a one-line change plus a plan upgrade, at any time.
 
 #### Standard
 
-`POST /auth/register` is public, per [ADR 0004](adr/0004-open-registration.md). It creates the
-account and issues the same `TokenPair` login does, so registering signs the caller in.
+There is no public registration route, per [ADR 0020](adr/0020-registration-closed.md), which
+removed the `POST /auth/register` that [ADR 0004](adr/0004-open-registration.md) had opened. An
+account begins in one of two ways: an emailed link or code is redeemed for an address that has
+none, or `POST /admin/users` is called with `ADMIN_TOKEN`.
 
-The `ADMIN_TOKEN` route stays alongside it: it is how the first account on a fresh deployment
-is made, and `scripts/create-user.ts` MUST still print what it is about to do and prompt for
+The `ADMIN_TOKEN` route is how an account with a password and no inbox is made — the first one
+on a fresh deployment, and the throwaway ones `scripts/smoke.sh` and `scripts/push-probe.sh`
+use. `scripts/create-user.ts` MUST still print what it is about to do and prompt for
 confirmation before writing to `UsersRoom`, following [A2](#standard-a2).
 
 #### Rules
 
-- The minimum password length MUST be enforced on registration and MUST NOT be enforced on
-  login — rejecting a short *login* tells an attacker their guess was too short to be real.
-- Registration and login MUST both be rate limited. The buckets and windows live in
+- A route that makes an account, or attaches a password to one, MUST require proof of the
+  address's inbox, an existing session for that account, or `ADMIN_TOKEN`
+  ([ADR 0019](adr/0019-optional-password.md), [ADR 0020](adr/0020-registration-closed.md)).
+  A password on an address nobody proved is a way into whoever later proves it.
+- A script that needs `ADMIN_TOKEN` MUST read it from the environment, never from an argument.
+- The minimum password length MUST be enforced wherever a password is chosen and MUST NOT be
+  enforced on login — rejecting a short *login* tells an attacker their guess was too short to
+  be real.
+- Login MUST be rate limited. The limiter and its windows began in
   [ADR 0004](adr/0004-open-registration.md); relaxing or removing them is a review blocker.
 - A client MUST be identified for rate limiting by a keyed hash of its address, never by the
   address itself — a plain digest of an IPv4 address is not an anonymisation, and the address
   is user data ([D4](#standard-d4)).
-- `already-exists` on registration is a known account-enumeration oracle, accepted in
-  [ADR 0004](adr/0004-open-registration.md) and bounded by the rate limit. **Login MUST stay
+- No public route may say whether an address has an account. (`already-exists` from the
+  admin route is an answer to someone holding the token.) **Login MUST stay
   non-enumerable**: one `invalid-credentials` code for a wrong password, a wrong email and an
   account that does not exist, with the password hashed even when no such account exists so
   the two paths cost the same.

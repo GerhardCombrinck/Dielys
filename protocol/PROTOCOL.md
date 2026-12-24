@@ -109,7 +109,11 @@ rules are CODE_STANDARD.md L1–L3.
 |---|---|---|---|
 | POST | `/auth/login` | none | `LoginRequest` → `TokenPair` |
 | POST | `/auth/refresh` | none | `RefreshRequest` → `TokenPair`, rotating the refresh token |
+| POST | `/auth/magic/request` | none | `RequestMagicLinkRequest` → `RequestMagicLinkResponse`. Mails a link and a code |
+| POST | `/auth/magic/verify` | none | `VerifyMagicLinkRequest` → `TokenPair` |
 | POST | `/auth/magic/verify-code` | none | `VerifyMagicCodeRequest` → `TokenPair`. See "Signing in with the code" |
+| GET | `/auth/password` | access token | No body → `PasswordStatusResponse`. See "Passwords" |
+| PUT | `/auth/password` | access token | `SetPasswordRequest` → `204`. See "Passwords" |
 | GET | `/auth/memberships` | access token | Lists the caller can reach, in the caller's own order |
 | POST | `/auth/memberships/position` | access token | `SetListPositionRequest` → `SetListPositionResponse` |
 | POST | `/auth/ws-ticket` | access token | No body → `WsTicketResponse`. See "Authenticating the WebSocket from a browser" |
@@ -124,6 +128,11 @@ rules are CODE_STANDARD.md L1–L3.
 | POST | `/account/deletion/confirm` | none | `ConfirmAccountDeletionRequest` → `204` |
 | POST | `/admin/users` | `ADMIN_TOKEN` | Account creation (L2). Not a public endpoint |
 | DELETE | `/admin/users/{userId}` | `ADMIN_TOKEN` | Erases that account, as `DELETE /account` does. `204`, also for an id with no account. For the admin page |
+
+**There is no public registration route** ([ADR 0020](../docs/adr/0020-registration-closed.md)).
+An account begins when an emailed link or code is redeemed for an address that has none, or
+with `POST /admin/users`. `POST /auth/register`, which ADR 0004 made public, is gone and
+answers `404` like any unknown path.
 
 Every request carries the access token as `Authorization: Bearer <jwt>` — **including the
 WebSocket upgrade**. The token is on the upgrade request rather than in the `hello` message
@@ -245,6 +254,35 @@ Code and link share one use — redeeming either spends both. A wrong code answe
 `invalid-token`; the fifth wrong code for a link burns it. Past its 15 minutes, `token-expired`.
 After 10 wrong codes for one address in a day, every code for that address answers
 `rate-limited` until the day is out — the link in the email still works.
+
+### Passwords
+
+`docs/adr/0019-optional-password.md`. A password is optional and is a second way in; the
+emailed link and code keep working for every account.
+
+**Choosing one with the email.** `POST /auth/magic/request` takes an optional `purpose`.
+`set-password` words the email for choosing a password and points its link at the web client's
+`/password?token=…` page rather than the App Link `/magic`. `POST /auth/magic/verify` and
+`POST /auth/magic/verify-code` take an optional `password`: with one, the redemption that signs
+the caller in also makes that the account's password, creating the account if the address is
+new. This is both sign-up with a password and a forgotten password. The server does not record
+the purpose — any outstanding link or code may be redeemed with or without a password. A
+password outside `MIN_PASSWORD_LENGTH`..`MAX_PASSWORD_LENGTH` answers `malformed` and leaves the
+link and code unspent.
+
+**Signing in with one.** `POST /auth/login`, as before. After 10 wrong passwords for one address
+in an hour, every password for that address answers `rate-limited` until the hour is out, the
+right one included; the emailed link and code are unaffected.
+
+**From a session.** `GET /auth/password` answers whether the caller's own account has a
+password. `PUT /auth/password` sets one. If the account already has one, `currentPassword` must
+be sent and be right; otherwise the answer is `invalid-credentials` with status **403** (never
+401, which clients read as the end of the session). Wrong current passwords count towards the
+same hourly limit as wrong logins.
+
+Additive: an older server ignores `purpose` and `password`, so an older deployment sends the
+sign-in email and signs the caller in without setting anything; a client should read
+`GET /auth/password` afterwards rather than assume.
 
 ### Deleting an account
 
@@ -394,7 +432,8 @@ update pair that ties on `serverTimestamp` so the device-id tiebreak is pinned d
 `catch-up-response`. `fixtures/push/` holds the wake payload, whose test asserts the *complete*
 key set rather than a subset — that assertion is how M1 fails a build instead of leaking.
 `fixtures/positions.json` holds the fractional-indexing vectors. `fixtures/auth/` holds
-plain-HTTP request/response bodies, each with its own shape check. `fixtures/signals/` holds one
+plain-HTTP request/response bodies, each with its own shape check (the password requests of
+ADR 0019 among them). `fixtures/signals/` holds one
 account signal per `type`, with the same complete-key-set assertion as the wake payload. No
 Android code reads a signal yet, so the Kotlin suite does not parse that directory.
 `changes/task-created-no-author.json` is a change written before `authorUserId` existed.

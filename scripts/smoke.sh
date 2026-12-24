@@ -1,8 +1,8 @@
 #!/bin/sh
 # End-to-end smoke test against a running Dielys server: local, dev or prod.
 #
-# Creates two disposable accounts, then drives the whole contract — registration,
-# login, list claim, mutation, idempotent retry, catch-up, the invite route up to
+# Creates two disposable accounts, then drives the whole contract — account
+# creation, login, list claim, mutation, idempotent retry, catch-up, the invite route up to
 # its send, push-token registration, refresh rotation, a lost refresh answer
 # and replay detection —
 # asserting the response at each step. It ends by deleting both accounts, which erases the list
@@ -10,24 +10,35 @@
 #
 # POSIX sh (A2). Needs curl and node.
 #
+#   export DIELYS_ADMIN_TOKEN='<the ADMIN_TOKEN secret of that environment>'
 #   scripts/smoke.sh http://127.0.0.1:8787
 #   scripts/smoke.sh https://dielys-dev.dielys.workers.dev
 #
-# ONCE PER HOUR against a deployed environment. Registration is rate limited to
-# three per client per hour (ADR 0004) and a run spends all three, so a second
-# run inside the hour fails on the first registration and means nothing. Against
-# a local `wrangler dev` the counter lives in a throwaway DO, so restarting it
-# clears them.
+# Needs the admin token, in the environment. There is no public registration
+# (ADR 0020), so the two accounts are made with `POST /admin/users`, the way
+# `scripts/create-user.ts` makes one. The token is read from DIELYS_ADMIN_TOKEN
+# and never taken as an argument — argv lands in shell history and in the
+# process list. For a local `wrangler dev` it is the ADMIN_TOKEN line of
+# `server/.dev.vars`.
 #
-# No admin token needed since registration opened; the one check that still
-# concerns `/admin/users` sends no token and expects to be refused. Nothing here
-# should ever be given a real secret as an argument — argv lands in shell history
-# and in the process list.
+# No longer once an hour: that was the registration limit, which went with the
+# route. A run signs in a handful of times, against ten per fifteen minutes.
 
 set -eu
 
 BASE="${1:-${DIELYS_URL:-http://127.0.0.1:8787}}"
 JSON='content-type: application/json'
+
+if [ -z "${DIELYS_ADMIN_TOKEN:-}" ]; then
+  printf 'smoke: DIELYS_ADMIN_TOKEN is not set.\n' >&2
+  printf 'It is the ADMIN_TOKEN secret of the environment being tested (ADR 0020):\n' >&2
+  printf "  export DIELYS_ADMIN_TOKEN='...'\n" >&2
+  exit 2
+fi
+# Passed to curl through a header file descriptor, not argv, for the same reason.
+admin_req() {
+  printf 'authorization: Bearer %s\n' "$DIELYS_ADMIN_TOKEN" | curl -s -w '\n%{http_code}' -H @- "$@"
+}
 
 GREEN=''
 RED=''
@@ -96,36 +107,33 @@ printf '%ssmoke: %s%s\n\n' "$DIM" "$BASE" "$RESET"
 R=$(req "$BASE/health")
 check "health" 200 "$(code_of "$R")" "$(body_of "$R")"
 
-# L2 / ADR 0004: registration is public, and it answers with a session rather
-# than making a brand new account log in again for what is one intent.
+# L2 / ADR 0020: there is no public registration. An account with a password
+# and no inbox is made with the admin token, and by nothing else.
 R=$(req -X POST "$BASE/auth/register" -H "$JSON" \
   -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASS\",\"deviceId\":\"smoke-a\"}")
-check "register (owner)" 201 "$(code_of "$R")" "$(body_of "$R")"
-expect "registering signs you in" "$(field "$(body_of "$R")" '.accessToken.length > 0')" "true"
+check "public registration is gone" 404 "$(code_of "$R")" "$(body_of "$R")"
 
-R=$(req -X POST "$BASE/auth/register" -H "$JSON" \
-  -d "{\"email\":\"$EMAIL_B\",\"password\":\"$PASS\",\"deviceId\":\"smoke-b\"}")
-check "register (partner)" 201 "$(code_of "$R")" "$(body_of "$R")"
-
-# A knowingly accepted enumeration oracle, bounded by the limiter rather than
-# hidden behind a lie the client would then have to keep telling (ADR 0004).
-R=$(req -X POST "$BASE/auth/register" -H "$JSON" \
-  -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASS\",\"deviceId\":\"smoke-a\"}")
-check "registering a taken email says so" 409 "$(code_of "$R")" "$(body_of "$R")"
-expect "taken email error code" "$(field "$(body_of "$R")" '.code')" "already-exists"
-
-# Refused before the limiter is consumed, so a fat-fingered password costs
-# nothing but the round trip.
-R=$(req -X POST "$BASE/auth/register" -H "$JSON" \
-  -d "{\"email\":\"short-$SUFFIX@dielys.test\",\"password\":\"short\",\"deviceId\":\"smoke-a\"}")
-check "a short password is refused" 400 "$(code_of "$R")" "$(body_of "$R")"
-
-# The admin route stays: it is how the first account on a fresh deployment gets
-# made. No token is sent here on purpose — this asserts it is still guarded
-# without this script ever needing to hold one.
+# No token on this one, on purpose: the route that does make accounts is guarded.
 R=$(req -X POST "$BASE/admin/users" -H "$JSON" \
   -d "{\"email\":\"nope-$SUFFIX@dielys.test\",\"password\":\"$PASS\"}")
-check "the admin route still needs its token" 401 "$(code_of "$R")" "$(body_of "$R")"
+check "the admin route needs its token" 401 "$(code_of "$R")" "$(body_of "$R")"
+
+R=$(admin_req -X POST "$BASE/admin/users" -H "$JSON" \
+  -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASS\"}")
+check "create an account (owner)" 201 "$(code_of "$R")" "$(body_of "$R")"
+
+R=$(admin_req -X POST "$BASE/admin/users" -H "$JSON" \
+  -d "{\"email\":\"$EMAIL_B\",\"password\":\"$PASS\"}")
+check "create an account (partner)" 201 "$(code_of "$R")" "$(body_of "$R")"
+
+R=$(admin_req -X POST "$BASE/admin/users" -H "$JSON" \
+  -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASS\"}")
+check "creating a taken email says so" 409 "$(code_of "$R")" "$(body_of "$R")"
+expect "taken email error code" "$(field "$(body_of "$R")" '.code')" "already-exists"
+
+R=$(admin_req -X POST "$BASE/admin/users" -H "$JSON" \
+  -d "{\"email\":\"short-$SUFFIX@dielys.test\",\"password\":\"short\"}")
+check "a short password is refused" 400 "$(code_of "$R")" "$(body_of "$R")"
 
 R=$(req -X POST "$BASE/auth/login" -H "$JSON" \
   -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASS\",\"deviceId\":\"smoke-a\"}")

@@ -11,6 +11,7 @@ import { HomePage } from "./pages/HomePage.js";
 import { InvitePage } from "./pages/InvitePage.js";
 import { ListPage } from "./pages/ListPage.js";
 import { MagicLinkPage } from "./pages/MagicLinkPage.js";
+import { PasswordLinkPage } from "./pages/PasswordLinkPage.js";
 import { SettingsPage } from "./pages/SettingsPage.js";
 import { SignInPage } from "./pages/SignInPage.js";
 import { usePath } from "./router.js";
@@ -24,6 +25,9 @@ function Routed() {
   const { t } = useI18n();
 
   if (path === "/magic") return <MagicLinkPage />;
+  // The link in a "set your password" email (ADR 0019). Like /magic, it is
+  // what signs this browser in, so it cannot wait behind the sign-in gate.
+  if (path === "/password") return <PasswordLinkPage />;
   // Checked ahead of the sign-in gate below: a signed-out visitor still needs
   // this page to stash the token and send them to sign in (InvitePage.tsx).
   if (path === "/invite") return <InvitePage />;

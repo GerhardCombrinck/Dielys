@@ -21,15 +21,24 @@
 #
 # POSIX sh (A2). Needs curl and node. Run `npx wrangler tail --env dev` first.
 #
+#   export DIELYS_ADMIN_TOKEN='<the ADMIN_TOKEN secret of that environment>'
 #   scripts/push-probe.sh https://dielys-dev.dielys.workers.dev
 #
-# Spends one of the three registrations a client gets in an hour (ADR 0004), so
-# it shares that budget with smoke.sh.
+# Needs the admin token, in the environment and never as an argument: there is
+# no public registration (ADR 0020), so the probe account is made with
+# `POST /admin/users`, as smoke.sh makes its two.
 
 set -eu
 
 BASE="${1:-${DIELYS_URL:-http://127.0.0.1:8787}}"
 JSON='content-type: application/json'
+
+if [ -z "${DIELYS_ADMIN_TOKEN:-}" ]; then
+  printf 'push probe: DIELYS_ADMIN_TOKEN is not set.\n' >&2
+  printf 'It is the ADMIN_TOKEN secret of the environment being probed (ADR 0020):\n' >&2
+  printf "  export DIELYS_ADMIN_TOKEN='...'\n" >&2
+  exit 2
+fi
 
 DIM=''
 BOLD=''
@@ -73,9 +82,11 @@ TASK=$(uuid)
 
 printf '%spush probe: %s%s\n\n' "$DIM" "$BASE" "$RESET"
 
-R=$(req -X POST "$BASE/auth/register" -H "$JSON" \
-  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"deviceId\":\"probe-writer\"}")
-must "register the probe account" 201 "$(code_of "$R")" "$(body_of "$R")"
+# The token goes to curl on stdin as a header, not in argv.
+R=$(printf 'authorization: Bearer %s\n' "$DIELYS_ADMIN_TOKEN" |
+  req -H @- -X POST "$BASE/admin/users" -H "$JSON" \
+    -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}")
+must "create the probe account" 201 "$(code_of "$R")" "$(body_of "$R")"
 
 # Two devices on one account, because the fan-out excludes the device that made
 # the write. One phone talking to itself would correctly send nothing at all.

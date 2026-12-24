@@ -12,7 +12,7 @@
   <header>
     <div class="bar">
       <a href="/">
-        <svg viewBox="27 27 54 54" aria-hidden="true"><rect x="27" y="27" width="54" height="54" rx="12" fill="#2e4372" stroke="#fff" stroke-opacity=".25"/><path fill="#fff" d="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z"/></svg>
+        <svg viewBox="27 27 54 54" aria-hidden="true"><rect x="27.5" y="27.5" width="53" height="53" rx="11.5" fill="#2e4372" stroke="#fff" stroke-opacity=".25"/><path fill="#fff" d="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z"/></svg>
         <strong>Die Lys</strong>
       </a>
     </div>
@@ -20,7 +20,7 @@
 
   <main>
     <h1>Privacy policy</h1>
-    <p class="lede">Last updated 13 September 2026. This policy covers the Die Lys Android app and the dielys.com website.</p>
+    <p class="lede">Last updated 24 December 2026. This policy covers the Die Lys Android app, the web app at app.dielys.com and the dielys.com website.</p>
 
     <div class="card">
       <p><strong>The short version.</strong> We keep your email address and the lists you make, so they can sync between your devices and the people you share them with. There are no ads, no analytics and no tracking, and we don't sell or share your information for marketing. You can delete your account at any time, in the app or at <a href="/account/delete">dielys.com/account/delete</a>.</p>
@@ -41,6 +41,11 @@
             <td>Your email address</td>
             <td>It is your account: we send your sign-in links to it, and it is how people you share a list with see who is on it.</td>
             <td>Until you delete your account.</td>
+          </tr>
+          <tr>
+            <td>A password, if you choose to set one (stored only as a salted one-way hash, never the password itself)</td>
+            <td>To let you sign in without waiting for an email. Setting one is optional.</td>
+            <td>Until you replace it or delete your account.</td>
           </tr>
           <tr>
             <td>Your lists and what is on them (names, items, colours, order, ticked and starred state)</td>
@@ -94,7 +99,7 @@
     <p>We use a small number of service providers (operators, in POPIA's terms) who process information only on our instructions:</p>
     <ul>
       <li><strong>Cloudflare, Inc.</strong> hosts the service and stores your account and lists. Cloudflare also processes connection details such as your IP address to deliver and protect the service.</li>
-      <li><strong>Brevo (Sendinblue SAS)</strong> sends our emails: sign-in links and list invitations.</li>
+      <li><strong>Brevo (Sendinblue SAS)</strong> sends our emails: sign-in links, list invitations and account notices such as a password being set.</li>
       <li><strong>Google LLC</strong> delivers push notifications through Firebase Cloud Messaging, and distributes the app through Google Play.</li>
     </ul>
     <p>These providers may store or process information outside South Africa, including in the United States and the European Union. Where that happens, we rely on their contractual commitments to protect it to a standard comparable to POPIA.</p>
@@ -103,7 +108,7 @@
     <p>When you share a list, everyone on it can see the list's contents and the email addresses of the other people on it. Anything you add to a shared list is visible to them and stays part of that list for as long as they are on it, including after you leave it.</p>
 
     <h2>How we protect it</h2>
-    <p>Everything between the app and our servers is encrypted in transit. Sign-in links and session tokens are stored only as one-way hashes, so a copy of our database could not be used to sign in as you. Access to production systems is limited to the people who run Die Lys.</p>
+    <p>Everything between the app and our servers is encrypted in transit. Sign-in links, session tokens and any password you set are stored only as one-way hashes, never as the values themselves. Access to production systems is limited to the people who run Die Lys.</p>
 
     <h2>Deleting your account</h2>
     <p>You can delete your account in the app under <strong>Settings → Delete account</strong>, or on the web at <a href="/account/delete">dielys.com/account/delete</a>. When you do:</p>

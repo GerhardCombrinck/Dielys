@@ -25,11 +25,11 @@ import {
   validateLoginRequest,
   validateRefreshRequest,
   validateRegisterDeviceRequest,
-  validateRegisterRequest,
   validateRequestAccountDeletionRequest,
   validateRequestMagicLinkRequest,
   validateSetListNotifyRequest,
   validateSetListPositionRequest,
+  validateSetPasswordRequest,
   validateSyncSettingsPatch,
   validateVerifyMagicCodeRequest,
   validateVerifyMagicLinkRequest,
@@ -75,7 +75,7 @@ const ADMIN_USER_ROUTE = /^\/admin\/users\/([^/]+)$/;
  */
 const CORS_HEADERS: Record<string, string> = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   "access-control-allow-headers": "authorization, content-type",
 };
 
@@ -114,6 +114,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
       return Response.json(androidAssetLinks(env));
     }
 
+    // The home page (ADR 0018). Ahead of the signing-key gate for the same
+    // reason as the two above: a static page with nothing behind it to guard.
+    if (url.pathname === "/" && isPageRequest(request) && webOriginFor(url, env) !== null) {
+      return await env.ASSETS.fetch(new URL(HOME_PAGE, request.url));
+    }
+
     // Fail closed on a missing or weak signing key. Without this the Worker
     // would sign and verify tokens with the literal string "undefined" —
     // valid-looking sessions anyone could forge. A deployment that has not
@@ -125,8 +131,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
     }
 
     switch (url.pathname) {
-      case "/auth/register":
-        return await handleRegister(request, env, now);
       case "/auth/login":
         return await handleLogin(request, env, now);
       case "/auth/magic/request":
@@ -153,6 +157,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
         return await handleMintWsTicket(request, env, now);
       case "/auth/signals":
         return await handleSignals(request, env, url, now);
+      case "/auth/password":
+        return await handlePassword(request, env, now);
       case "/auth/sync-settings":
         return await handleSyncSettings(request, env);
       case "/voice/corrections":
@@ -263,53 +269,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
 // --- auth routes ----------------------------------------------------------
 
 /**
- * Public registration (L2, ADR 0004). Succeeds into a session, so a new account
- * is a signed-in account and the client never makes two calls to get one.
- *
- * 409 for a taken email is an account-enumeration oracle, knowingly: there is no
- * honest alternative without email verification, and the rate limit is the
- * control. Login stays non-enumerable, which is the half that matters.
- */
-async function handleRegister(request: Request, env: Env, now: number): Promise<Response> {
-  if (request.method !== "POST") return errorResponse("malformed", 405);
-
-  const body = await readJson(request);
-  if (body === null) return errorResponse("malformed", 400);
-
-  const parsed = validateRegisterRequest(body);
-  if (!parsed.ok) return errorResponse("malformed", 400);
-
-  const result = await usersRoom(env).register(
-    parsed.value.email,
-    parsed.value.password,
-    parsed.value.deviceId,
-    await bucketKey(request, env),
-    now,
-  );
-  if (!result.ok) {
-    // The email is never logged — user content (D4).
-    log("info", "worker.register.rejected", { code: result.code });
-    return errorResponse(result.code, registerStatus(result.code));
-  }
-
-  return Response.json(
-    await tokenPair(
-      result.value.userId,
-      parsed.value.deviceId,
-      result.value.refreshToken,
-      env,
-      now,
-    ),
-    { status: 201 },
-  );
-}
-
-function registerStatus(code: ErrorCode): number {
-  if (code === "rate-limited") return 429;
-  return code === "already-exists" ? 409 : 400;
-}
-
-/**
  * The caller, as the rate limiter sees them: a keyed hash of the address, never
  * the address (D4, ADR 0004). One HMAC, against PBKDF2's ten thousand rounds.
  */
@@ -379,6 +338,7 @@ async function handleRequestMagicLink(request: Request, env: Env, now: number): 
     parsed.value.email,
     await bucketKey(request, env),
     now,
+    parsed.value.purpose,
   );
   if (!result.ok) {
     log("info", "worker.magiclink.request.rejected", { code: result.code });
@@ -394,8 +354,8 @@ function magicRequestStatus(code: ErrorCode): number {
 
 /**
  * `POST /auth/magic/verify` (ADR 0005). Creates the account on first use and
- * signs in on every use after — same collapse-into-one-call shape as
- * register.
+ * signs in on every use after, in one call. This and the code are the only
+ * public ways an account begins (ADR 0020).
  */
 async function handleVerifyMagicLink(request: Request, env: Env, now: number): Promise<Response> {
   if (request.method !== "POST") return errorResponse("malformed", 405);
@@ -411,6 +371,7 @@ async function handleVerifyMagicLink(request: Request, env: Env, now: number): P
     parsed.value.deviceId,
     await bucketKey(request, env),
     now,
+    parsed.value.password,
   );
   if (!result.ok) {
     log("info", "worker.magiclink.verify.rejected", { code: result.code });
@@ -448,6 +409,7 @@ async function handleVerifyMagicCode(request: Request, env: Env, now: number): P
     parsed.value.deviceId,
     await bucketKey(request, env),
     now,
+    parsed.value.password,
   );
   if (!result.ok) {
     log("info", "worker.magiccode.verify.rejected", { code: result.code });
@@ -539,6 +501,43 @@ function androidAssetLinks(env: Env): unknown[] {
   }));
 }
 
+/** `server/public-static/home.html`, as the assets layer names it
+ * (`html_handling: drop-trailing-slash` in wrangler.jsonc). */
+const HOME_PAGE = "/home";
+
+function isPageRequest(request: Request): boolean {
+  return request.method === "GET" || request.method === "HEAD";
+}
+
+/**
+ * The origin the web client lives on, when this request arrived on the *other*
+ * host — the public site, `APP_BASE_URL`'s (ADR 0018). Null everywhere else:
+ * on the web client's own host, on a deployment with one host for both (dev's
+ * workers.dev address, `wrangler dev`, the tests' made-up host), and when
+ * `WEB_BASE_URL` is missing or not a URL, so a misconfigured deployment
+ * behaves as it did before the two were split instead of redirecting into
+ * nothing.
+ *
+ * Only pages are split by host. The API answers the same on both: the Android
+ * app was built against `APP_BASE_URL` and the web client calls its own origin.
+ */
+export function webOriginFor(
+  url: URL,
+  env: Pick<Env, "APP_BASE_URL" | "WEB_BASE_URL">,
+): string | null {
+  if (typeof env.WEB_BASE_URL !== "string" || env.WEB_BASE_URL.length === 0) return null;
+  let site: URL;
+  let web: URL;
+  try {
+    site = new URL(env.APP_BASE_URL);
+    web = new URL(env.WEB_BASE_URL);
+  } catch {
+    return null;
+  }
+  if (web.host === site.host || url.host !== site.host) return null;
+  return web.origin;
+}
+
 /**
  * The web client's shell for a browser GET this Worker does not otherwise
  * recognise: `/magic`, `/invite` (also reached from Android's App Link
@@ -548,8 +547,28 @@ function androidAssetLinks(env: Env): unknown[] {
  * tried a matching static file before the Worker ran at all (F1's routing
  * comment there); this is `web/dist/index.html`, and `web/src/router.tsx`
  * takes it from here.
+ *
+ * On the public site's host the client is not served at all: the browser is
+ * sent to the same path on the client's own origin, query string and all, so
+ * an emailed `/magic?token=…` or `/invite?token=…` link, an old bookmark and a
+ * list's address all still arrive (ADR 0018). 302, not 301: a browser caches a
+ * permanent redirect for good, which would outlive a change of mind about
+ * where the client lives.
  */
 async function spaShell(env: Env, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const webOrigin = webOriginFor(url, env);
+  if (webOrigin !== null) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: `${webOrigin}${url.pathname}${url.search}`,
+        // The address may carry a single-use token; nothing should keep it.
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      },
+    });
+  }
   return env.ASSETS.fetch(new URL("/index.html", request.url));
 }
 
@@ -1000,6 +1019,59 @@ async function handleSyncSettings(request: Request, env: Env): Promise<Response>
 }
 
 /**
+ * `GET`/`PUT /auth/password` (ADR 0019): whether the caller's account has a
+ * password, and setting one from a session.
+ *
+ * The rule about the current password is decided here, not in `UsersRoom`:
+ * an account that has a password must show it before it is replaced, and that
+ * is two calls because each is one PBKDF2 derivation and a single invocation
+ * has CPU for about one. A wrong current password is a **403**. It is the
+ * caller's credentials that are wrong, but a 401 on an authenticated route
+ * tells every client its session is over and to sign out.
+ */
+async function handlePassword(request: Request, env: Env, now: number): Promise<Response> {
+  const auth = await authenticate(request, env);
+  if (!auth.ok) return errorResponse(auth.code, auth.status);
+  const userId = auth.value.userId;
+
+  if (request.method === "GET") {
+    const status = await usersRoom(env).passwordStatus(userId);
+    if (status === null) return errorResponse("not-found", 404);
+    return Response.json(status);
+  }
+
+  if (request.method !== "PUT") return errorResponse("malformed", 405);
+
+  const body = await readJson(request);
+  if (body === null) return errorResponse("malformed", 400);
+  const parsed = validateSetPasswordRequest(body);
+  if (!parsed.ok) return errorResponse("malformed", 400);
+
+  const status = await usersRoom(env).passwordStatus(userId);
+  if (status === null) return errorResponse("not-found", 404);
+
+  if (status.hasPassword) {
+    if (parsed.value.currentPassword === undefined) {
+      return errorResponse("invalid-credentials", 403);
+    }
+    const checked = await usersRoom(env).checkPassword(userId, parsed.value.currentPassword, now);
+    if (!checked.ok) {
+      log("info", "worker.password.rejected", { code: checked.code });
+      return errorResponse(checked.code, passwordStatusCode(checked.code));
+    }
+  }
+
+  const result = await usersRoom(env).setPassword(userId, parsed.value.password, now);
+  if (!result.ok) return errorResponse(result.code, passwordStatusCode(result.code));
+  return new Response(null, { status: 204 });
+}
+
+function passwordStatusCode(code: ErrorCode): number {
+  if (code === "rate-limited") return 429;
+  return code === "not-found" ? 404 : 403;
+}
+
+/**
  * `POST /auth/ws-ticket` (ADR 0009). Mints the one-time credential a browser
  * puts on `GET /lists/{listId}/ws?ticket=...`, since it cannot set
  * `Authorization` on that upgrade the way every other route can. No body —
@@ -1054,8 +1126,10 @@ async function handleSignals(request: Request, env: Env, url: URL, now: number):
 }
 
 /**
- * Account creation (L2). There is no public registration endpoint — this is
- * guarded by ADMIN_TOKEN and reached only by scripts/create-user.ts.
+ * Account creation with a password and no inbox (L2, ADR 0020). There is no
+ * public registration endpoint — this is guarded by ADMIN_TOKEN and reached by
+ * scripts/create-user.ts, and by smoke.sh and push-probe.sh for their
+ * throwaway accounts.
  */
 async function handleCreateUser(request: Request, env: Env, now: number): Promise<Response> {
   if (request.method !== "POST") return errorResponse("malformed", 405);

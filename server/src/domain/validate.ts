@@ -18,6 +18,7 @@ import {
   type CreateInviteRequest,
   type ListPatch,
   type LoginRequest,
+  MAGIC_LINK_PURPOSES,
   MAX_EMAIL_LENGTH,
   MAX_FCM_TOKEN_LENGTH,
   MAX_ID_LENGTH,
@@ -26,6 +27,7 @@ import {
   MAX_SYNC_INTERVAL_MINUTES,
   MAX_TITLE_LENGTH,
   MAX_URL_LENGTH,
+  type MagicLinkPurpose,
   MIN_PASSWORD_LENGTH,
   MIN_SYNC_INTERVAL_MINUTES,
   type Mutation,
@@ -33,11 +35,11 @@ import {
   type NotifyEvent,
   type RefreshRequest,
   type RegisterDeviceRequest,
-  type RegisterRequest,
   type RequestAccountDeletionRequest,
   type RequestMagicLinkRequest,
   type SetListNotifyRequest,
   type SetListPositionRequest,
+  type SetPasswordRequest,
   type SyncSettingsPatch,
   type TaskPatch,
   type VerifyMagicCodeRequest,
@@ -261,26 +263,6 @@ export function validateLoginRequest(input: unknown): Validated<LoginRequest> {
   };
 }
 
-/**
- * Public registration (L2, ADR 0004). The minimum length *is* enforced here —
- * the asymmetry with [validateLoginRequest] is deliberate and is the rule, not
- * an oversight.
- */
-export function validateRegisterRequest(input: unknown): Validated<RegisterRequest> {
-  if (!isRecord(input)) return fail("not an object");
-  if (!isEmail(input.email)) return fail("email");
-  if (!isPassword(input.password)) return fail("password too short or too long");
-  if (!isId(input.deviceId)) return fail("deviceId");
-  return {
-    ok: true,
-    value: {
-      email: input.email,
-      password: input.password,
-      deviceId: input.deviceId,
-    },
-  };
-}
-
 /** Account creation, where the minimum length *is* enforced (L2). */
 export function validateCreateUserRequest(input: unknown): Validated<{
   email: string;
@@ -297,7 +279,41 @@ export function validateRequestMagicLinkRequest(
 ): Validated<RequestMagicLinkRequest> {
   if (!isRecord(input)) return fail("not an object");
   if (!isEmail(input.email)) return fail("email");
-  return { ok: true, value: { email: input.email } };
+  // Absent means sign-in (ADR 0019). A purpose this build does not know is
+  // refused rather than read as sign-in: the email it sends is the one thing
+  // the caller cannot see to check.
+  if (input.purpose === undefined) return { ok: true, value: { email: input.email } };
+  if (!MAGIC_LINK_PURPOSES.includes(input.purpose as MagicLinkPurpose)) return fail("purpose");
+  return {
+    ok: true,
+    value: { email: input.email, purpose: input.purpose as MagicLinkPurpose },
+  };
+}
+
+/**
+ * The optional `password` on the two magic-link redemptions (ADR 0019): absent
+ * is fine, present must be one a person may choose. Checked here, in the
+ * Worker, so a password that fails never reaches `UsersRoom` and the link or
+ * code it came with is not spent on it.
+ */
+function chosenPassword(input: Record<string, unknown>): Validated<string | undefined> {
+  if (input.password === undefined) return { ok: true, value: undefined };
+  if (!isPassword(input.password)) return fail("password too short or too long");
+  return { ok: true, value: input.password };
+}
+
+/** `PUT /auth/password` (ADR 0019). The new password is held to the floor;
+ * the current one is only bounded, like a login's — it is a guess until it
+ * has been checked. */
+export function validateSetPasswordRequest(input: unknown): Validated<SetPasswordRequest> {
+  if (!isRecord(input)) return fail("not an object");
+  if (!isPassword(input.password)) return fail("password too short or too long");
+  const current = input.currentPassword;
+  if (current === undefined) return { ok: true, value: { password: input.password } };
+  if (typeof current !== "string" || current.length === 0 || current.length > MAX_PASSWORD_LENGTH) {
+    return fail("currentPassword");
+  }
+  return { ok: true, value: { password: input.password, currentPassword: current } };
 }
 
 /**
@@ -314,7 +330,16 @@ export function validateVerifyMagicLinkRequest(input: unknown): Validated<Verify
     return fail("token");
   }
   if (!isId(input.deviceId)) return fail("deviceId");
-  return { ok: true, value: { token, deviceId: input.deviceId } };
+  const password = chosenPassword(input);
+  if (!password.ok) return password;
+  return {
+    ok: true,
+    value: {
+      token,
+      deviceId: input.deviceId,
+      ...(password.value === undefined ? {} : { password: password.value }),
+    },
+  };
 }
 
 /** `POST /account/deletion/request` (ADR 0007): an address, nothing else. */
@@ -352,7 +377,17 @@ export function validateVerifyMagicCodeRequest(input: unknown): Validated<Verify
     return fail("code");
   }
   if (!isId(input.deviceId)) return fail("deviceId");
-  return { ok: true, value: { email: input.email, code, deviceId: input.deviceId } };
+  const password = chosenPassword(input);
+  if (!password.ok) return password;
+  return {
+    ok: true,
+    value: {
+      email: input.email,
+      code,
+      deviceId: input.deviceId,
+      ...(password.value === undefined ? {} : { password: password.value }),
+    },
+  };
 }
 
 export function validateRefreshRequest(input: unknown): Validated<RefreshRequest> {

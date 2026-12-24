@@ -8,14 +8,19 @@
   // of truth (G1) rather than being duplicated as string literals in TS.
   "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
   // The public web pages Google Play links to (privacy policy, account
-  // deletion) and the landing page. A request for a path with a file here is
-  // answered from it without running the Worker; anything else — the API,
-  // assetlinks.json, /magic and /invite — falls through to src/index.ts.
-  // Inherited by both envs below.
+  // deletion), the home page (home.html) and the web client's build. A request
+  // for a path with a file here is answered from it without running the
+  // Worker; anything else — the API, assetlinks.json, /magic and /invite —
+  // falls through to src/index.ts. Inherited by both envs below.
+  //
+  // `/` is the one path that has a file (the web client's index.html) and
+  // still goes to the Worker first: what it shows depends on the host — the
+  // home page on dielys.com, the web client on app.dielys.com (ADR 0018).
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "html_handling": "drop-trailing-slash"
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/"]
   },
   "vars": {
     "ENVIRONMENT": "dev",
@@ -23,7 +28,12 @@
     // value in dev and prod on purpose: the Android app's intent filter is
     // verified against this one domain regardless of which deployment issued
     // the link, since both send someone to the same installed app.
-    "APP_BASE_URL": "https://dielys.com"
+    "APP_BASE_URL": "https://dielys.com",
+    // Where the web client lives (ADR 0018). A browser page asked for on
+    // APP_BASE_URL's host is sent here; on any other host the Worker serves
+    // the client itself. This top-level value is what `wrangler dev` and the
+    // tests see.
+    "WEB_BASE_URL": "https://app.dielys.com"
   },
   "ai": { "binding": "AI" },
   "durable_objects": {
@@ -41,7 +51,13 @@
   "env": {
     "dev": {
       "name": "dielys-dev",
-      "vars": { "ENVIRONMENT": "dev", "APP_BASE_URL": "https://dielys.com" },
+      // dev has no domain of its own: the web client is served straight from
+      // its workers.dev address, and dielys.com never reaches this Worker.
+      "vars": {
+        "ENVIRONMENT": "dev",
+        "APP_BASE_URL": "https://dielys.com",
+        "WEB_BASE_URL": "https://dielys-dev.dielys.workers.dev"
+      },
       "ai": { "binding": "AI" },
       "durable_objects": {
         "bindings": [
@@ -58,13 +74,23 @@
     },
     "prod": {
       "name": "dielys-prod",
-      "vars": { "ENVIRONMENT": "prod", "APP_BASE_URL": "https://dielys.com" },
+      "vars": {
+        "ENVIRONMENT": "prod",
+        "APP_BASE_URL": "https://dielys.com",
+        "WEB_BASE_URL": "https://app.dielys.com"
+      },
       "ai": { "binding": "AI" },
       // dielys.com is the App Link domain a magic-link email points at (ADR
       // 0005) — it has to resolve to this Worker so Android can fetch
       // /.well-known/assetlinks.json to verify the app owns it, and so a link
       // opened somewhere without the app installed still lands on something.
-      "routes": [{ "pattern": "dielys.com", "custom_domain": true }],
+      // It is also the home page, and the API address the Android app was
+      // built with. app.dielys.com is the web client (ADR 0018); both reach
+      // the same Worker, which tells them apart by host.
+      "routes": [
+        { "pattern": "dielys.com", "custom_domain": true },
+        { "pattern": "app.dielys.com", "custom_domain": true }
+      ],
       "durable_objects": {
         "bindings": [
           { "name": "LIST_ROOM", "class_name": "ListRoom" },

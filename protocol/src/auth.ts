@@ -10,9 +10,12 @@
 export const MAX_EMAIL_LENGTH = 320; // RFC 5321 local@domain maximum
 
 /**
- * A floor, not a policy. The household's rule is generated passwords from a
- * password manager, which is what actually makes the PBKDF2 work factor a
- * non-issue — see the note on PASSWORD_ITERATIONS in server/src/auth/password.ts.
+ * A floor, not a policy. Enforced wherever a password is *chosen* — when one
+ * is set with an emailed link or code, in Settings (ADR 0019), and when an
+ * account is made with the admin token — and never at login, where refusing a short guess would say
+ * something about what a real password looks like. See the note on
+ * PASSWORD_ITERATIONS in server/src/auth/password.ts for what this floor is
+ * holding up.
  */
 export const MIN_PASSWORD_LENGTH = 10;
 
@@ -30,21 +33,6 @@ export interface LoginRequest {
    * The same device identifier used for F5.4 conflict tie-breaks (L1).
    * Introduced once, used for both auth and ordering.
    */
-  deviceId: string;
-}
-
-/**
- * `POST /auth/register` (L2, ADR 0004). Same shape as a login, because it ends
- * the same way: a successful registration returns the `TokenPair` login returns
- * and the caller is signed in. A second round trip to log in afterwards would be
- * two chances to fail for one intent.
- *
- * Unlike a login, the password here IS strength-checked — see
- * `MIN_PASSWORD_LENGTH`.
- */
-export interface RegisterRequest {
-  email: string;
-  password: string;
   deviceId: string;
 }
 
@@ -315,9 +303,29 @@ export type AuthErrorCode =
    * closed, the same shape as an unusable JWT_SIGNING_KEY. */
   | "internal";
 
+/**
+ * What the person asking for an email means to do with it (ADR 0019). It
+ * changes the email's wording and where its link leads, and nothing about
+ * what the link and code can be redeemed for: proof of the inbox is proof of
+ * the inbox.
+ *
+ * - `sign-in` — the default, and what a request with no `purpose` means. The
+ *   link is the App Link `/magic` (ADR 0005).
+ * - `set-password` — somebody creating an account with a password, or who has
+ *   forgotten theirs. The link leads to the web client's `/password` page,
+ *   which asks for the new password and redeems the token together with it.
+ *   Not an App Link path, so it opens in a browser on every device.
+ */
+export type MagicLinkPurpose = "sign-in" | "set-password";
+
+export const MAGIC_LINK_PURPOSES: readonly MagicLinkPurpose[] = ["sign-in", "set-password"];
+
 /** `POST /auth/magic/request` (ADR 0005). */
 export interface RequestMagicLinkRequest {
   email: string;
+  /** Absent means `sign-in`. A server that predates ADR 0019 ignores it and
+   * sends the sign-in email, whose code still works for either purpose. */
+  purpose?: MagicLinkPurpose;
 }
 
 export interface RequestMagicLinkResponse {
@@ -350,12 +358,19 @@ export interface MagicLinkStatusResponse {
  * alone names the request that minted it, and asking the caller to also
  * supply the email would just be a second value that has to agree with the
  * first for no reason. A right token creates the account on first use and
- * signs in on every use after, the same collapse `RegisterRequest` already
- * uses for a first-time caller.
+ * signs in on every use after: there is no separate registration (ADR 0020).
  */
 export interface VerifyMagicLinkRequest {
   token: string;
   deviceId: string;
+  /**
+   * When present, this becomes the account's password in the same step as the
+   * sign-in (ADR 0019): how an account is created with a password, and how a
+   * forgotten one is replaced. Held to `MIN_PASSWORD_LENGTH`; a password that
+   * fails it answers `malformed` *without* spending the token, so the person
+   * can pick another.
+   */
+  password?: string;
 }
 
 /**
@@ -402,4 +417,32 @@ export interface VerifyMagicCodeRequest {
   email: string;
   code: string;
   deviceId: string;
+  /** As on `VerifyMagicLinkRequest`: set as the account's password in the same
+   * step (ADR 0019). */
+  password?: string;
+}
+
+/**
+ * `PUT /auth/password` (ADR 0019), with the caller's access token: set a
+ * password on an account that signs in by email, or change the one it has.
+ * Answered `204`.
+ *
+ * `currentPassword` is required once the account has a password
+ * (`PasswordStatusResponse.hasPassword`), and a wrong or missing one answers
+ * `invalid-credentials` with a **403** — not a 401, which every client reads
+ * as "this session is over". Somebody who has forgotten it asks for a
+ * `set-password` email instead. `password` is held to `MIN_PASSWORD_LENGTH`.
+ */
+export interface SetPasswordRequest {
+  password: string;
+  currentPassword?: string;
+}
+
+/**
+ * `GET /auth/password` (ADR 0019), with the caller's access token. Only ever
+ * about the caller's own account: there is no way to ask this of an address,
+ * which would say both that it has an account and how to attack it.
+ */
+export interface PasswordStatusResponse {
+  hasPassword: boolean;
 }

@@ -1,10 +1,11 @@
 #!/bin/sh
-# Builds web/ and assembles server/public/ from it plus the static pages
-# Google Play links to (server/public-static/ — privacy policy, account
-# deletion, untouched by this script). server/public/ is gitignored and
-# regenerated here every time; server/wrangler.jsonc serves it as the
-# Worker's static assets, which is how the web client and those Play pages
-# both end up on dielys.com.
+# Builds web/ and assembles server/public/ from it plus the static pages in
+# server/public-static/ (the home page, and the privacy policy and account
+# deletion pages Google Play links to — untouched by this script).
+# server/public/ is gitignored and regenerated here every time;
+# server/wrangler.jsonc serves it as the Worker's static assets. One folder
+# for both hosts: the Worker decides by host whether `/` is the home page
+# (dielys.com) or the web client (app.dielys.com) — ADR 0018.
 #
 # POSIX sh (A2).
 #
@@ -20,7 +21,7 @@ if [ "${CLEAN:-0}" = "1" ] || [ ! -d "$REPO_ROOT/web/node_modules" ] ||
 fi
 
 # Every real deployment serves web/ and the API from the same origin (one
-# Worker, one domain) — an empty base makes web/src/api/client.ts build
+# Worker, and the web client calls whichever host it was loaded from) — an empty base makes web/src/api/client.ts build
 # relative request URLs instead of pointing at local dev's localhost:8787.
 : "${VITE_API_BASE_URL:=}"
 export VITE_API_BASE_URL

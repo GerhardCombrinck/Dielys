@@ -157,13 +157,16 @@ describe("deleting an account (ADR 0007)", () => {
     expect(login.status).toBe(401);
 
     // The same address is a stranger now: a new account, not the old one back.
-    const again = await post("/auth/register", {
+    // Made with the admin route, which refuses an address that still has one.
+    const again = await post("/admin/users", { email: gone.email, password: PASSWORD }, ADMIN);
+    expect(again.status).toBe(201);
+    const signedIn = await post("/auth/login", {
       email: gone.email,
       password: PASSWORD,
       deviceId: gone.deviceId,
     });
-    expect(again.status).toBe(201);
-    const fresh = (await again.json()) as TokenPair;
+    expect(signedIn.status).toBe(200);
+    const fresh = (await signedIn.json()) as TokenPair;
     expect(fresh.userId).not.toBe(gone.userId);
     const memberships = await get("/auth/memberships", fresh.accessToken);
     expect(((await memberships.json()) as MembershipsResponse).memberships).toEqual([]);
