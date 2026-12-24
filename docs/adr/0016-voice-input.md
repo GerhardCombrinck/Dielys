@@ -1,7 +1,8 @@
 # 0016 — Voice input is the phone's recognizer plus a cleanup on Workers AI
 
 **Status:** Accepted on 2026-10-26, subject to the phase 0 bake-off. **What shipped is
-different** — see "Amendment" at the end.
+different** — see "Amendment" at the end. **Switched off on 2026-12-24**: see
+[docs/VOICE.md](../VOICE.md), "Switched off".
 **Date:** 2026-10-26
 **Builds on:** F1 (protocol first), [ADR 0001](0001-workers-and-durable-objects.md) (Durable
 Objects do not run in Africa), ADR 0007 (account deletion), ADR 0012 (per-member settings in

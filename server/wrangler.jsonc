@@ -56,7 +56,12 @@
       "vars": {
         "ENVIRONMENT": "dev",
         "APP_BASE_URL": "https://dielys.com",
-        "WEB_BASE_URL": "https://dielys-dev.dielys.workers.dev"
+        "WEB_BASE_URL": "https://dielys-dev.dielys.workers.dev",
+        // Voice input (ADR 0016) is switched off: /voice/command and
+        // /voice/cleanup answer 503 before reading the upload, so no recording
+        // or list content reaches Workers AI, whatever app version asks. Not
+        // set at the top level, so the tests still exercise the handlers.
+        "VOICE_CLEANUP": "off"
       },
       "ai": { "binding": "AI" },
       "durable_objects": {
@@ -77,7 +82,12 @@
       "vars": {
         "ENVIRONMENT": "prod",
         "APP_BASE_URL": "https://dielys.com",
-        "WEB_BASE_URL": "https://app.dielys.com"
+        "WEB_BASE_URL": "https://app.dielys.com",
+        // Voice input (ADR 0016) is switched off: /voice/command and
+        // /voice/cleanup answer 503 before reading the upload, so no recording
+        // or list content reaches Workers AI, whatever app version asks. Not
+        // set at the top level, so the tests still exercise the handlers.
+        "VOICE_CLEANUP": "off"
       },
       "ai": { "binding": "AI" },
       // dielys.com is the App Link domain a magic-link email points at (ADR

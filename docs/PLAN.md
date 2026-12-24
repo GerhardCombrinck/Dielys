@@ -160,8 +160,12 @@ Where Dielys is and what comes next. Short by design — the standard is in
       `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks green.
       Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
-- [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — shipped in Android 0.5.32, not yet
-      up to its own pass mark. Hold the voice button, say what to add in a sentence, let go;
+- [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in
+      the app (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`).
+      Little used, and it sent recordings and list content to the server. The code stays; the
+      idea to return to is voice used proactively. Not yet released: it needs a `web-v*` and an
+      `android-v*` tag. What follows is how it stood. Shipped in Android 0.5.32, not yet up to
+      its own pass mark. Hold the voice button, say what to add in a sentence, let go;
       the items are added, and a wrong one is fixed with "Correct dictation". The phone uploads
       the recording and the Worker transcribes it with Whisper on Workers AI, then a small LLM
       turns the sentence into items. That is not the design ADR 0016 chose (Google's recognizer

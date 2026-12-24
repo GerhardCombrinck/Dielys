@@ -132,8 +132,11 @@ Everything else: **not collected**. In particular:
   invite someone is used to send that one invitation and not kept afterwards.
 - **Financial info, health, messages, photos, files, calendar, web history:** not
   collected.
-- **Audio — to settle before a build with voice goes past internal testing.** This section
-  used to say audio is not collected. Since Android 0.5.32 that is no longer simply true:
+- **Audio: not collected, from the first build with voice switched off** (the build after
+  0.5.33; `docs/VOICE.md`, "Switched off"). That build has no voice button and does not ask
+  for the microphone, and the server refuses a recording from an older one. The rest of this
+  entry is what applied to 0.5.32 and 0.5.33, and what to settle if voice comes back.
+  This section used to say audio is not collected. From Android 0.5.32 that was not simply true:
   holding the voice button records the hold and uploads it to the Dielys server, which has
   Cloudflare's Workers AI transcribe it. Nothing stores the recording or the transcript
   (`docs/VOICE.md`, "Privacy"). The app also now asks for the microphone permission. The

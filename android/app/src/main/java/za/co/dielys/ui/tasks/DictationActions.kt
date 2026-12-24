@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import za.co.dielys.BuildConfig
 import za.co.dielys.R
 import za.co.dielys.data.local.TaskEntity
 import za.co.dielys.ui.TextPrompt
@@ -34,6 +35,12 @@ val LocalDictation = staticCompositionLocalOf<DictationActions?> { null }
  */
 @Composable
 fun ProvideDictation(content: @Composable () -> Unit) {
+    // Voice is switched off (see VOICE_ENABLED in build.gradle.kts): no menu
+    // entry, and nothing of voice is created.
+    if (!BuildConfig.VOICE_ENABLED) {
+        content()
+        return
+    }
     val viewModel: VoiceViewModel = viewModel()
     val dictated by viewModel.dictated.collectAsStateWithLifecycle()
     var correcting by remember { mutableStateOf<TaskEntity?>(null) }

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import za.co.dielys.BuildConfig
 import za.co.dielys.R
 import za.co.dielys.data.voice.VoiceAdded
 import za.co.dielys.data.voice.VoiceFailure
@@ -59,6 +60,18 @@ private val LISTENING_RED = Color(0xFFD32F2F)
  */
 @Composable
 fun VoiceButton(
+    listId: String,
+    editing: Boolean,
+    readOnly: Boolean,
+) {
+    // Switched off (see VOICE_ENABLED in build.gradle.kts). Before the view
+    // model, so nothing of voice is even created.
+    if (!BuildConfig.VOICE_ENABLED) return
+    HoldToTalkButton(listId = listId, editing = editing, readOnly = readOnly)
+}
+
+@Composable
+private fun HoldToTalkButton(
     listId: String,
     editing: Boolean,
     readOnly: Boolean,

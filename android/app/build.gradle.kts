@@ -30,6 +30,12 @@ android {
         targetSdk = 37
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = "0.5.33"
+        // Voice input (ADR 0016) is switched off: little used, and it sent a
+        // recording and the list's contents to the server. All of its code is
+        // still here. Turning it back on is this flag, the microphone and
+        // vibrate permissions in AndroidManifest.xml, and VOICE_CLEANUP in
+        // server/wrangler.jsonc.
+        buildConfigField("boolean", "VOICE_ENABLED", "false")
     }
 
     // Play's app bundle otherwise delivers only the resource split matching the

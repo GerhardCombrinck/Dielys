@@ -1,8 +1,30 @@
 # Voice input
 
-**Status:** Built, and shipped in Android 0.5.32 (PR #114, merged 2026-11-01) — but not as the
-spec below describes. Read "What was built" first.
+**Status:** **Switched off on 2026-12-24.** It was little used, and it sent a recording and
+the list's contents to the server. The code is all still here; see "Switched off" below.
+Before that: built, and shipped in Android 0.5.32 (PR #114, merged 2026-11-01) — but not as
+the spec below describes. Read "What was built" first.
 **Decision record:** [ADR 0016](adr/0016-voice-input.md), with an amendment for what shipped.
+
+## Switched off
+
+Three things hold it off, and turning it back on is the same three:
+
+- **The app** has `BuildConfig.VOICE_ENABLED = false` (`android/app/build.gradle.kts`).
+  `VoiceButton` and `ProvideDictation` return before they create anything of voice, so there
+  is no button and no "Correct dictation" entry.
+- **The manifest** no longer asks for `RECORD_AUDIO` or `VIBRATE`, or mentions the microphone
+  feature. The three lines are kept in a comment there.
+- **The server** has `VOICE_CLEANUP=off` in `wrangler.jsonc` for dev and prod. `/voice/command`
+  and `/voice/cleanup` answer 503 before reading the upload, so an app version that still has
+  the button (0.5.32, 0.5.33) gets "Voice is not available right now" and nothing reaches
+  Workers AI. `server/test/voice-switch.test.ts` holds that. `/voice/corrections` still
+  answers; nothing new is filed there because nothing is dictated.
+
+The corrections already collected are still stored in `UsersRoom`. Nothing was deleted.
+
+The idea to come back to is voice used proactively, not as a button to hold. Before any of it
+returns, the open points under "Privacy" below still stand.
 
 ## What was built
 
