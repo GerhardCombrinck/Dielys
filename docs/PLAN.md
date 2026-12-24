@@ -131,9 +131,11 @@ Where Dielys is and what comes next. Short by design — the standard is in
       the whole account (`GET /auth/signals`, held by `UsersRoom`) carries content-free
       `list-changed` and `memberships-changed` signals, and the web engine pulls what they name
       over HTTP. A timer underneath syncs every 20 s while the socket is down and every 5 min
-      while it is up. Built and tested in `protocol/`, `server/` and `web/`; **not yet tried on
-      a deployment** — deploy to dev, add a list on the phone, and watch it appear in an open
-      browser. Android could use the same socket in place of one per list; not started.
+      while it is up. On dev since 2026-12-24 and checked there: a list and an item made by a
+      second device over the API appeared in an open, unfocused browser within a couple of
+      seconds. **Still to do: the same check from the phone**, which needs prod — the installed
+      app talks to `dielys.com`. Android could use the same socket in place of one per list;
+      not started.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — hold the send button, say one item,
       release; it lands in the field cleaned up and you tap Done. Google's recognizer on the
       phone, then a small LLM on Workers AI that knows your items and learns from your fixes
