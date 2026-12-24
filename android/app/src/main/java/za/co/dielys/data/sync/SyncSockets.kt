@@ -34,7 +34,9 @@ private const val BACKGROUND_GRACE_MILLIS = 2_000L
 
 /**
  * Keeps one socket open per list, while the app is in front of somebody and there
- * is a session to open it with.
+ * is a session to open it with. Also asks for a sync each time somebody comes
+ * back to the app, because the sockets only cover the lists this phone already
+ * knows about and can reach.
  *
  * Only in the foreground, deliberately. A backgrounded phone is woken by an FCM
  * data message instead (M2), which is what lets the process be frozen in Doze
@@ -52,6 +54,7 @@ class SyncSockets
         private val session: ListSocketSession,
         private val db: DielysDatabase,
         private val signal: SessionSignal,
+        private val scheduler: SyncScheduler,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val foreground = MutableStateFlow(false)
@@ -60,7 +63,11 @@ class SyncSockets
         /** Called once, from `Application.onCreate`. */
         fun start() {
             if (supervisor != null) return
-            supervisor = scope.launch { supervise() }
+            supervisor =
+                scope.launch {
+                    launch { syncOnReturn() }
+                    supervise()
+                }
         }
 
         fun onForeground() {
@@ -72,19 +79,44 @@ class SyncSockets
         }
 
         /**
+         * A sync each time the app comes back after being out of sight for longer
+         * than the grace period — a phone unlocked, the app switched back to.
+         *
+         * The sockets reopening do not cover this. Each one catches up its own
+         * list, but a list made or shared elsewhere while nobody was looking has
+         * no socket to arrive on, and neither has one whose socket was refused.
+         * Nothing else asked either: until this, only a push, a local edit or a
+         * cold start did, so a push that was lost or whose sync failed left the
+         * screen stale until the half-hourly floor (H3.12).
+         *
+         * Not on the first time the app is seen. That is a cold start, which
+         * `DielysApplication` has just asked for, and asking again here would
+         * cancel that run in order to start it over.
+         */
+        private suspend fun syncOnReturn() {
+            var away = false
+            settledForeground().collect { visible ->
+                if (visible && away && signal.signedIn.value) scheduler.requestSyncNow()
+                away = !visible
+            }
+        }
+
+        /**
          * The set of lists that should have a socket right now, and nothing else.
          *
          * Reading the list ids from Room rather than from a call is what makes a
          * list joined by invite connect on its own: `discoverLists` writes the row,
-         * the query emits, and a socket opens. Signing out empties the set the same
-         * way, because the session flow goes false before anything else notices.
+         * the query emits, and a socket opens. A list made on this phone connects
+         * the same way once its claim has landed, and not before
+         * (`observeClaimedIds`). Signing out empties the set the same way, because
+         * the session flow goes false before anything else notices.
          */
         private suspend fun supervise() {
             val wanted =
                 combine(
                     settledForeground(),
                     signal.signedIn,
-                    db.lists().observeKnownIds(),
+                    db.lists().observeClaimedIds(),
                 ) { visible, signedIn, ids ->
                     if (visible && signedIn) ids.toSet() else emptySet()
                 }.distinctUntilChanged()

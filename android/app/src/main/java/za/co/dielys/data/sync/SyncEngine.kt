@@ -1,6 +1,7 @@
 package za.co.dielys.data.sync
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.delay
 import za.co.dielys.data.local.CatchUpSweeps
 import za.co.dielys.data.local.DielysDatabase
 import za.co.dielys.data.local.ListEntity
@@ -57,6 +58,31 @@ class SyncEngine
         private val clock: Clock,
         private val syncPrefs: SyncPrefs,
     ) {
+        /**
+         * [sync], run again at once and then once more five seconds later, for as
+         * long as a run gets no answer at all.
+         *
+         * `WorkManager` cannot back off for less than ten seconds, and this app
+         * asks it for thirty. That is right for a server that is down and wrong
+         * for the commonest failure there is: a phone changing network in the
+         * middle of a request. That one is over within a second or two, and
+         * waiting half a minute for it left a list deleted elsewhere sitting on
+         * an open screen (0.5.32).
+         *
+         * Only [ApiException.Transport] earns it. A server that answered with an
+         * error is not helped by being asked again straight away. Every step of
+         * a run is idempotent, so the extra runs cost requests and nothing else.
+         */
+        suspend fun syncWithQuickRetry(): SyncOutcome {
+            var outcome = sync()
+            for (wait in QUICK_RETRY_MILLIS) {
+                if (!outcome.gotNoAnswer()) break
+                delay(wait)
+                outcome = sync()
+            }
+            return outcome
+        }
+
         suspend fun sync(): SyncOutcome {
             val drained = drainOutbox()
             if (drained != SyncOutcome.Success) return drained
@@ -446,6 +472,18 @@ class SyncEngine
             ) : SendResult
         }
     }
+
+/**
+ * How long [SyncEngine.syncWithQuickRetry] waits before each further attempt:
+ * straight away, which is enough once a new network is up, then five seconds,
+ * for one that is still settling. After that the run is `WorkManager`'s again.
+ */
+internal val QUICK_RETRY_MILLIS: List<Long> = listOf(0L, QUICK_RETRY_SECOND_WAIT_MILLIS)
+
+private const val QUICK_RETRY_SECOND_WAIT_MILLIS = 5_000L
+
+private fun SyncOutcome.gotNoAnswer(): Boolean =
+    this is SyncOutcome.Retry && reason is ApiException.Transport
 
 private fun ApiException.toOutcome(): SyncOutcome =
     when (this) {

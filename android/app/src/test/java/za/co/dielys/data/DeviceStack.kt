@@ -170,6 +170,15 @@ class RecordingScheduler : SyncScheduler {
         requestSync()
     }
 
+    /** How many of [requests] came from somebody coming back to the app. */
+    var nowRequests: Int = 0
+        private set
+
+    override fun requestSyncNow() {
+        nowRequests++
+        requestSync()
+    }
+
     override fun schedulePeriodicSync() {
         periodicRequests++
     }

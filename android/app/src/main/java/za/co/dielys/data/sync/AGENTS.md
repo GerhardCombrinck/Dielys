@@ -13,6 +13,18 @@ scenario lives or breaks.
 - A change received over WebSocket and a change received via `?since=` catch-up MUST go
   through the same apply-change function. Two code paths here is how a gap gets missed.
 
+## When a run fails, and when one is asked for
+
+- `SyncWorker` runs `SyncEngine.syncWithQuickRetry`: a run that got no answer at all
+  (`ApiException.Transport`) is tried again at once and then once more five seconds later,
+  before `Result.retry()` hands it to `WorkManager`'s 30-second backoff. A phone changing
+  network mid-request is the commonest failure and is over in a second or two. A server that
+  answered with an error is not asked again early.
+- Coming back to the app asks for a sync (`SyncSockets.syncOnReturn` →
+  `SyncScheduler.requestSyncNow`), with `ExistingWorkPolicy.REPLACE` so it does not queue
+  behind a run that is sitting out a backoff. That is the only use of `REPLACE`; everything
+  else appends, so a burst of pushes cannot keep cancelling the run in flight.
+
 ## The socket
 
 `SyncSockets` supervises one `ListSocketSession` per list; `ListSockets` in `data/remote`
@@ -38,5 +50,8 @@ is the transport behind it, so the session logic is testable without a device (H
 - A `GAP` from `ChangeApplier` pulls `?since=cursor` over HTTP (F5.6). Nothing here pages.
 - Reconnect backoff is exponential with jitter, reset only once a session has handshaked.
   A 403 or a rejected `hello` stops that list rather than retrying it.
+- So a socket is only asked for once it can be granted: `ListDao.observeClaimedIds` leaves out
+  a list made on this phone until the drain has claimed it. Asking earlier gets a 403, and that
+  list then had no socket until the app next came back to the foreground.
 
 See docs/SYNC.md for why, not just what.

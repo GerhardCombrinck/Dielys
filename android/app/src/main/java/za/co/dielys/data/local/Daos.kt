@@ -53,12 +53,28 @@ interface ListDao {
     suspend fun knownIds(): List<String>
 
     /**
-     * The same set, watched. This is how a list joined by invite gets a socket
-     * without anything telling the socket supervisor about it: list discovery
-     * writes the row and the query emits.
+     * The lists a socket can be opened for, watched. This is how a list joined
+     * by invite gets one without anything telling the socket supervisor about
+     * it: list discovery writes the row and the query emits.
+     *
+     * Not every known list. One made on this phone is not the account's as far
+     * as the server knows until its claim has been accepted, and a socket asked
+     * for before then is refused for good (403). It joins this set when the
+     * drain deletes the claim row. A claim the server refused keeps its dead
+     * row, so that list never joins — it would be refused every time.
+     *
+     * One query over both tables rather than two flows combined, so a list and
+     * its claim row, which are written in one transaction, are never seen one
+     * without the other.
      */
-    @Query("SELECT id FROM lists ORDER BY id")
-    fun observeKnownIds(): Flow<List<String>>
+    @Query(
+        """
+        SELECT id FROM lists
+        WHERE id NOT IN (SELECT list_id FROM outbox WHERE entity_type = 'claim')
+        ORDER BY id
+        """,
+    )
+    fun observeClaimedIds(): Flow<List<String>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(list: ListEntity)

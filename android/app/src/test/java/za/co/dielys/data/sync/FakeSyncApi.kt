@@ -43,6 +43,16 @@ class FakeSyncApi :
     /** Flip to false to make every call fail the way no network fails. */
     var online: Boolean = true
 
+    /** Makes this many calls fail that way and then recover: a network change. */
+    var dropNextCalls: Int = 0
+
+    /** Makes every call fail the way a server that is up but broken fails. */
+    var down: Boolean = false
+
+    /** Every call that got as far as the network, refused or not. */
+    var calls: Int = 0
+        private set
+
     /**
      * Applies the next mutation and then loses the response, which is what a
      * process killed mid-drain looks like from the client side (H3.4).
@@ -376,8 +386,14 @@ class FakeSyncApi :
     fun otherDevice(mutation: Mutation): ChangeEnvelope = record(mutation)
 
     private fun gate() {
+        calls++
         if (unauthorized) throw ApiException.Unauthorized(ErrorCode.UNAUTHORIZED)
         if (!online) throw ApiException.Transport(IOException("no network"))
+        if (dropNextCalls > 0) {
+            dropNextCalls--
+            throw ApiException.Transport(IOException("network changed"))
+        }
+        if (down) throw ApiException.Unavailable(status = 503, code = null)
     }
 
     private fun record(mutation: Mutation): ChangeEnvelope {

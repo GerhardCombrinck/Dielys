@@ -50,16 +50,21 @@ class SyncWorker
         private val notifier: ListNotifier,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            val outcome = engine.sync()
+            // Two quick further attempts before this is `WorkManager`'s to retry:
+            // its shortest backoff is far longer than a network change takes.
+            val outcome = engine.syncWithQuickRetry()
             // Whatever this run applied is in Room by now, however it ended — a
             // run that failed on its last list still brought the others in, and
-            // their news should not wait for the retry (ADR 0012). Not once the
-            // session is gone, though: that is a phone about to be signed out.
+            // their news should not wait for `WorkManager`'s retry (ADR 0012). Not
+            // once the session is gone, though: that is a phone about to be signed
+            // out.
             if (outcome !is SyncOutcome.SessionExpired) notifier.postPending()
             return when (outcome) {
                 is SyncOutcome.Success -> Result.success()
                 // Retried forever with backoff. There is no "give up" for a pending
                 // mutation: the user made that edit and it has to land eventually.
+                // Coming back to the app does not wait this out
+                // ([SyncScheduler.requestSyncNow]).
                 is SyncOutcome.Retry -> Result.retry()
                 // Nothing to back off into — a login re-enqueues this work. Retrying
                 // here would be a slow hot loop against the auth endpoint.
@@ -116,6 +121,14 @@ interface SyncScheduler {
      */
     fun requestUrgentSync() = requestSync()
 
+    /**
+     * Somebody has just come back to the app. The same drain again, but in place
+     * of whatever is queued rather than behind it: a run sitting out its backoff
+     * would otherwise hold this one until the backoff ended, with the screen it
+     * is meant to update already being looked at.
+     */
+    fun requestSyncNow() = requestSync()
+
     /** A floor under the push path (H3.12). */
     fun schedulePeriodicSync()
 }
@@ -162,7 +175,23 @@ class WorkManagerSyncScheduler
          */
         override fun requestUrgentSync() = enqueueDrain(expedited = true)
 
-        private fun enqueueDrain(expedited: Boolean) {
+        /**
+         * `REPLACE`, the one place it is used. It cancels a run that is waiting
+         * for its backoff, which is the point, and one that is in flight, which
+         * is merely a waste: the outbox is in Room and every step is idempotent,
+         * so the run that replaces it does the same work (H3.4).
+         *
+         * Not expedited. The app is in front of somebody, so ordinary work
+         * starts at once, and the expedited quota is for the push that has to
+         * get a dozing phone moving.
+         */
+        override fun requestSyncNow() =
+            enqueueDrain(expedited = false, policy = ExistingWorkPolicy.REPLACE)
+
+        private fun enqueueDrain(
+            expedited: Boolean,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
+        ) {
             val request =
                 OneTimeWorkRequestBuilder<SyncWorker>()
                     .setConstraints(NETWORK)
@@ -172,11 +201,7 @@ class WorkManagerSyncScheduler
                         TimeUnit.SECONDS,
                     )
             if (expedited) request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            workManager.enqueueUniqueWork(
-                DRAIN_WORK,
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
-                request.build(),
-            )
+            workManager.enqueueUniqueWork(DRAIN_WORK, policy, request.build())
         }
 
         /**

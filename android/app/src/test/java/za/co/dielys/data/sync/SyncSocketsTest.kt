@@ -1,5 +1,6 @@
 package za.co.dielys.data.sync
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ import za.co.dielys.data.FakePushTokens
 import za.co.dielys.data.FakeSweeps
 import za.co.dielys.data.FakeSyncPrefs
 import za.co.dielys.data.FixedDevice
+import za.co.dielys.data.RecordingScheduler
 import za.co.dielys.data.SteppingClock
 import za.co.dielys.data.directExecutor
 import za.co.dielys.data.inMemoryDatabase
@@ -51,6 +53,7 @@ class SyncSocketsTest {
         )
     private val sockets = FakeListSockets()
     private val signal = FakeSessionSignal()
+    private val scheduler = RecordingScheduler()
     private val session =
         ListSocketSession(sockets, FakeTokens(), FixedDevice("device-a"), db, applier, engine)
 
@@ -61,7 +64,7 @@ class SyncSocketsTest {
     fun `one socket per list, and none at all with nobody looking`() =
         runTest {
             know("list-a", "list-b")
-            val supervisor = SyncSockets(session, db, signal, backgroundScope)
+            val supervisor = SyncSockets(session, db, signal, scheduler, backgroundScope)
             signal.set(true)
 
             supervisor.start()
@@ -130,12 +133,90 @@ class SyncSocketsTest {
             assertTrue("going away for good closes it", socket.closed.isCompleted)
         }
 
+    /**
+     * A list made on this phone is not this account's, as far as the server
+     * knows, until the drain has claimed it. A socket asked for before then is
+     * refused with 403, which stops that list for good — so until 0.5.33 a list
+     * made here had no socket until the app next came back to the foreground.
+     */
+    @Test
+    fun `a list made on this phone gets its socket once its claim has landed, not before`() =
+        runTest {
+            signedInAndLooking()
+
+            // As `DielysRepository.createList` writes them: one transaction.
+            db.withTransaction {
+                db.lists().upsert(ListEntity(id = "list-a", title = "Groceries", role = null))
+                db.outbox().enqueue(OutboxFactory(SteppingClock()).claim("list-a"))
+            }
+            runCurrent()
+            assertEquals(emptyList<String>(), sockets.opened.map { it.listId })
+
+            assertEquals(SyncOutcome.Success, engine.sync())
+            runCurrent()
+            assertEquals(listOf("list-a"), sockets.opened.map { it.listId })
+            assertFalse(requireNotNull(sockets.last("list-a")).closed.isCompleted)
+        }
+
+    /**
+     * The sockets reopening catch up the lists this phone knows. A list made or
+     * shared elsewhere in the meantime has no socket to arrive on, and a push
+     * whose sync failed is sitting out a backoff — so coming back asks.
+     */
+    @Test
+    fun `coming back to the app asks for a sync, and the first look does not`() =
+        runTest {
+            know("list-a")
+            val supervisor = signedInAndLooking()
+            // A cold start: `DielysApplication` has already asked.
+            assertEquals(0, scheduler.nowRequests)
+
+            supervisor.onBackground()
+            advanceTimeBy(SETTLED_MILLIS)
+            runCurrent()
+            assertEquals("leaving asks for nothing", 0, scheduler.nowRequests)
+
+            supervisor.onForeground()
+            runCurrent()
+            assertEquals(1, scheduler.nowRequests)
+        }
+
+    @Test
+    fun `a rotation is not coming back`() =
+        runTest {
+            know("list-a")
+            val supervisor = signedInAndLooking()
+
+            supervisor.onBackground()
+            // Seen going dark, and back before the grace period is up.
+            runCurrent()
+            supervisor.onForeground()
+            advanceTimeBy(SETTLED_MILLIS)
+            runCurrent()
+
+            assertEquals(0, scheduler.nowRequests)
+        }
+
+    @Test
+    fun `coming back signed out asks for nothing`() =
+        runTest {
+            val supervisor = signedInAndLooking()
+            supervisor.onBackground()
+            advanceTimeBy(SETTLED_MILLIS)
+            signal.set(false)
+
+            supervisor.onForeground()
+            runCurrent()
+
+            assertEquals(0, scheduler.nowRequests)
+        }
+
     private suspend fun know(vararg ids: String) {
         for (id in ids) db.lists().upsert(ListEntity(id = id, title = "", role = null))
     }
 
     private fun TestScope.signedInAndLooking(): SyncSockets {
-        val supervisor = SyncSockets(session, db, signal, backgroundScope)
+        val supervisor = SyncSockets(session, db, signal, scheduler, backgroundScope)
         signal.set(true)
         supervisor.start()
         supervisor.onForeground()
