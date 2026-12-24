@@ -138,26 +138,27 @@ Where Dielys is and what comes next. Short by design — the standard is in
       open, unfocused browser about 1.4 s after the tap, and one made in the browser reached the
       phone's open Lists screen in 2–4 s (by the wake push; Android is not on this socket).
       Android could use the same socket in place of one per list; not started.
-- [ ] **A home page on `dielys.com`, the web app on `app.dielys.com`** (ADR 0018) — built, not
-      deployed. One Worker serves both hosts: `dielys.com/` is a static page that sells the app
-      (`server/public-static/home.html`), every web-client address on `dielys.com` redirects to
-      the same path on `app.dielys.com`, and emailed links and the Android app keep using
-      `dielys.com`. Checked on a local Worker with `Host` headers only. Still to see on a real
-      deployment: the `app.dielys.com` custom domain being created, and `run_worker_first: ["/"]`
-      on Cloudflare itself. The move signs every web user out once (a session belongs to an
-      origin).
-- [ ] **Password as a second way in** (ADR 0019) — built for the server and the web, not
-      deployed; Android has no password screen yet. A password is chosen with the emailed code
-      or link (sign-up with a password and "forgot my password" are the same flow) or in
-      Settings, and used at `/auth/login`. Open before it reaches prod: the PBKDF2 work factor
+- [x] **A home page on `dielys.com`, the web app on `app.dielys.com`** (ADR 0018) — web 0.5.37, on
+      prod since 2026-12-24. One Worker serves both hosts: `dielys.com/` is a static page that sells
+      the app (`server/public-static/home.html`), every web-client address on `dielys.com` redirects
+      to the same path on `app.dielys.com`, and emailed links and the Android app keep using
+      `dielys.com`. Seen on prod after the deploy: the `app.dielys.com` custom domain was created by
+      it, `dielys.com/` is the home page, `app.dielys.com/` is the web client, a browser asking
+      `dielys.com/lists` is sent to `app.dielys.com/lists`, and `/.well-known/assetlinks.json` still
+      answers. The move signed every web user out once (a session belongs to an origin).
+- [ ] **Password as a second way in** (ADR 0019) — server and web, on prod with web 0.5.37 but not
+      yet exercised there; Android has no password screen yet. A password is chosen with the emailed
+      code or link (sign-up with a password and "forgot my password" are the same flow) or in
+      Settings, and used at `/auth/login`. It went to prod with the PBKDF2 work factor still open
       for passwords people choose (Workers Paid and 100,000 iterations, or stretching in the
       client).
-- [ ] **No public registration** (ADR 0020) — built, not deployed. `POST /auth/register` is
-      removed: it was the one way to put a password on an address without proving its inbox,
-      and nothing but two scripts and the server's tests still called it. `scripts/smoke.sh`
-      and `scripts/push-probe.sh` now make their accounts with `POST /admin/users` and need
-      `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks
-      green. Still to do: a smoke run against dev after the deploy, and removing the unused
+- [ ] **No public registration** (ADR 0020) — on prod with web 0.5.37, where `POST /auth/register`
+      answers 404; `scripts/smoke.sh` has not been run against prod since. `POST /auth/register` is
+      removed: it was the one way to put a password on an address without proving its inbox, and
+      nothing but two scripts and the server's tests still called it. `scripts/smoke.sh` and
+      `scripts/push-probe.sh` now make their accounts with `POST /admin/users` and need
+      `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks green.
+      Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — shipped in Android 0.5.32, not yet
       up to its own pass mark. Hold the voice button, say what to add in a sentence, let go;
@@ -177,14 +178,12 @@ Where Dielys is and what comes next. Short by design — the standard is in
 - **PBKDF2 work factor.** 10,000 iterations, capped by the free plan's 10 ms CPU budget.
   Confirmed working in the deployed DO. This mattered little while every password was a
   generated one; it matters now that the web client lets people choose theirs (ADR 0019), and
-  it is to be settled before that reaches prod. The choices recorded there: Workers Paid and
+  it was to be settled before that reached prod. It was not: web 0.5.37 put chosen passwords
+  on prod at 10,000 iterations on 2026-12-24, with eight users. The choices recorded there: Workers Paid and
   100,000 iterations (the most the runtime allows in one PBKDF2 call), or stretching in the
   client before the password is sent. Whether a DO actually gets its own 30 s budget on the
   free plan is still unresolved — the Workers and Durable Objects limits pages disagree — and
   settling it is one probe. Either way the per-user column means existing accounts re-hash on
   next login rather than breaking.
-- **When the web app moves to `app.dielys.com`** (ADR 0018). The next `web-v*` release does
-  it, and signs every web user out once. Until then the web app is still at `dielys.com`, and
-  the README's link to `app.dielys.com` does not resolve.
 - **The Android app and passwords.** It has no password screen (ADR 0019). Adding one also
   changes the Play data-safety answer on account creation (`docs/play/README.md`).
