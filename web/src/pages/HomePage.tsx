@@ -13,6 +13,7 @@ import { useI18n } from "../i18n/I18nContext.js";
 import { navigate } from "../router.js";
 import { type ListRow, useListsOverview } from "../sync/useListsOverview.js";
 import { useSharing } from "../sync/useSharing.js";
+import { focusAndSelect } from "../ui/focusAndSelect.js";
 import { ChevronDownIcon, GearIcon, HelpIcon, PeopleIcon, Spinner } from "../ui/icons.js";
 import { useDragReorder } from "../ui/useDragReorder.js";
 import { InviteDialog, MembersDialog } from "./SharingDialogs.js";
@@ -145,6 +146,7 @@ export function HomePage() {
         <div className="row-title-wrap">
           {editingId === row.membership.listId ? (
             <input
+              ref={focusAndSelect}
               className="text-input inline-edit"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -290,7 +292,11 @@ export function HomePage() {
       <header className="page-header">
         <div className="page-header-titles">
           <h1>Die Lys</h1>
-          <div className="page-tagline">{t("home.tagline")}</div>
+          {/* Not translated on purpose: it is what gets said, and the app is
+              named after it. `lang` has a screen reader say it in Afrikaans. */}
+          <div className="page-tagline" lang="af">
+            “Sit dit op die lys”
+          </div>
         </div>
         <button
           className="icon-button"

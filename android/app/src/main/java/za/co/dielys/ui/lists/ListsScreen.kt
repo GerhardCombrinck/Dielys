@@ -72,6 +72,7 @@ import za.co.dielys.ui.ConfirmPrompt
 import za.co.dielys.ui.HelpButton
 import za.co.dielys.ui.Loading
 import za.co.dielys.ui.SettingsButton
+import za.co.dielys.ui.TaglineBubble
 import za.co.dielys.ui.TextPrompt
 import za.co.dielys.ui.help.HelpSection
 import za.co.dielys.ui.reorder.ReorderState
@@ -146,17 +147,15 @@ fun ListsScreen(
             TopAppBar(
                 expandedHeight = 96.dp,
                 title = {
+                    // The name and what it says, the same in every language
+                    // and the same as the web app's lists header.
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            stringResource(R.string.lists_title),
+                            stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            stringResource(R.string.lists_tagline),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = ALPHA_MUTED),
-                        )
+                        TaglineBubble()
                     }
                 },
                 colors =

@@ -22,7 +22,6 @@ export const af: Messages = {
   "common.errorRateLimited": "Te veel pogings — probeer later weer.",
   "common.errorGeneric": "Iets het verkeerd geloop. Probeer weer.",
 
-  "home.tagline": "Sit dit op die lys",
   "home.errorCreate": "Kon nie die lys skep nie. Gaan jou verbinding na en probeer weer.",
   "home.errorDeleteForbidden": "Net die eienaar kan hierdie lys uitvee.",
   "home.errorDelete": "Kon nie die lys uitvee nie.",
@@ -47,6 +46,7 @@ export const af: Messages = {
 
   "list.backToLists": "Terug na lyste",
   "list.untitled": "Naamlose lys",
+  "list.renameTitle": "Hernoem hierdie lys",
   "list.errorAdd": "Kon nie die taak byvoeg nie. Gaan jou verbinding na en probeer weer.",
   "list.emptyBody": "Nog niks op hierdie lys nie.",
   "list.markDone": '"{title}" as klaar merk',
@@ -209,7 +209,7 @@ export const af: Messages = {
   "help.title": "Hulp",
   "help.listsTitle": "Lyste",
   "help.listsBody":
-    "Tik 'n naam in die blokkie onderaan om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die {menu}-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie.",
+    "Tik 'n naam in die blokkie onderaan om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die {menu}-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Binne-in 'n lys klik jy op sy naam bo-aan om dit te hernoem. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie.",
   "help.itemsTitle": "Items",
   "help.itemsBody":
     "Tik in die blokkie onderaan 'n lys om 'n item by te voeg. Merk 'n item af wanneer dit klaar is — dit skuif na die Klaar-afdeling, waar jy dit weer kan terugmerk. Gee 'n item 'n ster om dit bo te hou. Om 'n item na 'n ander lys te skuif, maak sy kieslys (⋮) oop en kies Skuif na. In Instellings kies jy of nuwe items bo of onder bygevoeg word, en kan jy die klank afskakel wanneer jy iets afmerk.",

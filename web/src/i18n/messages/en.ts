@@ -24,7 +24,6 @@ export const en = {
   "common.errorRateLimited": "Too many attempts — try again later.",
   "common.errorGeneric": "Something went wrong. Try again.",
 
-  "home.tagline": "Put it on the list",
   "home.errorCreate": "Could not create the list. Check your connection and try again.",
   "home.errorDeleteForbidden": "Only the owner can delete this list.",
   "home.errorDelete": "Could not delete the list.",
@@ -49,6 +48,7 @@ export const en = {
 
   "list.backToLists": "Back to lists",
   "list.untitled": "Untitled list",
+  "list.renameTitle": "Rename this list",
   "list.errorAdd": "Could not add the task. Check your connection and try again.",
   "list.emptyBody": "Nothing on this list yet.",
   "list.markDone": 'Mark "{title}" done',
@@ -205,7 +205,7 @@ export const en = {
   "help.title": "Help",
   "help.listsTitle": "Lists",
   "help.listsBody":
-    "Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The {menu} menu beside each list renames it, changes its colour, shares it or deletes it. Colours are only on your device; anyone you share with picks their own.",
+    "Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The {menu} menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, click its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.",
   "help.itemsTitle": "Items",
   "help.itemsBody":
     "Type in the box at the bottom of a list to add an item. Tick an item off when it is done — it moves to the Done section, where you can tick it back. Star an item to keep it at the top. To put an item on a different list, open its menu (⋮) and choose Move to. In Settings you can choose whether new items go to the top or the bottom, and turn off the sound when you tick something off.",

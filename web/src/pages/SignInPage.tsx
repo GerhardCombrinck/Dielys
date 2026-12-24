@@ -31,7 +31,7 @@ import { PASSWORD_LENGTH as LENGTH, passwordProblem } from "../domain/password.j
 import { getSignInMethod, type SignInMethod, setSignInMethod } from "../domain/uiPrefs.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { GooglePlayLink } from "../ui/AppFooter.js";
-import { LogoMarkIcon, Spinner } from "../ui/icons.js";
+import { LogoMark, Spinner } from "../ui/icons.js";
 import { PasswordField } from "../ui/PasswordField.js";
 
 const POLL_INTERVAL_MS = 10_000;
@@ -202,9 +202,7 @@ export function SignInPage() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-header">
-          <div className="auth-badge">
-            <LogoMarkIcon />
-          </div>
+          <LogoMark size={64} />
           <h1>Die Lys</h1>
           <div className="auth-tagline">SIT DIT OP DIE LYS</div>
         </div>

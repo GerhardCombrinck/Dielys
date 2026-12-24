@@ -2,6 +2,7 @@
  * Inline SVGs matching Android's Material3 glyph set (design_handoff_web_auth,
  * 2026-09) — no icon font/library for a handful of shapes (N1).
  */
+import { MARK_GLYPH, MARK_OUTLINE, MARK_VIEW_BOX } from "./logoMark.js";
 
 export function GearIcon() {
   return (
@@ -132,7 +133,27 @@ export function ChevronDownIcon({ rotated }: { rotated: boolean }) {
 export function LogoMarkIcon() {
   return (
     <svg width="26" height="26" viewBox="40 36 32 36" fill="currentColor" aria-hidden="true">
-      <path d="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z" />
+      <path d={MARK_GLYPH} />
+    </svg>
+  );
+}
+
+/**
+ * The whole logo, box and D together (`logoMark.ts`), at any size. For a place
+ * that shows the logo as the logo; [LogoMarkIcon] above is only the letter, for
+ * a button that is already a shape of its own.
+ */
+export function LogoMark({ size }: { size: number }) {
+  return (
+    <svg
+      className="logo-mark"
+      width={size}
+      height={size}
+      viewBox={MARK_VIEW_BOX}
+      aria-hidden="true"
+    >
+      <path className="logo-mark-box" d={MARK_OUTLINE} />
+      <path className="logo-mark-glyph" d={MARK_GLYPH} />
     </svg>
   );
 }

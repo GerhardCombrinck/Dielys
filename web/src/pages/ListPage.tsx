@@ -14,6 +14,7 @@ import { getNewItemsOnTop } from "../domain/uiPrefs.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { navigate } from "../router.js";
 import { useTaskBoard } from "../sync/useTaskBoard.js";
+import { focusAndSelect } from "../ui/focusAndSelect.js";
 import {
   BackChevronIcon,
   BellIcon,
@@ -112,7 +113,9 @@ export function ListPage({ listId }: { listId: string }) {
         <span className="accent-dot" style={{ background: accent, marginLeft: "6px" }} />
         {editingTitle && !readOnly ? (
           <input
+            ref={focusAndSelect}
             className="text-input inline-edit"
+            aria-label={t("list.renameTitle")}
             value={titleDraft}
             onChange={(e) => setTitleDraft(e.target.value)}
             onBlur={() => {
@@ -129,6 +132,7 @@ export function ListPage({ listId }: { listId: string }) {
             type="button"
             className="page-title-button"
             disabled={readOnly}
+            title={readOnly ? undefined : t("list.renameTitle")}
             onClick={() => {
               setTitleDraft(board.list?.title ?? "");
               setEditingTitle(true);
@@ -231,6 +235,7 @@ export function ListPage({ listId }: { listId: string }) {
               <div className="row-title-wrap">
                 {editingTaskId === task.id && !readOnly ? (
                   <input
+                    ref={focusAndSelect}
                     className="text-input inline-edit"
                     value={taskDraft}
                     onChange={(e) => setTaskDraft(e.target.value)}

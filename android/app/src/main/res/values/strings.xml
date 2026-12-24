@@ -3,6 +3,9 @@
          instructions, so it is never translated. -->
     <string name="app_name" translatable="false">Die Lys</string>
     <string name="brand_tagline" translatable="false">SIT DIT OP DIE LYS</string>
+    <!-- The same saying as it is spoken, for the speech bubble under the name on
+         the lists screen. Afrikaans in every language, like the name. -->
+    <string name="brand_saying" translatable="false">“Sit dit op die lys”</string>
 
     <!-- Shared actions and labels, reused across several dialogs. -->
     <string name="action_save">Save</string>
@@ -69,11 +72,8 @@
     <string name="empty_list_subtitle">Type below to add the first thing.</string>
     <string name="archived_read_only">This list is archived. It can\'t be changed until it is restored.</string>
 
-    <!-- Lists screen. `lists_tagline` sits under the title and describes what
-         the app is for, so unlike the wordmark above it it does get translated
-         (#55). -->
-    <string name="lists_title">Lists</string>
-    <string name="lists_tagline">Put it on the list</string>
+    <!-- Lists screen. Its header is the name and `brand_saying`, neither of
+         which is translated. -->
     <string name="new_list_label">New list</string>
     <string name="rename_list_title">Rename list</string>
     <!-- The list's colour (#57), local to this phone. `colour_option` names each
@@ -188,7 +188,7 @@
 
     <string name="help_title">Help</string>
     <string name="help_lists_title">Lists</string>
-    <string name="help_lists_body">Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The %1$s menu beside each list renames it, changes its colour, shares it or deletes it. Colours are only on your device; anyone you share with picks their own.</string>
+    <string name="help_lists_body">Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The %1$s menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, tap its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.</string>
     <string name="help_items_title">Items</string>
     <string name="help_items_body">Type in the box at the bottom of a list to add an item. Tick an item off when it is done — it moves to the Done section, where you can tick it back. Star an item to keep it at the top. To put an item on a different list, open its menu (⋮) and choose Move to. In Settings you can choose whether new items go to the top or the bottom, and turn off the sound when you tick something off.</string>
     <string name="help_sharing_title">Sharing a list</string>

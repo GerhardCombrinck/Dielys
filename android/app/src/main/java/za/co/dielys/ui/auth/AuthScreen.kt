@@ -110,17 +110,16 @@ fun AuthScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 // ic_launcher_foreground draws its "D" small within a padded 108dp
-                // adaptive-icon canvas, but the home-screen launcher crops tightly to
-                // the opaque content and zooms it to fill the tile — confirmed against
-                // the installed launcher icon, where the D fills ~94% of the tile
-                // height. Scaling the icon well past the badge size and clipping to it
-                // reproduces that same crop, so the mark reads the same size here as
-                // it does on the home screen.
+                // adaptive-icon canvas: 28 of the 108 units tall. Everywhere else
+                // the logo is drawn, the D is 28 units in a 54-unit box
+                // (web/src/ui/logoMark.ts), so here the canvas is scaled until the
+                // same holds for this 64dp box — 64 x 108 / 54 = 128dp — and the
+                // box clips the rest away.
                 Icon(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.requiredSize(116.dp),
+                    modifier = Modifier.requiredSize(128.dp),
                 )
             }
 

@@ -16,7 +16,7 @@ import { PASSWORD_LENGTH as LENGTH, passwordProblem } from "../domain/password.j
 import { setSignInMethod } from "../domain/uiPrefs.js";
 import { useI18n } from "../i18n/I18nContext.js";
 import { navigate } from "../router.js";
-import { LogoMarkIcon, Spinner } from "../ui/icons.js";
+import { LogoMark, Spinner } from "../ui/icons.js";
 import { PasswordField } from "../ui/PasswordField.js";
 
 export function PasswordLinkPage() {
@@ -60,9 +60,7 @@ export function PasswordLinkPage() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-header">
-          <div className="auth-badge">
-            <LogoMarkIcon />
-          </div>
+          <LogoMark size={64} />
           <h1>Die Lys</h1>
           <div className="auth-tagline">SIT DIT OP DIE LYS</div>
         </div>

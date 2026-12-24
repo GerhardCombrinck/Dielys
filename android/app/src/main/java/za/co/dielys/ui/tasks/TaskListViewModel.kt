@@ -148,6 +148,17 @@ class TaskListViewModel
         }
 
         /**
+         * A new name for the list on screen, from a tap on its title. The same
+         * write the lists screen's menu makes; a blank name changes nothing.
+         */
+        fun renameList(title: String) {
+            val id = listId.value ?: return
+            val trimmed = title.trim()
+            if (trimmed.isEmpty()) return
+            viewModelScope.launch { repo.renameList(id, trimmed) }
+        }
+
+        /**
          * Which kinds of change on this list to be notified about ([TaskActivityKind]
          * wire values). The whole set; empty turns it off.
          */

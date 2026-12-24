@@ -84,7 +84,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -108,7 +107,6 @@ import za.co.dielys.domain.spotUnderStarred
 import za.co.dielys.ui.HelpButton
 import za.co.dielys.ui.Loading
 import za.co.dielys.ui.SettingsButton
-import za.co.dielys.ui.lists.displayTitle
 import za.co.dielys.ui.reorder.ReorderState
 import za.co.dielys.ui.reorder.draftStillWanted
 import za.co.dielys.ui.reorder.moved
@@ -295,13 +293,11 @@ fun TaskListScreen(
                     // sync icon 8dp higher here than on the screen you just left.
                     expandedHeight = 96.dp,
                     title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(12.dp).background(accent, CircleShape))
-                            Text(
-                                currentList?.displayTitle(LocalContext.current) ?: "",
-                                modifier = Modifier.padding(start = 14.dp),
-                            )
-                        }
+                        ListTitle(
+                            list = currentList,
+                            accent = accent,
+                            onRename = viewModel::renameList,
+                        )
                     },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
