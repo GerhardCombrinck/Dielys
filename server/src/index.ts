@@ -550,7 +550,7 @@ export function webOriginFor(
  *
  * On the public site's host the client is not served at all: the browser is
  * sent to the same path on the client's own origin, query string and all, so
- * an emailed `/magic?token=…` or `/invite?token=…` link, an old bookmark and a
+ * an emailed `/magic?token=…` or `/invite?t=…` link, an old bookmark and a
  * list's address all still arrive (ADR 0018). 302, not 301: a browser caches a
  * permanent redirect for good, which would outlive a change of mind about
  * where the client lives.

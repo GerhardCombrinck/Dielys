@@ -9,6 +9,21 @@ write a line of code.
 Absolute paths on Gerhard's dev machine, not portable and not needed by CI (which provisions
 its own). Established the hard way once already; look here first.
 
+They were written down under the Windows user `GERHARD`. Under another user or on another
+machine the same folders sit under that user's home (`~/.dielys-toolchain/`), and may be
+missing or incomplete: `scripts/verify.sh` then skips the Android leg and says so on a
+`skipped:` line. Check that line before calling an Android change verified — without a JDK 21
+the only build it gets is CI's.
+
+Seen on 2026-12-24 under the user `gerha`: the JDK is at `~/.dielys-toolchain/jdk21`, but the
+SDK is Android Studio's, at `%LOCALAPPDATA%\Android\Sdk`, and `android/local.properties`
+still names the `GERHARD` folder, which is not there. The Android leg runs once `ANDROID_HOME`
+is set, because Gradle falls back to it with a warning:
+
+```sh
+ANDROID_HOME="C:/Users/gerha/AppData/Local/Android/Sdk" scripts/verify.sh android
+```
+
 - **JDK 21**: `C:\Users\GERHARD\.dielys-toolchain\jdk21`. Every Gradle invocation needs
   `JAVA_HOME` pointed here — the `java` already on `PATH` is JDK 17 and fails
   `compileDebugJavaWithJavac`/`compileReleaseJavaWithJavac` with "invalid source release: 21".
@@ -35,11 +50,18 @@ its own). Established the hard way once already; look here first.
 One repo, two runtimes, one contract:
 
 - `server/` — Cloudflare Workers + Durable Objects, TypeScript. One `ListRoom` DO per list,
-  plus one singleton `UsersRoom` DO for accounts/auth/membership.
+  plus one singleton `UsersRoom` DO for accounts, auth, membership, email sends, rate limits
+  and the account signal socket (ADR 0017). The same Worker serves the static pages in
+  `server/public-static/` (the `dielys.com` home page, privacy policy, account deletion) and
+  the built web client.
 - `android/` — Kotlin + Compose + Room, package `za.co.dielys`.
-- `protocol/` — the wire contract. Both sides depend on it; it depends on nothing.
+- `protocol/` — the wire contract. Server and clients depend on it; it depends on nothing.
 - `web/` — React + Vite + TypeScript, local-first like Android (IndexedDB replica + outbox —
   see `web/AGENTS.md` and ADR 0011), consuming `protocol/` the same way `server/` does.
+
+The two clients are not at parity, and a change to one is not automatically owed to the
+other. As of ADR 0020: voice input is Android only; password sign-in and the account signal
+socket are web only. `docs/PLAN.md` says which way each is headed.
 
 ## Before you push
 
@@ -85,6 +107,11 @@ spend a runner minute on per commit. Push when the change is complete and testab
   that passwords are generated, not chosen — which stops being true once the web client lets
   people choose one ([ADR 0019](docs/adr/0019-optional-password.md), where raising it is an
   open decision). See [L1](docs/CODE_STANDARD.md#the-pbkdf2-work-factor).
+- **An account begins with an inbox, or with `ADMIN_TOKEN` — never with a bare request.**
+  There is no public registration route ([ADR 0020](docs/adr/0020-registration-closed.md)).
+  A route that makes an account or attaches a password must require proof of the address's
+  inbox (the emailed link or code), an existing session, or the admin token. A password on an
+  address nobody proved is a way into whoever later proves it.
 - **Two hosts, one Worker** ([ADR 0018](docs/adr/0018-public-site-and-app-host.md)).
   `dielys.com` (`APP_BASE_URL`) is the public site and the address every emailed link and the
   Android app use; `app.dielys.com` (`WEB_BASE_URL`) is the web client. A web-client page asked
@@ -92,9 +119,28 @@ spend a runner minute on per commit. Push when the change is complete and testab
   The one link that goes straight to `WEB_BASE_URL` is the set-password one, so that the
   Android app's `/magic` App Link never swallows it.
 - **FCM payloads carry no list content**, ever — data-only, `{type, listId, seq}`. See
-  [M1](docs/CODE_STANDARD.md#standard-m1).
+  [M1](docs/CODE_STANDARD.md#standard-m1). The account signal socket is held to the same rule
+  ([ADR 0017](docs/adr/0017-account-signal-socket.md)): a signal says what to pull, never what
+  changed.
 - **Anything tagged (SYNC) in the standard is a hard line**, not a style preference. Relaxing
   one requires an ADR, not a comment explaining why it seemed fine this once.
+
+## Running it locally
+
+- `npm run dev --prefix server` is `wrangler dev` on `http://127.0.0.1:8787`: the real
+  runtime with local Durable Object storage. It serves the API, and the web client and static
+  pages out of `server/public/`.
+- **`server/public/` is a build output** (gitignored). `scripts/build-web-public.sh` rebuilds
+  it from `web/` and `server/public-static/`. Stop `wrangler dev` first: it holds the folder
+  open, and the script's `rm` fails with "Device or resource busy". For work on the web client
+  alone, `npm run dev --prefix web` (Vite, port 5173, talking to 8787) needs no rebuild.
+- **A local server sends no email** unless `server/.dev.vars` holds a real `BREVO_API_KEY`:
+  `/auth/magic/request` answers 503, so the emailed link and code cannot be driven end to end.
+  Make a local account with `POST /admin/users` and the `ADMIN_TOKEN` from `.dev.vars`, then
+  sign in with that password — the web sign-in screen has a Password tab. The server tests
+  cover the emailed flows by stubbing Brevo at `fetch`.
+- **There is no public site locally.** The host split (ADR 0018) keys on `dielys.com`, so on
+  `localhost` every address is the web client. The home page is readable at `/home`.
 
 ## Android dev workflow
 
@@ -130,7 +176,14 @@ spend a runner minute on per commit. Push when the change is complete and testab
 
 ## Where to look next
 
-- `docs/PLAN.md` — what is built, what is next, and the questions still open.
+- `docs/PLAN.md` — what is built, what is built but not yet deployed, what is next, and the
+  questions still open.
 - `docs/CODE_STANDARD.md` — the full standard, A through N.
 - `docs/SYNC.md` — how sync actually works and why.
+- `docs/VOICE.md` — voice input on Android: the pipeline, its timings and the benchmark.
 - `docs/adr/` — decisions already made; read before re-proposing an alternative.
+- `protocol/PROTOCOL.md` — every route and message on the wire.
+- The folder notes: `android/AGENTS.md`, `android/.../data/sync/AGENTS.md`,
+  `protocol/AGENTS.md`, `scripts/AGENTS.md`, `server/migrations/AGENTS.md`, `web/AGENTS.md`.
+- `docs/play/README.md` — the Play Store listing, its data-safety answers and the review
+  account.

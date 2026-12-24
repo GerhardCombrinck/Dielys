@@ -1,6 +1,7 @@
 # 0016 — Voice input is the phone's recognizer plus a cleanup on Workers AI
 
-**Status:** Accepted, subject to the phase 0 bake-off
+**Status:** Accepted on 2026-10-26, subject to the phase 0 bake-off. **What shipped is
+different** — see "Amendment" at the end.
 **Date:** 2026-10-26
 **Builds on:** F1 (protocol first), [ADR 0001](0001-workers-and-durable-objects.md) (Durable
 Objects do not run in Africa), ADR 0007 (account deletion), ADR 0012 (per-member settings in
@@ -67,3 +68,24 @@ by phone. Workers AI offers Whisper and small LLMs at a fraction of a cent per c
   Workers Paid. A per-user daily cap protects the shared allowance.
 - Web voice and "Hey Google" are later phases. "Hey Google" cannot use the recognizer choice or
   biasing at all, because Google does the listening.
+
+## Amendment: what shipped (Android 0.5.32, PR #114, 2026-11-01)
+
+The decision above was not what got built. The app records the hold and uploads it, and the
+Worker transcribes it with Whisper on Workers AI — the first alternative rejected above. With
+that went several of the other decisions:
+
+- A hold is a sentence that may hold several items and name a list (`POST /voice/command`),
+  not one item.
+- Items are saved on release. Fixing one is "Correct dictation" on the row afterwards, not a
+  review step before Done.
+- Corrections are one library shared by every account, with no account recorded on a
+  contribution, rather than personal and stored per account.
+- It runs on any phone with a microphone, not only Android 13 and up, and needs the network.
+
+Two of the consequences listed above are therefore wrong as they stand. Audio does not go to
+Google; it goes to Dielys's own Worker and on to Cloudflare's Workers AI. And Dielys does
+handle voice recordings, though it stores none.
+
+The reason for the change was not recorded when it was made, and no bake-off result is in the
+repo. [docs/VOICE.md](../VOICE.md) sets the spec and the code side by side.

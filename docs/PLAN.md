@@ -67,6 +67,9 @@ Where Dielys is and what comes next. Short by design — the standard is in
       `dielys://invite?t=...`, never displayed, parked in `PendingInvite` until accepted.
       `scripts/smoke.sh` and `scripts/push-probe.sh` make their own accounts through the
       public route now instead of holding `DIELYS_ADMIN_TOKEN`.
+      *Since changed:* sign-up moved to the emailed link and code (ADR 0005, 0008), invites are
+      mailed as `https://dielys.com/invite?t=...` to one address, and the public route is
+      removed again (ADR 0020, below). The rate limiting stands.
 - [x] **Rotate the FCM service-account key** — `gcloud` installed via `winget` and
       authenticated, so the rotation ran from a shell after all. The replacement key was
       created and piped into `wrangler secret put` directly rather than saved to a file —
@@ -156,18 +159,32 @@ Where Dielys is and what comes next. Short by design — the standard is in
       `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks
       green. Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
-- [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — hold the send button, say one item,
-      release; it lands in the field cleaned up and you tap Done. Google's recognizer on the
-      phone, then a small LLM on Workers AI that knows your items and learns from your fixes
-      (corrections synced to the account). Android 13+, items only. **Phase 0 first:** a
-      recorded bake-off against Whisper that must reach 95% of items needing no edit in both
-      English and Afrikaans, with waits of 2 s for new items and 0.5 s for known ones. Web voice
-      and "Hey Google" are later phases.
+- [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — shipped in Android 0.5.32, not yet
+      up to its own pass mark. Hold the voice button, say what to add in a sentence, let go;
+      the items are added, and a wrong one is fixed with "Correct dictation". The phone uploads
+      the recording and the Worker transcribes it with Whisper on Workers AI, then a small LLM
+      turns the sentence into items. That is not the design ADR 0016 chose (Google's recognizer
+      on the phone); VOICE.md sets the two side by side. Still open:
+      - the pass mark has not been measured: 95% of items needing no edit in English and in
+        Afrikaans, 2 s for a new item. Measured so far: about 2.6 s, and weak Afrikaans.
+      - no per-user daily cap on the voice routes.
+      - Cloudflare's terms for Workers AI inputs, and the Play data-safety answer on audio,
+        before a build with voice leaves internal testing.
+      - Web voice and "Hey Google" are later phases.
 
 ## Open questions
 
 - **PBKDF2 work factor.** 10,000 iterations, capped by the free plan's 10 ms CPU budget.
-  Confirmed working in the deployed DO. Whether a DO actually gets its own 30 s budget is
-  unresolved — the Workers and Durable Objects limits pages disagree — and settling it is one
-  probe. If it does, `PASSWORD_ITERATIONS` goes to 600,000; the per-user column means
-  existing accounts re-hash on next login rather than breaking.
+  Confirmed working in the deployed DO. This mattered little while every password was a
+  generated one; it matters now that the web client lets people choose theirs (ADR 0019), and
+  it is to be settled before that reaches prod. The choices recorded there: Workers Paid and
+  100,000 iterations (the most the runtime allows in one PBKDF2 call), or stretching in the
+  client before the password is sent. Whether a DO actually gets its own 30 s budget on the
+  free plan is still unresolved — the Workers and Durable Objects limits pages disagree — and
+  settling it is one probe. Either way the per-user column means existing accounts re-hash on
+  next login rather than breaking.
+- **When the web app moves to `app.dielys.com`** (ADR 0018). The next `web-v*` release does
+  it, and signs every web user out once. Until then the web app is still at `dielys.com`, and
+  the README's link to `app.dielys.com` does not resolve.
+- **The Android app and passwords.** It has no password screen (ADR 0019). Adding one also
+  changes the Play data-safety answer on account creation (`docs/play/README.md`).

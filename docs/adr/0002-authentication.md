@@ -35,7 +35,7 @@ Passwords are hashed with PBKDF2-SHA256 (high iteration count, random per-user s
 Workers-native `crypto.subtle` API. This is a deliberate choice over bcrypt/scrypt/argon2:
 those are not implemented in the `workerd` runtime's WebCrypto surface, and pulling in a WASM
 port for two user accounts is a dependency this app does not need
-([Dependency Policy](../CODE_STANDARD.md#dependency-policy)).
+([Dependency Policy](../CODE_STANDARD.md#n-dependency-policy)).
 
 ### Tokens
 

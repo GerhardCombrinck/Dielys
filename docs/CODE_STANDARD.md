@@ -1439,6 +1439,9 @@ catch-up pull can run. It is not a notification system and it is not a transport
 - A push sent to wake a device MUST be a **data-only message**, never an FCM `notification`
   payload. Payload is limited to `{ "type": "sync", "listId": "<id>", "seq": <n> }`.
 - A push message MUST NOT carry a task title, list name, note body, or any other user content.
+- The account signal socket ([ADR 0017](adr/0017-account-signal-socket.md)) is the same kind of
+  thing for a browser and is held to the same rule: a signal names what to pull
+  (`list-changed {listId, seq}`, `memberships-changed`) and MUST NOT carry user content.
   This mirrors the logging rule in [D4](#standard-d4) — FCM's servers are as much "outside this
   system" as a log aggregator is.
 - On receipt, the client MUST treat the payload as a hint to sync, not as data to display.

@@ -1,7 +1,49 @@
 # Voice input
 
-**Status:** Spec agreed 2026-10-26. Nothing is built yet; phase 0 (the bake-off) comes first.
-**Decision record:** [ADR 0016](adr/0016-voice-input.md).
+**Status:** Built, and shipped in Android 0.5.32 (PR #114, merged 2026-11-01) — but not as the
+spec below describes. Read "What was built" first.
+**Decision record:** [ADR 0016](adr/0016-voice-input.md), with an amendment for what shipped.
+
+## What was built
+
+Hold the round voice button above the send button, say what to add in a sentence ("add coffee,
+bread and milk to Woolies"), let go. The items are added at once.
+
+The spec agreed on 2026-10-26 chose Google's recognizer on the phone and kept "upload the
+audio to Whisper" as the rejected alternative, contestant B of the bake-off. **B is what
+shipped.** Why the design changed is not written down anywhere in the repo; the PR records
+what was built and measured, not a bake-off result.
+
+| | The spec below | What shipped |
+|---|---|---|
+| Speech to text | Google's recognizer, on the phone | The phone records the hold (`AudioRecord`, 16 kHz mono) and uploads it; the Worker runs Whisper large-v3-turbo on Workers AI |
+| Route | `/voice/cleanup`, text guesses in | `/voice/command`, audio in. `/voice/cleanup` exists on the server and the app does not call it |
+| Per hold | One item | A sentence: several items, and optionally the list they go on |
+| After release | Words land in the field; you tap Done | Items are saved at once through the outbox. A row voice added offers **Correct dictation** in its menu |
+| Corrections | Personal, per account, last 500 | One library shared by every account, with no account recorded on a contribution (`shared_voice_corrections`). It outlives the account that added to it |
+| Language | EN/AF switch beside the mic | A quick tap on the voice button switches EN/AF, shown on the button |
+| Which phones | Android 13 and up | Any phone with a microphone (`minSdk` 26) |
+| Offline | Recognition works offline with a language pack | Voice needs the network. The hold fails with "unavailable" |
+| Daily cap per user | About 300 | Not built. The off switch (`VOICE_CLEANUP=off`) is |
+| Counts on the admin page | Yes | Not built |
+
+Sizes and limits in the code: a hold is capped at 30 seconds, the request carries up to 300
+dictionary entries and 30 corrections, and the phone gives up after 12 seconds.
+`data/voice/Recognition.kt` (Google's recognizer) is still in the tree; only the debug-only
+checks screen calls it.
+
+**Which sections below still describe the code:** "The dictionary", "Timing" and its findings,
+"Protocol first", and the phase 3 notes. **Which describe the design that was not built:**
+"The interaction", "How a hold becomes an item", "The recognizer", "Corrections", "The
+cleanup", "Server", "Measuring in real use", "Cost" (it leaves out Whisper) and "Phase 0".
+The wire shapes are in [PROTOCOL.md](../protocol/PROTOCOL.md) ("Voice cleanup", "Voice
+command", "Voice corrections"), which is current.
+
+**Not yet measured:** the pass mark below, against what shipped. The findings of 2026-11-01
+put the wait at about 1.6 s for Whisper plus about 1 s for the model, which is over the 2 s
+target, and found Afrikaans accuracy weak.
+
+## The spec, as agreed on 2026-10-26
 
 Hold the send button on an empty add field, say one item, let go. The item lands in the field,
 already cleaned up, and you tap Done as you would after typing it.
@@ -253,15 +295,23 @@ Estimates to confirm against Cloudflare's pricing page when the model is picked:
 
 ## Privacy
 
-- **Audio never reaches Dielys.** It is handled on the phone and passed to Google's recognizer:
-  offline when the language pack is installed, otherwise sent to Google under Google's terms
-  (as with Gboard voice typing). The privacy policy says this in plain words.
-- **Text sent for cleanup is data Dielys already holds:** the item about to be saved, your own
-  list items and your corrections. Cloudflare states it does not train on Workers AI inputs;
-  confirm against the current terms before release.
-- **Play data safety** needs revisiting before release: whether audio passed to Google's
-  recognizer counts as "collected" (`docs/play/README.md` currently says audio is not
-  collected), and whether the counts count as app interactions.
+As built, which is the opposite of what the spec planned here:
+
+- **The recording is sent to Dielys.** The phone uploads each hold to the Worker, which hands
+  it to Whisper on Workers AI and answers with text. Nothing in the Worker stores the clip or
+  the transcript, and its logs carry sizes, counts and timings only (D4). Nothing is sent to
+  Google's recognizer.
+- **Sent with the recording:** the names of the person's lists, up to 300 of their own items,
+  and up to 30 corrections. Dielys already holds all of it.
+- **A correction is shared.** "Correct dictation" files what voice wrote and what the person
+  changed it to into a library every account's app downloads. No account is recorded with it,
+  and it stays after the account is deleted.
+- **Cloudflare's handling of Workers AI inputs** (retention, training) has not been checked
+  against its current terms. Do that before this reaches production.
+- **The privacy policy** (`server/public-static/privacy.html`) has a row for voice and names
+  Cloudflare as the provider that transcribes it.
+- **Play data safety** has to change before a build with voice goes past internal testing:
+  `docs/play/README.md` says what to check.
 
 ## Phase 0: the bake-off
 

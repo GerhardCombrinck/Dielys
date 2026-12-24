@@ -105,6 +105,9 @@ Expected result: Everyone / PEGI 3 or similar, with a "Users Interact" descripto
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS and WSS only)
 - **Which of the following methods of account creation does your app support?**
   *Username and other authentication* → email address with a sign-in link or code (no password).
+  This describes the Android app, which is what the form asks about. The web app also lets an
+  account set a password ([ADR 0019](../adr/0019-optional-password.md)); this answer changes on
+  the day the Android app offers one, not before.
 - **Do you provide a way for users to request that their data is deleted?** Yes
 - **Delete account URL:** `https://dielys.com/account/delete`
 
@@ -127,8 +130,17 @@ Everything else: **not collected**. In particular:
 - **App info and performance** (crash logs, diagnostics): not collected — no crash reporting SDK.
 - **Contacts:** not collected — the app never reads the address book. An email address typed to
   invite someone is used to send that one invitation and not kept afterwards.
-- **Financial info, health, messages, photos, audio, files, calendar, web history:** not
+- **Financial info, health, messages, photos, files, calendar, web history:** not
   collected.
+- **Audio — to settle before a build with voice goes past internal testing.** This section
+  used to say audio is not collected. Since Android 0.5.32 that is no longer simply true:
+  holding the voice button records the hold and uploads it to the Dielys server, which has
+  Cloudflare's Workers AI transcribe it. Nothing stores the recording or the transcript
+  (`docs/VOICE.md`, "Privacy"). The app also now asks for the microphone permission. The
+  likely answer is *Audio → Voice or sound recordings*: collected, not shared (Cloudflare is
+  a service provider), processed ephemerally, optional, purpose *App functionality*. Check
+  that against the form's own definitions when filling it in, and check Cloudflare's current
+  terms for Workers AI inputs first.
 
 ## Account deletion (Data deletion)
 

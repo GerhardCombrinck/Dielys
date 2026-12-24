@@ -3,6 +3,11 @@
 This is the hard part of Dielys. The code says *what*; this document says *why*, so the
 reason a rule exists is still findable six months from now.
 
+This is written from the Android app's side — Room, `Flow`, `WorkManager`. The web client
+follows the same model with different parts: an IndexedDB replica, an outbox drained while a
+tab is open, and no background worker ([ADR 0011](adr/0011-web-local-first.md),
+`web/AGENTS.md`). Every rule below holds for both.
+
 ## The model: local-first, not request/response
 
 The UI never talks to the network directly and never blocks on it. Every screen reads from
@@ -52,6 +57,22 @@ optimization — if it silently died mid-session ([H3.11](CODE_STANDARD.md#stand
 worst case is a slower catch-up once a heartbeat notices, never a missed change, because the
 next successful message of any kind carries a sequence number the client can check against its
 cursor.
+
+### Hints that something changed
+
+A client that is not holding a list's socket still has to find out that the list moved. Two
+things tell it, and neither carries a change:
+
+- **The FCM wake push** ([M1](CODE_STANDARD.md#standard-m1)) reaches a backgrounded phone with
+  `{type, listId, seq}` and nothing else.
+- **The account signal socket** ([ADR 0017](adr/0017-account-signal-socket.md)) does the same
+  job for a browser, which has no push: one socket per browser for the whole account, carrying
+  `list-changed {listId, seq}` and `memberships-changed`.
+
+Both are a reason to run the catch-up pull, not a third delivery path. A hint that is lost,
+late or repeated costs freshness and never correctness, because nothing is applied from it:
+the cursor and `?since=N` still decide what the client has. Under both sits a timer — the
+phone's periodic `WorkManager` sync, the browser's `freshness.ts` — for the day neither arrives.
 
 **The cursor advances only after the change is committed locally**
 ([F5.8](CODE_STANDARD.md#standard-f5)) — never on receipt, before the write lands. A crash

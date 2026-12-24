@@ -74,7 +74,8 @@ Tests: `src/data/replica.test.ts` (the F5 rules) and `src/data/syncEngine.test.t
 scenarios this client can reach, and the signal handling, against a fake server with a real
 changelog). `src/api/accountSocket.test.ts` covers reconnecting and a socket that dies silently,
 against a stand-in socket and fake timers; `src/api/signals.test.ts` parses the protocol's own
-fixtures; `src/data/freshness.test.ts` covers the timer. `store.tsx` itself has no tests — the
+fixtures; `src/data/freshness.test.ts` covers the timer. `src/api/auth.test.ts` holds what the
+sign-in and password calls put on the wire, and `src/domain/password.test.ts` the length rule. `store.tsx` itself has no tests — the
 suite runs without a DOM. Pure logic also keeps its fixture-verified tests
 (`src/domain/position.test.ts` against `protocol/fixtures/positions.json`).
 
@@ -82,9 +83,11 @@ Guest/offline mode (`HANDOFF-67-guest-mode.md`, Android-only, issue #67) is unre
 and not in scope here.
 
 `localStorage` is where every *local, per-browser* preference lives, not the replica — accent
-colour (`src/domain/accentStore.ts`), the Done section's expanded state, new-item placement
-(`src/domain/uiPrefs.ts`), a tapped invite arriving before sign-in (`src/domain/pendingInvite.ts`),
-and the refresh token itself (`src/auth/SessionContext.tsx`). None of it syncs, on the same
+colour (`src/domain/accentStore.ts`), the Done section's expanded state, new-item placement, the
+tick sound and which way this browser last signed in (all `src/domain/uiPrefs.ts`), and the
+refresh token itself (`src/auth/SessionContext.tsx`). An invite tapped before sign-in is the one
+thing kept in `sessionStorage` instead (`src/domain/pendingInvite.ts`): it only has to last until
+this tab has signed in. None of it syncs, on the same
 reasoning Android keeps these out of Room: two people on one shared list may set them
 differently, and a colour or a placement choice is not something the other person needs to see.
 
@@ -114,15 +117,22 @@ to `""`.
 here to split them across. Both halves are read live from the server on every open, never
 cached, same reasoning as Android's: a stale answer about who can see a list is worse than a
 beat of "checking…". An invite tapped while signed out is stashed in `sessionStorage`
-(`src/domain/pendingInvite.ts`) and resumed once sign-in completes — `localStorage`/
-`sessionStorage` is per-origin, not per-tab, so this survives a magic link opening in a new tab.
+(`src/domain/pendingInvite.ts`) and resumed once sign-in completes in that tab — by the
+six-digit code or a password. `sessionStorage` belongs to one tab, so a magic link that opens
+in a *new* tab signs that tab in without the invite; tapping the invite link again then joins.
+Unlike Android, which asks first, `src/pages/InvitePage.tsx` accepts as soon as a signed-in
+browser opens the link (`/invite?t=…`); the server only lets the invited address through.
 
 Account deletion has two independent paths, both hitting the same server-side erasure
-(`DELETE /account`, ADR 0007): `src/pages/SettingsPage.tsx` for a signed-in user, and
-`src/pages/DeleteAccountPage.tsx` for `dielys.com/account/delete[/confirm]` — the public,
-no-session pages Google Play's account-deletion policy requires. Both of those routes are
-checked in `App.tsx` *ahead of* the sign-in gate, the same way `/magic` and `/invite` are:
-reaching them at all means there is no reason to expect a session.
+(`DELETE /account`, ADR 0007): `src/pages/SettingsPage.tsx` for a signed-in user, and the public,
+no-session pages at `/account/delete[/confirm]` that Google Play's account-deletion policy
+requires. On a deployment those two addresses are answered by the plain HTML pages in
+`server/public-static/account/`, not by this client: a real file wins over the SPA shell, and
+Play's crawler is not guaranteed to run client-side JS (`server/test/pages.test.ts` holds that).
+`src/pages/DeleteAccountPage.tsx` is the same flow inside the SPA, which is what `npm run dev`
+shows; a change to the flow has to be made in both. Its routes are checked in `App.tsx` *ahead
+of* the sign-in gate, the same way `/magic`, `/password` and `/invite` are: reaching them at all
+means there is no reason to expect a session.
 
 ## No navigation library
 
@@ -180,21 +190,50 @@ You color: two people on one household list should see the same app.
 ## Deployment
 
 There is no separate hosting for `web/` — `scripts/build-web-public.sh` builds it and merges the
-output into `server/public/` (alongside `server/public-static/`, the Play-required pages that stay
-untouched — ADR 0007), and `server/`'s Worker deploy ships both together (`.github/workflows/
-deploy-server.yml`). Same-origin with the API in every real deployment, which is why
-`VITE_API_BASE_URL` builds empty there (`src/api/client.ts`) — only `npm run dev`'s Vite server
-needs it set to reach a deployed backend across origins. `server/src/index.ts` serves this SPA's
-shell (`env.ASSETS.fetch`) for any GET it does not otherwise recognise — `/magic`, `/invite`,
-`/settings`, `/lists/{id}`, anything — after the assets layer already tried a real static file
-first (`server/wrangler.jsonc`).
+output into `server/public/` (alongside `server/public-static/`: the `dielys.com` home page, the
+privacy policy and the Play-required account-deletion pages — ADR 0007), and `server/`'s Worker
+deploy ships both together (`.github/workflows/deploy-server.yml`). Same-origin with the API in
+every real deployment, which is why `VITE_API_BASE_URL` builds empty there (`src/api/client.ts`)
+— only `npm run dev`'s Vite server needs it set to reach a deployed backend across origins.
+
+In production this client lives at `app.dielys.com`, and `dielys.com` is the public site
+([ADR 0018](../docs/adr/0018-public-site-and-app-host.md)). `server/src/index.ts` serves this
+SPA's shell (`env.ASSETS.fetch`) for any GET it does not otherwise recognise — `/magic`,
+`/invite`, `/settings`, `/lists/{id}`, anything — after the assets layer already tried a real
+static file first (`server/wrangler.jsonc`). Asked for on `dielys.com`, the same addresses are
+redirected here with their path and query, which is how an emailed `dielys.com/magic` link ends
+up in this client. Two things follow:
+
+- **Everything this client stores belongs to its origin** — the session, the replica, the
+  outbox, every preference above. A change of host signs everyone out once and leaves any
+  unsynced edits behind on the old one.
+- **Links this client makes to itself are paths, never a host.** The one absolute link is the
+  privacy policy in Settings, which names `dielys.com/privacy` on purpose: that is the public
+  site's address for it, whichever host the client is on.
+
+`dev` (`dielys-dev.dielys.workers.dev`) and a local `wrangler dev` have one host and no public
+site: every address there is this client, and the home page is readable at `/home`.
+
+### Trying it in a browser locally
+
+`npm run dev` here against `npm run dev` in `server/`. A local server sends no email unless its
+`.dev.vars` has a real mail key (`/auth/magic/request` answers 503), so make an account with
+`POST /admin/users` and sign in on the Password tab. To look at the "check your email" screens
+without mail, the request has to be faked in the page; what the code then does on the server is
+covered by `server/test/password-flow.test.ts` and `magic-code.test.ts`, which read the link and
+code out of a stubbed send.
 
 ## Where to look next
 
 - Tracking issue: #74 — all six build phases are done (auth, scaffold, lists/tasks, sharing,
-  settings/account, this doc pass), deployed to dielys.com.
+  settings/account, this doc pass).
+- `docs/PLAN.md` — which of the newer pieces (the `app.dielys.com` host, passwords) are built
+  but not yet deployed.
 - `docs/adr/0009-web-websocket-ticket-auth.md` — the WebSocket auth decision.
 - `docs/adr/0017-account-signal-socket.md` — the account socket and the timer under it.
+- `docs/adr/0018-public-site-and-app-host.md` — the two hosts.
+- `docs/adr/0019-optional-password.md` and `0020-registration-closed.md` — passwords, and why
+  nothing can attach one to an address without proof.
 - `docs/adr/0007-account-deletion.md` — why account deletion has two paths and erases rather
   than tombstones.
 - `protocol/PROTOCOL.md` — the wire contract this client and `server/` both implement.

@@ -67,7 +67,7 @@ These versions move as a locked set — bumping one alone fails:
 
 | Piece | Version | Constrained by |
 |---|---|---|
-| Gradle | 9.6.0 | AGP 9.4 requires ≥ 9.6.0 |
+| Gradle | 9.7.1 | AGP 9.4 requires ≥ 9.6.0 |
 | AGP | 9.4.0 | Hilt 2.60.1 requires AGP ≥ 9.0.0 |
 | Hilt | 2.60.1 | Older Hilt breaks on current KSP (classloader error) |
 | KSP | 2.3.11 | Dropped the `<kotlin>-<ksp>` version scheme at 2.3.0 |

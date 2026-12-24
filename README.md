@@ -41,7 +41,7 @@ cd Dielys
 ```bash
 cd server
 npm ci
-cp .dev.vars.example .dev.vars   # fill in JWT_SIGNING_KEY and ADMIN_TOKEN
+cp .dev.vars.example .dev.vars   # fill in JWT_SIGNING_KEY and ADMIN_TOKEN at least
 npm run dev                      # wrangler dev, local Durable Object storage
 ```
 
@@ -61,7 +61,11 @@ JWT_SIGNING_KEY --env dev` and `wrangler secret put ADMIN_TOKEN --env dev`; both
 random values and neither ever goes in `wrangler.jsonc`
 ([I1](docs/CODE_STANDARD.md#standard-i1)).
 
-`FCM_SERVICE_ACCOUNT_JSON` is the third, and the only optional one: `wrangler secret put
+`BREVO_API_KEY` and `EMAIL_FROM` are what let the server send mail: sign-in links and codes,
+invitations and account notices. Without them those routes answer 503, and the way to get an
+account is the admin route in "Local development" below, signed in to with its password.
+
+`FCM_SERVICE_ACCOUNT_JSON` is optional too: `wrangler secret put
 FCM_SERVICE_ACCOUNT_JSON --env dev`, pasting the whole service-account JSON on one line.
 Without it the Worker runs normally and simply never sends a wake push — a phone then hears
 about a change over its WebSocket, or on the half-hourly sync
@@ -164,13 +168,20 @@ Endpoints are listed in [protocol/PROTOCOL.md](protocol/PROTOCOL.md).
 
 ### Creating an account
 
-Registration is open ([ADR 0004](docs/adr/0004-open-registration.md)): anyone with the Worker
-URL can make an account from the app's sign-up screen, which is what makes it possible to
-share a list with someone who does not already have one. Both registration and login are rate
-limited per client and, for registration, globally per day.
+A person makes their own, from either app's sign-in screen: they type an email address and
+get a link and a six-digit code by mail ([ADR 0005](docs/adr/0005-passwordless-email-magic-link.md),
+[ADR 0008](docs/adr/0008-sign-in-code.md)). Using either one signs them in, and creates the
+account if the address has none. That is what makes it possible to share a list with someone
+who does not have an account yet.
 
-Accounts can still be made from the command line, which is how the first one on a fresh
-deployment gets made:
+The web app also lets someone choose a password, as a second way in
+([ADR 0019](docs/adr/0019-optional-password.md)). It is set with the same emailed code, or
+later in Settings, so a password is never attached to an address nobody has proved. The
+Android app signs in by link or code only.
+
+There is no public registration route ([ADR 0020](docs/adr/0020-registration-closed.md)). An
+account with a password and no inbox — the first one on a deployment that cannot send mail
+yet, or a throwaway for a script — is made from the command line with the admin token:
 
 ```bash
 DIELYS_URL=https://dielys-dev.dielys.workers.dev DIELYS_ADMIN_TOKEN=... node --experimental-strip-types scripts/create-user.ts you@example.com
@@ -181,11 +192,12 @@ It prompts for confirmation and then for the password. Use a generated one — s
 
 ### Sharing a list
 
-The owner of a list shares it from the list's menu. That mints a seven-day invite token
-([L3](docs/CODE_STANDARD.md#standard-l3)) wrapped in a `dielys://invite?t=...` link and hands
-it to the share sheet. The invite is a bearer credential — whoever holds it joins the list —
-so it goes to one person, not into a group chat. Tapping the link on a phone that has the app
-offers to join; the app never joins on its own, because a link is something anyone can send.
+The owner of a list shares it from the list's menu by typing the other person's email address.
+The server mints a seven-day invite for that address ([L3](docs/CODE_STANDARD.md#standard-l3))
+and mails the link itself; it is never shown or handed to a share sheet. Only an account with
+that same address can accept it, so a forwarded invite lets nobody else in. On a phone with
+the app the link opens the app, which offers to join. Anywhere else it opens the web app, which
+joins the list once the invited address is signed in.
 
 **Protocol** (shared types, no server needed to build it):
 
@@ -222,8 +234,8 @@ See `web/README.md` and `web/AGENTS.md` for more.
 | `protocol/` | The wire contract — types and fixtures shared by both sides |
 | `android/`  | Kotlin + Compose + Room Android client                     |
 | `web/`      | React + Vite + TypeScript web client, local-first           |
-| `docs/`     | Coding standard, ADRs, sync design                          |
-| `scripts/`  | One-off and maintenance scripts                              |
+| `docs/`     | Coding standard, ADRs, sync and voice design, the plan, Play listing notes |
+| `scripts/`  | Verify, smoke and probe scripts, and account creation        |
 
 ### Running Tests
 
@@ -238,6 +250,7 @@ scripts/verify.sh
 ```bash
 cd server && npm test        # Vitest in workerd
 cd protocol && npm test      # Vitest, Node
+cd web && npm test           # Vitest, Node
 cd android && ./gradlew testDebugUnitTest ktlintCheck detekt
 ```
 
@@ -252,6 +265,13 @@ Push to `main` auto-deploys `server/` to the `dev` Cloudflare environment
 other out: tagging `web-v*` deploys `prod` (`dielys-prod`, gated on a required
 reviewer), and tagging `android-v*` builds a signed Android release APK
 attached to the GitHub Release.
+
+One Worker answers on two hosts in `prod` ([ADR 0018](docs/adr/0018-public-site-and-app-host.md)):
+`dielys.com` is the public site, the address every emailed link uses and the one the Android
+app talks to; `app.dielys.com` is the web app. `dev` has one host and no public site.
+
+After a deploy, `scripts/smoke.sh` checks the whole contract against it. It needs that
+environment's admin token in `DIELYS_ADMIN_TOKEN` — see `scripts/AGENTS.md`.
 
 ### Rolling Back
 

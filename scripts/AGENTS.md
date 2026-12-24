@@ -130,7 +130,7 @@ that safe ([L1](../docs/CODE_STANDARD.md#the-pbkdf2-work-factor)).
 ## verify.sh
 
 ```sh
-scripts/verify.sh                 # protocol, server, android
+scripts/verify.sh                 # protocol, server, web, android
 scripts/verify.sh server          # one component
 FAST=1 scripts/verify.sh          # skip android, the slow leg
 CLEAN=1 scripts/verify.sh         # reinstall node deps from the lockfile, as CI does
@@ -204,6 +204,12 @@ processes, and two AVDs will happily take every core on a four-core machine — 
 finishes in 22 seconds otherwise took over half an hour alongside them. Nothing is hung
 and nothing reports it, because `verify.sh | tail` shows no output at all until the run
 ends. Shut the emulators down (`adb -s emulator-5554 emu kill`) rather than waiting.
+
+### If the web build fails with "Device or resource busy"
+
+`build-web-public.sh` (which `verify.sh` runs before the server tests) deletes and rebuilds
+`server/public/`. A running `wrangler dev` is serving out of that folder and holds it open, so
+the `rm` fails. Stop the dev server, run the script, start it again.
 
 ### If `npm ci` fails with EPERM or EBUSY
 
