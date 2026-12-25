@@ -1,0 +1,1729 @@
+{
+  "words": [
+    {
+      "note": "Brand — the same in every language (#42): a wordmark is identity, not instructions, so it is never translated.",
+      "android": "app_name",
+      "text": "Die Lys"
+    },
+    {
+      "android": "brand_tagline",
+      "text": "SIT DIT OP DIE LYS"
+    },
+    {
+      "note": "The same saying as it is spoken, for the speech bubble under the name on the lists screen. Afrikaans in every language, like the name.",
+      "android": "brand_saying",
+      "text": "“Sit dit op die lys”"
+    },
+    {
+      "note": "Shared actions and labels, reused across several dialogs.",
+      "android": "action_save",
+      "web": "notify.save",
+      "en": "Save",
+      "af": "Stoor"
+    },
+    {
+      "android": "action_cancel",
+      "web": "common.cancel",
+      "en": "Cancel",
+      "af": "Kanselleer"
+    },
+    {
+      "android": "action_close",
+      "web": "common.close",
+      "en": "Close",
+      "af": "Maak toe"
+    },
+    {
+      "android": "action_done",
+      "web": "sharing.done",
+      "en": "Done",
+      "af": "Klaar"
+    },
+    {
+      "android": "action_create",
+      "en": "Create",
+      "af": "Skep"
+    },
+    {
+      "android": "action_join",
+      "en": "Join",
+      "af": "Sluit aan"
+    },
+    {
+      "android": "action_edit",
+      "web": "common.edit",
+      "en": "Edit",
+      "af": "Wysig"
+    },
+    {
+      "android": "action_delete",
+      "web": "common.delete",
+      "en": "Delete",
+      "af": "Vee uit"
+    },
+    {
+      "android": "action_move_to",
+      "web": "list.moveTo",
+      "en": "Move to…",
+      "af": "Skuif na…"
+    },
+    {
+      "android": "move_to_title",
+      "web": "list.moveToTitle",
+      "en": "Move to list",
+      "af": "Skuif na lys"
+    },
+    {
+      "android": "move_to_none",
+      "web": "list.moveToNone",
+      "en": "There are no other lists to move this to yet.",
+      "af": "Daar is nog geen ander lyste om dit na te skuif nie."
+    },
+    {
+      "android": "action_rename",
+      "web": "common.rename",
+      "en": "Rename",
+      "af": "Hernoem"
+    },
+    {
+      "android": "action_share",
+      "web": "common.share",
+      "en": "Share",
+      "af": "Deel"
+    },
+    {
+      "android": "label_email",
+      "web": "settings.email",
+      "en": "Email",
+      "af": "E-pos"
+    },
+    {
+      "android": "label_name",
+      "en": "Name",
+      "af": "Naam"
+    },
+    {
+      "note": "Accessibility labels (TalkBack), not shown as text on screen.",
+      "android": "cd_back",
+      "en": "Back",
+      "af": "Terug"
+    },
+    {
+      "android": "cd_add",
+      "web": "home.add",
+      "en": "Add",
+      "af": "Voeg by"
+    },
+    {
+      "android": "cd_task_options",
+      "web": "list.taskOptions",
+      "en": "Task options",
+      "af": "Taakopsies"
+    },
+    {
+      "android": "cd_list_options",
+      "web": "home.listOptions",
+      "en": "List options",
+      "af": "Lysopsies"
+    },
+    {
+      "android": "cd_star",
+      "web": "list.star",
+      "en": "Star",
+      "af": "Ster"
+    },
+    {
+      "android": "cd_unstar",
+      "web": "list.unstar",
+      "en": "Unstar",
+      "af": "Verwyder ster"
+    },
+    {
+      "android": "cd_collapse_done",
+      "en": "Collapse done",
+      "af": "Vou klaar toe"
+    },
+    {
+      "android": "cd_expand_done",
+      "en": "Expand done",
+      "af": "Vou klaar oop"
+    },
+    {
+      "note": "Sign-in (ADR 0005: magic link, no password).",
+      "android": "auth_check_email_title",
+      "web": "signin.checkEmailTitle",
+      "en": "Check your email",
+      "af": "Kyk in jou e-pos"
+    },
+    {
+      "android": "auth_delivered_message",
+      "web": "signin.delivered",
+      "params": {
+        "email": "text"
+      },
+      "en": "Delivered to {email}. Open it on this device to continue.",
+      "af": "Afgelewer aan {email}. Maak dit op hierdie toestel oop om voort te gaan."
+    },
+    {
+      "android": "auth_sent_message",
+      "web": "signin.sent",
+      "params": {
+        "email": "text"
+      },
+      "en": "We sent a sign-in link to {email}. It can take a few minutes to arrive — open it on this device to continue.",
+      "af": "Ons het 'n aanmeldskakel na {email} gestuur. Dit kan 'n paar minute neem om aan te kom — maak dit op hierdie toestel oop om voort te gaan."
+    },
+    {
+      "android": "auth_resend_cooldown",
+      "web": "signin.resendIn",
+      "params": {
+        "s": "number"
+      },
+      "en": "Resend in {s}s",
+      "af": "Stuur weer oor {s}s"
+    },
+    {
+      "android": "auth_resend_link",
+      "web": "signin.resendLink",
+      "en": "Resend link",
+      "af": "Stuur skakel weer"
+    },
+    {
+      "android": "auth_use_different_email",
+      "web": "signin.useDifferentEmail",
+      "en": "Use a different email",
+      "af": "Gebruik 'n ander e-posadres"
+    },
+    {
+      "android": "auth_intro",
+      "web": "signin.intro",
+      "en": "Sign in with your email — we'll mail you a link, no password to remember.",
+      "af": "Meld aan met jou e-pos — ons pos jou 'n skakel, geen wagwoord om te onthou nie."
+    },
+    {
+      "android": "auth_sending",
+      "web": "signin.sending",
+      "en": "Sending…",
+      "af": "Stuur tans…"
+    },
+    {
+      "android": "auth_email_me_a_link",
+      "web": "signin.emailMeALink",
+      "en": "Email me a link",
+      "af": "Pos my 'n skakel"
+    },
+    {
+      "note": "Sign-in failures (SessionViewModel). One message covers wrong, spent and expired alike (see the code comment there on why).",
+      "android": "error_magic_link_invalid",
+      "en": "That link is no longer valid. Request a new one.",
+      "af": "Daardie skakel is nie meer geldig nie. Vra 'n nuwe een aan."
+    },
+    {
+      "android": "error_offline",
+      "en": "No connection. Try again when you have signal.",
+      "af": "Geen verbinding nie. Probeer weer wanneer jy sein het."
+    },
+    {
+      "android": "error_sign_in_failed",
+      "params": {
+        "reason": "text"
+      },
+      "en": "Could not sign in: {reason}",
+      "af": "Kon nie aanmeld nie: {reason}"
+    },
+    {
+      "android": "error_too_many_attempts",
+      "en": "Too many attempts. Try again later.",
+      "af": "Te veel pogings. Probeer later weer."
+    },
+    {
+      "android": "error_send_failed",
+      "params": {
+        "reason": "text"
+      },
+      "en": "Could not send the link: {reason}",
+      "af": "Kon nie die skakel stuur nie: {reason}"
+    },
+    {
+      "note": "Sync status (tapped for detail; also the icon's TalkBack label).",
+      "android": "sync_stuck_detail",
+      "en": {
+        "one": "{n} edit the server refused. They are still here.",
+        "other": "{n} edits the server refused. They are still here."
+      },
+      "af": {
+        "one": "{n} wysiging wat die bediener geweier het. Dit is steeds hier.",
+        "other": "{n} wysigings wat die bediener geweier het. Hulle is steeds hier."
+      }
+    },
+    {
+      "android": "sync_pending_detail",
+      "en": {
+        "one": "{n} change waiting to sync.",
+        "other": "{n} changes waiting to sync."
+      },
+      "af": {
+        "one": "{n} verandering wag om te sinkroniseer.",
+        "other": "{n} veranderinge wag om te sinkroniseer."
+      }
+    },
+    {
+      "android": "sync_up_to_date",
+      "en": "Everything is up to date.",
+      "af": "Alles is op datum."
+    },
+    {
+      "note": "Task list.",
+      "android": "done_count",
+      "web": "list.doneCount",
+      "params": {
+        "n": "number"
+      },
+      "en": "DONE ({n})",
+      "af": "KLAAR ({n})"
+    },
+    {
+      "android": "add_item_placeholder",
+      "web": "list.addItemPlaceholder",
+      "en": "Add an item",
+      "af": "Voeg 'n item by"
+    },
+    {
+      "android": "edit_item_placeholder",
+      "en": "Edit the item",
+      "af": "Wysig die item"
+    },
+    {
+      "android": "empty_list_title",
+      "en": "Nothing on this list",
+      "af": "Niks op hierdie lys nie"
+    },
+    {
+      "android": "empty_list_subtitle",
+      "en": "Type below to add the first thing.",
+      "af": "Tik hieronder om die eerste ding by te voeg."
+    },
+    {
+      "android": "archived_read_only",
+      "web": "list.archivedReadOnly",
+      "en": "This list is archived. It can't be changed until it is restored.",
+      "af": "Hierdie lys is geargiveer. Dit kan nie verander word voordat dit herstel is nie."
+    },
+    {
+      "note": "Lists screen. Its header is the name and `brand_saying`, neither of which is translated.",
+      "android": "new_list_label",
+      "web": "home.newListPlaceholder",
+      "en": "New list",
+      "af": "Nuwe lys"
+    },
+    {
+      "android": "rename_list_title",
+      "en": "Rename list",
+      "af": "Hernoem lys"
+    },
+    {
+      "note": "The list's colour (#57), local to this phone. `colour_option` names each swatch for a screen reader; there is no palette of colour *names* to translate, so it counts them instead.",
+      "android": "action_colour",
+      "en": "Colour",
+      "af": "Kleur"
+    },
+    {
+      "android": "colour_list_title",
+      "en": "List colour",
+      "af": "Lyskleur"
+    },
+    {
+      "android": "colour_option",
+      "web": "home.colourOption",
+      "params": {
+        "n": "number"
+      },
+      "en": "Colour {n}",
+      "af": "Kleur {n}"
+    },
+    {
+      "android": "not_synced_yet",
+      "en": "Not synced yet",
+      "af": "Nog nie gesinkroniseer nie"
+    },
+    {
+      "android": "untitled_list",
+      "web": "list.untitled",
+      "en": "Untitled list",
+      "af": "Naamlose lys"
+    },
+    {
+      "android": "empty_lists_title",
+      "web": "home.emptyTitle",
+      "en": "No lists yet",
+      "af": "Nog geen lyste nie"
+    },
+    {
+      "android": "empty_lists_subtitle",
+      "en": "Make one for groceries, chores, or anything you're sharing.",
+      "af": "Maak een vir kruideniersware, takies, of enigiets wat jy deel."
+    },
+    {
+      "android": "lists_syncing_slow",
+      "en": "Taking longer than usual. Your lists will show up once there is signal — you can still make a new one.",
+      "af": "Dit neem langer as gewoonlik. Jou lyste sal verskyn sodra daar sein is — jy kan steeds 'n nuwe een maak."
+    },
+    {
+      "android": "create_first_list",
+      "en": "Create your first list",
+      "af": "Skep jou eerste lys"
+    },
+    {
+      "note": "Sharing a list (four dialogs — see ShareDialogs.kt).",
+      "android": "share_failed_title",
+      "web": "sharing.shareFailedTitle",
+      "en": "Could not share",
+      "af": "Kon nie deel nie"
+    },
+    {
+      "android": "share_list_title",
+      "web": "sharing.shareListTitle",
+      "en": "Share this list",
+      "af": "Deel hierdie lys"
+    },
+    {
+      "android": "send_invite",
+      "web": "sharing.sendInvite",
+      "en": "Send invite",
+      "af": "Stuur uitnodiging"
+    },
+    {
+      "android": "share_who_for",
+      "params": {
+        "title": "text"
+      },
+      "en": "Who is {title} for?",
+      "af": "Vir wie is {title}?"
+    },
+    {
+      "android": "share_note",
+      "web": "sharing.note",
+      "en": "Only that email address will be able to join. It works for seven days.",
+      "af": "Net daardie e-posadres sal kan aansluit. Dit werk vir sewe dae."
+    },
+    {
+      "android": "share_sending",
+      "params": {
+        "title": "text"
+      },
+      "en": "Sending an invite for {title}…",
+      "af": "Stuur 'n uitnodiging vir {title}…"
+    },
+    {
+      "android": "share_sent",
+      "params": {
+        "email": "text",
+        "title": "text"
+      },
+      "en": "Invite sent to {email}. It works for seven days, and only that address can join {title}.",
+      "af": "Uitnodiging gestuur aan {email}. Dit werk vir sewe dae, en net daardie adres kan by {title} aansluit."
+    },
+    {
+      "note": "Who a list is shared with (#60), behind the people icon on its row. `members_you` marks the row for this account; `members_owner` marks whoever made the list.",
+      "android": "members_title",
+      "web": "sharing.membersTitle",
+      "en": "Shared with",
+      "af": "Gedeel met"
+    },
+    {
+      "android": "members_loading",
+      "web": "sharing.checking",
+      "en": "Checking…",
+      "af": "Kyk tans…"
+    },
+    {
+      "android": "members_you",
+      "web": "sharing.you",
+      "en": "you",
+      "af": "jy"
+    },
+    {
+      "android": "members_owner",
+      "web": "sharing.owner",
+      "en": "owner",
+      "af": "eienaar"
+    },
+    {
+      "android": "members_solo",
+      "en": "Nobody else yet. Share it to let somebody in.",
+      "af": "Nog niemand anders nie. Deel dit om iemand in te laat."
+    },
+    {
+      "android": "members_failed",
+      "params": {
+        "reason": "text"
+      },
+      "en": "Could not check who this is shared with: {reason}",
+      "af": "Kon nie kyk met wie dit gedeel is nie: {reason}"
+    },
+    {
+      "android": "leave_failed",
+      "params": {
+        "reason": "text"
+      },
+      "en": "Could not leave this list: {reason}",
+      "af": "Kon nie die lys verlaat nie: {reason}"
+    },
+    {
+      "android": "action_remove",
+      "web": "common.remove",
+      "en": "Remove",
+      "af": "Verwyder"
+    },
+    {
+      "android": "action_leave",
+      "en": "Leave list",
+      "af": "Verlaat lys"
+    },
+    {
+      "android": "cd_shared_list",
+      "en": "Shared list",
+      "af": "Gedeelde lys"
+    },
+    {
+      "android": "confirm_remove_title",
+      "web": "sharing.removeTitle",
+      "params": {
+        "name": "text"
+      },
+      "en": "Remove {name}?",
+      "af": "Verwyder {name}?"
+    },
+    {
+      "android": "confirm_remove_body",
+      "en": "They will not see this list any more. What is already on their phone stays there.",
+      "af": "Hulle sal hierdie lys nie meer sien nie. Wat reeds op hul foon is, bly daar."
+    },
+    {
+      "android": "confirm_leave_title",
+      "web": "sharing.leaveTitle",
+      "en": "Leave this list?",
+      "af": "Verlaat hierdie lys?"
+    },
+    {
+      "android": "confirm_leave_body",
+      "en": "It disappears from this phone and you stop getting changes. The owner can invite you again.",
+      "af": "Dit verdwyn van hierdie foon af en jy kry nie meer veranderinge nie. Die eienaar kan jou weer nooi."
+    },
+    {
+      "android": "confirm_delete_list_title",
+      "params": {
+        "title": "text"
+      },
+      "en": "Delete {title}?",
+      "af": "Skrap {title}?"
+    },
+    {
+      "android": "confirm_delete_list_body",
+      "en": "Everything on it goes with it, and there is no getting it back.",
+      "af": "Alles daarop gaan saam, en jy kan dit nie terugkry nie."
+    },
+    {
+      "android": "confirm_delete_shared_body",
+      "en": "It is shared. Deleting it takes it off everybody's phone, not just this one, and there is no getting it back.",
+      "af": "Dit word gedeel. As jy dit skrap, verdwyn dit van almal se fone af, nie net hierdie een nie, en jy kan dit nie terugkry nie."
+    },
+    {
+      "android": "action_archive",
+      "web": "common.archive",
+      "en": "Archive",
+      "af": "Argiveer"
+    },
+    {
+      "android": "action_restore",
+      "web": "common.restore",
+      "en": "Restore",
+      "af": "Herstel"
+    },
+    {
+      "android": "archived_count",
+      "web": "home.archivedCount",
+      "params": {
+        "n": "number"
+      },
+      "en": "ARCHIVED ({n})",
+      "af": "GEARGIVEER ({n})"
+    },
+    {
+      "android": "cd_expand_archived",
+      "en": "Show archived lists",
+      "af": "Vou geargiveer oop"
+    },
+    {
+      "android": "cd_collapse_archived",
+      "en": "Hide archived lists",
+      "af": "Vou geargiveer toe"
+    },
+    {
+      "android": "restore_list_title",
+      "params": {
+        "title": "text"
+      },
+      "en": "Restore {title}?",
+      "af": "Herstel {title}?"
+    },
+    {
+      "android": "restore_list_body",
+      "web": "home.restoreListBody",
+      "en": "It comes back for everyone on it. Untick everything that was ticked, so it is ready to use again?",
+      "af": "Dit kom terug vir almal op die lys. Merk alles wat afgemerk is terug, sodat dit weer gereed is vir gebruik?"
+    },
+    {
+      "android": "action_untick_all",
+      "web": "home.untickAll",
+      "en": "Untick all",
+      "af": "Merk alles terug"
+    },
+    {
+      "android": "action_keep_ticks",
+      "web": "home.keepTicks",
+      "en": "Keep ticks",
+      "af": "Hou merke"
+    },
+    {
+      "android": "invited_title",
+      "en": "You were invited to a list",
+      "af": "Jy is na 'n lys uitgenooi"
+    },
+    {
+      "android": "invited_body",
+      "en": "Join it? Whoever shared it will see what you add.",
+      "af": "Sluit aan? Wie ook al dit gedeel het, sal sien wat jy byvoeg."
+    },
+    {
+      "android": "invited_not_now",
+      "en": "Not now",
+      "af": "Nie nou nie"
+    },
+    {
+      "android": "joining_title",
+      "en": "Joining the list",
+      "af": "Sluit by die lys aan"
+    },
+    {
+      "android": "joining_checking",
+      "en": "Checking the invite…",
+      "af": "Kyk na die uitnodiging…"
+    },
+    {
+      "android": "joining_fetching",
+      "en": "Getting the list…",
+      "af": "Haal die lys…"
+    },
+    {
+      "android": "joining_slow",
+      "en": "This is taking longer than usual. The list will appear as soon as there is signal.",
+      "af": "Dit vat langer as gewoonlik. Die lys sal verskyn sodra daar sein is."
+    },
+    {
+      "android": "join_failed_title",
+      "en": "Could not join",
+      "af": "Kon nie aansluit nie"
+    },
+    {
+      "android": "join_expired",
+      "en": "That invite has expired. Ask for a new one.",
+      "af": "Daardie uitnodiging het verval. Vra vir ’n nuwe een."
+    },
+    {
+      "android": "join_wrong_account",
+      "en": "This invite was sent to a different email address than the one you are signed in with.",
+      "af": "Hierdie uitnodiging is aan ’n ander e-posadres gestuur as die een waarmee jy aangemeld is."
+    },
+    {
+      "android": "join_not_an_invite",
+      "en": "That does not look like an invite.",
+      "af": "Dit lyk nie na ’n uitnodiging nie."
+    },
+    {
+      "android": "join_failed",
+      "params": {
+        "reason": "text"
+      },
+      "en": "Could not join: {reason}",
+      "af": "Kon nie aansluit nie: {reason}"
+    },
+    {
+      "note": "Settings.",
+      "android": "settings_title",
+      "web": [
+        "common.settings",
+        "settings.title"
+      ],
+      "en": "Settings",
+      "af": "Instellings"
+    },
+    {
+      "android": "settings_account",
+      "web": "settings.account",
+      "en": "Account",
+      "af": "Rekening"
+    },
+    {
+      "android": "settings_email_unknown",
+      "web": "settings.emailUnknown",
+      "en": "Unknown",
+      "af": "Onbekend"
+    },
+    {
+      "android": "settings_new_items_go_to",
+      "web": "settings.newItemsGoTo",
+      "en": "New items go to",
+      "af": "Nuwe items gaan na"
+    },
+    {
+      "android": "settings_tick_sound",
+      "web": "settings.tickSound",
+      "en": "Sound when ticking off",
+      "af": "Klank wanneer jy afmerk"
+    },
+    {
+      "android": "settings_top",
+      "web": "settings.top",
+      "en": "Top",
+      "af": "Bo"
+    },
+    {
+      "android": "settings_bottom",
+      "web": "settings.bottom",
+      "en": "Bottom",
+      "af": "Onder"
+    },
+    {
+      "android": "settings_sign_out",
+      "web": "settings.signOut",
+      "en": "Sign out",
+      "af": "Meld af"
+    },
+    {
+      "android": "settings_language",
+      "web": "settings.language",
+      "en": "Language",
+      "af": "Taal"
+    },
+    {
+      "android": "settings_language_system_default",
+      "web": "settings.languageSystemDefault",
+      "en": "System default",
+      "af": "Stelselverstek"
+    },
+    {
+      "android": "settings_privacy_policy",
+      "web": "settings.privacyPolicy",
+      "en": "Privacy policy",
+      "af": "Privaatheidsbeleid"
+    },
+    {
+      "android": "settings_background_sync",
+      "en": "Background sync",
+      "af": "Agtergrondsinkronisasie"
+    },
+    {
+      "android": "settings_background_sync_frequency",
+      "en": "Frequency",
+      "af": "Frekwensie"
+    },
+    {
+      "android": "settings_sync_frequency_dialog_title",
+      "en": "Sync frequency",
+      "af": "Sinkronisasiefrekwensie"
+    },
+    {
+      "android": "settings_sync_frequency_unit_minutes",
+      "en": "Minutes",
+      "af": "Minute"
+    },
+    {
+      "android": "settings_sync_frequency_unit_hours",
+      "en": "Hours",
+      "af": "Ure"
+    },
+    {
+      "android": "settings_sync_frequency_minimum",
+      "en": "Shortest is 15 minutes, longest is 1 week.",
+      "af": "Kortste is 15 minute, langste is 1 week."
+    },
+    {
+      "android": "settings_sync_frequency_every_minutes",
+      "web": "settings.everyMinutes",
+      "en": {
+        "one": "Every {n} minute",
+        "other": "Every {n} minutes"
+      },
+      "af": {
+        "one": "Elke {n} minuut",
+        "other": "Elke {n} minute"
+      }
+    },
+    {
+      "android": "settings_sync_frequency_every_hours",
+      "web": "settings.everyHours",
+      "en": {
+        "one": "Every {n} hour",
+        "other": "Every {n} hours"
+      },
+      "af": {
+        "one": "Elke {n} uur",
+        "other": "Elke {n} uur"
+      }
+    },
+    {
+      "note": "Deleting the account (ADR 0007).",
+      "android": [
+        "settings_delete_account",
+        "action_delete_account"
+      ],
+      "web": "settings.deleteAccount",
+      "en": "Delete account",
+      "af": "Skrap rekening"
+    },
+    {
+      "android": "settings_deleting_account",
+      "en": "Deleting account…",
+      "af": "Skrap tans rekening…"
+    },
+    {
+      "android": "confirm_delete_account_title",
+      "web": "settings.deleteAccountQuestion",
+      "en": "Delete your account?",
+      "af": "Skrap jou rekening?"
+    },
+    {
+      "android": "confirm_delete_account_body",
+      "en": "Your account, and any list only you are on, are erased from our server, and everything is cleared off this phone. Lists you share stay with the others; one you own passes to whoever has been on it longest. There is no getting it back.",
+      "af": "Jou rekening, en enige lys waarop net jy is, word van ons bediener af uitgevee, en alles word van hierdie foon af verwyder. Lyste wat jy deel, bly by die ander; een wat aan jou behoort, gaan na wie die langste daarop is. Jy kan dit nie terugkry nie."
+    },
+    {
+      "android": "error_delete_account_failed",
+      "web": "settings.deleteAccountFailed",
+      "params": {
+        "code": "text"
+      },
+      "en": "Could not delete your account: {code}. Nothing was changed.",
+      "af": "Kon nie jou rekening skrap nie: {code}. Niks is verander nie."
+    },
+    {
+      "note": "The typed code beside the magic link (ADR 0008).",
+      "android": "auth_code_prompt",
+      "web": "signin.codeHint",
+      "en": "Reading the email somewhere else? Type the code from it here.",
+      "af": "Lees jy die e-pos elders? Tik die kode daaruit hier in."
+    },
+    {
+      "android": "label_code",
+      "en": "Code",
+      "af": "Kode"
+    },
+    {
+      "android": "auth_sign_in_with_code",
+      "web": "signin.signInWithCode",
+      "en": "Sign in with code",
+      "af": "Meld aan met kode"
+    },
+    {
+      "android": "error_magic_code_invalid",
+      "en": "That code is wrong or has expired. Check the email, or send a new link.",
+      "af": "Daardie kode is verkeerd of het verval. Kyk weer na die e-pos, of stuur 'n nuwe skakel."
+    },
+    {
+      "android": "error_magic_code_locked",
+      "en": "Too many wrong codes. Tap the link in the email instead, or try again tomorrow.",
+      "af": "Te veel verkeerde kodes. Tik eerder op die skakel in die e-pos, of probeer môre weer."
+    },
+    {
+      "note": "Play in-app updates (#88)",
+      "android": "update_ready",
+      "en": "An update is ready.",
+      "af": "’n Opdatering is gereed."
+    },
+    {
+      "android": "update_restart",
+      "en": "Restart",
+      "af": "Herbegin"
+    },
+    {
+      "android": "help_title",
+      "web": "help.title",
+      "en": "Help",
+      "af": "Hulp"
+    },
+    {
+      "android": "help_lists_title",
+      "web": "help.listsTitle",
+      "en": "Lists",
+      "af": "Lyste"
+    },
+    {
+      "android": "help_lists_body",
+      "params": {
+        "menu": "text"
+      },
+      "en": "Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The {menu} menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, tap its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.",
+      "af": "Tik 'n naam in die blokkie onderaan om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die {menu}-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Binne-in 'n lys tik jy op sy naam bo-aan om dit te hernoem. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie."
+    },
+    {
+      "android": "help_items_title",
+      "web": "help.itemsTitle",
+      "en": "Items",
+      "af": "Items"
+    },
+    {
+      "android": "help_items_body",
+      "web": "help.itemsBody",
+      "en": "Type in the box at the bottom of a list to add an item. Tick an item off when it is done — it moves to the Done section, where you can tick it back. Star an item to keep it at the top. To put an item on a different list, open its menu (⋮) and choose Move to. In Settings you can choose whether new items go to the top or the bottom, and turn off the sound when you tick something off.",
+      "af": "Tik in die blokkie onderaan 'n lys om 'n item by te voeg. Merk 'n item af wanneer dit klaar is — dit skuif na die Klaar-afdeling, waar jy dit weer kan terugmerk. Gee 'n item 'n ster om dit bo te hou. Om 'n item na 'n ander lys te skuif, maak sy kieslys (⋮) oop en kies Skuif na. In Instellings kies jy of nuwe items bo of onder bygevoeg word, en kan jy die klank afskakel wanneer jy iets afmerk."
+    },
+    {
+      "android": "help_sharing_title",
+      "web": "help.sharingTitle",
+      "en": "Sharing a list",
+      "af": "'n Lys deel"
+    },
+    {
+      "android": "help_sharing_body",
+      "web": "help.sharingBody",
+      "params": {
+        "menu": "text"
+      },
+      "en": "Only the person who made a list can share it. Open the {menu} menu, choose Share and type the other person's email address. They get an email with an invite link. The link works for seven days and only that email address can accept it, so they must sign in with the same address — on the web or in the Android app.",
+      "af": "Net die persoon wat 'n lys gemaak het, kan dit deel. Maak die {menu}-kieslys oop, kies Deel en tik die ander persoon se e-posadres in. Hulle kry 'n e-pos met 'n uitnodigingskakel. Die skakel werk vir sewe dae en net daardie e-posadres kan dit aanvaar, so hulle moet met dieselfde adres aanmeld — op die web of in die Android-toep."
+    },
+    {
+      "android": "help_together_title",
+      "web": "help.togetherTitle",
+      "en": "Using a shared list",
+      "af": "'n Gedeelde lys gebruik"
+    },
+    {
+      "android": "help_together_body",
+      "web": "help.togetherBody",
+      "en": "Everyone on a shared list can add, tick off, edit, star and reorder items, and changes show up for everyone within seconds. The people icon beside a list shows who it is shared with.",
+      "af": "Almal op 'n gedeelde lys kan items byvoeg, afmerk, wysig, 'n ster gee en herrangskik, en veranderinge wys binne sekondes vir almal. Die mense-ikoon langs 'n lys wys met wie dit gedeel is."
+    },
+    {
+      "android": "help_leaving_title",
+      "web": "help.leavingTitle",
+      "en": "Leaving and deleting",
+      "af": "Verlaat en uitvee"
+    },
+    {
+      "android": "help_leaving_body",
+      "web": "help.leavingBody",
+      "params": {
+        "menu": "text"
+      },
+      "en": "Anyone can leave a shared list from its {menu} menu, and the owner can remove people from the people icon. Only the owner can delete a list, and deleting it removes it for everyone. Anyone who leaves or is removed needs a new invite to get back in.",
+      "af": "Enigiemand kan 'n gedeelde lys via sy {menu}-kieslys verlaat, en die eienaar kan mense via die mense-ikoon verwyder. Net die eienaar kan 'n lys uitvee, en dan verdwyn dit vir almal. Wie verlaat of verwyder word, het 'n nuwe uitnodiging nodig om terug te kom."
+    },
+    {
+      "android": "help_archive_title",
+      "web": "help.archiveTitle",
+      "en": "Archiving a list",
+      "af": "Argiveer 'n lys"
+    },
+    {
+      "android": "help_archive_body",
+      "web": "help.archiveBody",
+      "params": {
+        "menu": "text"
+      },
+      "en": "A list you will need again — packing for next year's trip, say — can be archived instead of deleted. The owner archives it from its {menu} menu, and it moves to the Archived section at the bottom of the lists, for everyone on it. Restore it from the same menu; if anything on it is still ticked, you can untick it all so the list is ready to use again.",
+      "af": "'n Lys wat jy weer gaan nodig hê — soos die paklys vir volgende jaar se reis — kan geargiveer word in plaas van uitgevee. Die eienaar argiveer dit via sy {menu}-kieslys, en dan skuif dit vir almal op die lys na die Geargiveer-afdeling onderaan die lyste. Herstel dit via dieselfde kieslys; as iets daarop nog afgemerk is, kan jy alles terugmerk sodat die lys weer gereed is."
+    },
+    {
+      "android": "help_offline_title",
+      "web": "help.offlineTitle",
+      "en": "Offline",
+      "af": "Sonder verbinding"
+    },
+    {
+      "android": "help_offline_body",
+      "web": "help.offlineBody",
+      "en": "Die Lys works without a connection. Your changes are kept on your device and sent as soon as you are back online.",
+      "af": "Die Lys werk sonder 'n verbinding. Jou veranderinge word op jou toestel gehou en gestuur sodra jy weer aanlyn is."
+    },
+    {
+      "android": "help_account_title",
+      "web": "help.accountTitle",
+      "en": "Your account",
+      "af": "Jou rekening"
+    },
+    {
+      "android": "help_account_body",
+      "web": "help.accountBody",
+      "en": "There is no password. Sign in with your email address and we send you a link and a 6-digit code — use whichever is easier. Sign in with the same email on your phone and on the web to see the same lists.",
+      "af": "Daar is geen wagwoord nie. Meld aan met jou e-posadres en ons stuur vir jou 'n skakel en 'n 6-syferkode — gebruik wat ook al makliker is. Meld op jou foon en op die web met dieselfde e-pos aan om dieselfde lyste te sien."
+    },
+    {
+      "android": "share_how_it_works",
+      "web": "sharing.howItWorks",
+      "en": "How sharing works",
+      "af": "Hoe deel werk"
+    },
+    {
+      "note": "List notifications (ADR 0012). The bell on a shared list, the dialog behind it, and the notification itself: `notify_line_*` take who (%1$s, the part of their email before the @) and the item (%2$s). `sync_*` is the quiet notification Android shows while a wake-up sync runs, on Android 11 and older only.",
+      "android": "cd_notifications",
+      "web": "list.notifications",
+      "en": "Notifications",
+      "af": "Kennisgewings"
+    },
+    {
+      "android": "notify_dialog_title",
+      "web": "notify.title",
+      "en": "Notify me when someone else…",
+      "af": "Laat weet my wanneer iemand anders…"
+    },
+    {
+      "android": "notify_event_added",
+      "web": "notify.added",
+      "en": "Adds an item",
+      "af": "'n Item byvoeg"
+    },
+    {
+      "android": "notify_event_checked",
+      "web": "notify.checked",
+      "en": "Ticks an item off, or back on",
+      "af": "'n Item afmerk, of weer terugmerk"
+    },
+    {
+      "android": "notify_event_deleted",
+      "web": "notify.deleted",
+      "en": "Deletes an item",
+      "af": "'n Item uitvee"
+    },
+    {
+      "android": "notify_event_updated",
+      "web": "notify.updated",
+      "en": "Renames or stars an item",
+      "af": "'n Item hernoem of 'n ster gee"
+    },
+    {
+      "android": "notify_blocked",
+      "en": "Notifications from Die Lys are turned off on this phone. Turn them on in your phone's settings to get these.",
+      "af": "Kennisgewings van Die Lys is op hierdie foon afgeskakel. Skakel dit in jou foon se instellings aan om dit te kry."
+    },
+    {
+      "android": "notify_channel_name",
+      "en": "List changes",
+      "af": "Lysveranderinge"
+    },
+    {
+      "android": "notify_channel_description",
+      "en": "What other people change on the lists you asked to hear about.",
+      "af": "Wat ander mense verander op die lyste waaroor jy wil hoor."
+    },
+    {
+      "android": "notify_line_added",
+      "params": {
+        "who": "text",
+        "item": "text"
+      },
+      "en": "{who} added {item}",
+      "af": "{who} het {item} bygevoeg"
+    },
+    {
+      "android": "notify_line_checked",
+      "params": {
+        "who": "text",
+        "item": "text"
+      },
+      "en": "{who} ticked off {item}",
+      "af": "{who} het {item} afgemerk"
+    },
+    {
+      "android": "notify_line_unchecked",
+      "params": {
+        "who": "text",
+        "item": "text"
+      },
+      "en": "{who} unticked {item}",
+      "af": "{who} het {item} teruggemerk"
+    },
+    {
+      "android": "notify_line_deleted",
+      "params": {
+        "who": "text",
+        "item": "text"
+      },
+      "en": "{who} deleted {item}",
+      "af": "{who} het {item} uitgevee"
+    },
+    {
+      "android": "notify_line_updated",
+      "params": {
+        "who": "text",
+        "item": "text"
+      },
+      "en": "{who} changed {item}",
+      "af": "{who} het {item} verander"
+    },
+    {
+      "android": "notify_someone",
+      "en": "Someone",
+      "af": "Iemand"
+    },
+    {
+      "android": "notify_more",
+      "params": {
+        "n": "number"
+      },
+      "en": "+{n} more",
+      "af": "+{n} meer"
+    },
+    {
+      "android": "sync_channel_name",
+      "en": "Syncing",
+      "af": "Sinkroniseer"
+    },
+    {
+      "android": "sync_notification",
+      "en": "Updating your lists",
+      "af": "Werk jou lyste by"
+    },
+    {
+      "android": "cd_hold_to_talk",
+      "en": "Hold to talk. Tap to switch language.",
+      "af": "Hou om te praat. Tik om taal te wissel."
+    },
+    {
+      "android": "voice_not_heard",
+      "en": "Could not hear that. Try again.",
+      "af": "Kon dit nie hoor nie. Probeer weer."
+    },
+    {
+      "android": "voice_mic_denied",
+      "en": "Allow the microphone in Settings to talk to the app.",
+      "af": "Laat die mikrofoon toe in Instellings om met die toep te praat."
+    },
+    {
+      "android": "voice_unavailable",
+      "en": "Voice is not available right now. Try again.",
+      "af": "Stem is nou nie beskikbaar nie. Probeer weer."
+    },
+    {
+      "android": "voice_added",
+      "params": {
+        "what": "text"
+      },
+      "en": "Added {what}",
+      "af": "{what} bygevoeg"
+    },
+    {
+      "android": "voice_added_to",
+      "params": {
+        "what": "text",
+        "list": "text"
+      },
+      "en": "Added {what} to {list}",
+      "af": "{what} by {list} gevoeg"
+    },
+    {
+      "android": "voice_items",
+      "en": {
+        "one": "{n} item",
+        "other": "{n} items"
+      },
+      "af": {
+        "one": "{n} item",
+        "other": "{n} items"
+      }
+    },
+    {
+      "android": "voice_correct_action",
+      "en": "Correct dictation",
+      "af": "Korrigeer diktee"
+    },
+    {
+      "android": "voice_correct_title",
+      "params": {
+        "heard": "text"
+      },
+      "en": "Correct “{heard}”",
+      "af": "Korrigeer “{heard}”"
+    },
+    {
+      "android": "voice_correct_label",
+      "en": "What it should say",
+      "af": "Wat dit moet wees"
+    },
+    {
+      "web": [
+        "common.backToLists",
+        "list.backToLists"
+      ],
+      "en": "Back to lists",
+      "af": "Terug na lyste"
+    },
+    {
+      "web": "common.leave",
+      "en": "Leave",
+      "af": "Verlaat"
+    },
+    {
+      "web": "common.on",
+      "en": "On",
+      "af": "Aan"
+    },
+    {
+      "web": "common.off",
+      "en": "Off",
+      "af": "Af"
+    },
+    {
+      "web": "common.closeMenu",
+      "en": "Close menu",
+      "af": "Maak kieslys toe"
+    },
+    {
+      "web": "common.loading",
+      "en": "Loading…",
+      "af": "Laai tans…"
+    },
+    {
+      "web": "common.leaveBody",
+      "en": "You will need a new invite to see it again.",
+      "af": "Jy sal 'n nuwe uitnodiging nodig hê om dit weer te sien."
+    },
+    {
+      "web": "common.errorRateLimited",
+      "en": "Too many attempts — try again later.",
+      "af": "Te veel pogings — probeer later weer."
+    },
+    {
+      "web": "common.errorGeneric",
+      "en": "Something went wrong. Try again.",
+      "af": "Iets het verkeerd geloop. Probeer weer."
+    },
+    {
+      "web": "home.errorCreate",
+      "en": "Could not create the list. Check your connection and try again.",
+      "af": "Kon nie die lys skep nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "home.errorDeleteForbidden",
+      "en": "Only the owner can delete this list.",
+      "af": "Net die eienaar kan hierdie lys uitvee."
+    },
+    {
+      "web": "home.errorDelete",
+      "en": "Could not delete the list.",
+      "af": "Kon nie die lys uitvee nie."
+    },
+    {
+      "web": "home.errorLeave",
+      "en": "Could not leave the list. Check your connection and try again.",
+      "af": "Kon nie die lys verlaat nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "home.emptyBody",
+      "en": "Make your first list below.",
+      "af": "Maak jou eerste lys hieronder."
+    },
+    {
+      "web": "home.sharedMembers",
+      "en": "Shared list members",
+      "af": "Gedeelde lys se lede"
+    },
+    {
+      "web": "home.deleteListTitle",
+      "params": {
+        "title": "text"
+      },
+      "en": "Delete \"{title}\"?",
+      "af": "Vee \"{title}\" uit?"
+    },
+    {
+      "web": "home.leaveListTitle",
+      "params": {
+        "title": "text"
+      },
+      "en": "Leave \"{title}\"?",
+      "af": "Verlaat \"{title}\"?"
+    },
+    {
+      "web": "home.deleteListBody",
+      "en": "This removes it for everyone on it. This can't be undone.",
+      "af": "Dit verwyder dit vir almal daarop. Dit kan nie ontdaan word nie."
+    },
+    {
+      "web": "home.untitledFallback",
+      "en": "this list",
+      "af": "hierdie lys"
+    },
+    {
+      "web": "home.restoreListTitle",
+      "params": {
+        "title": "text"
+      },
+      "en": "Restore \"{title}\"?",
+      "af": "Herstel \"{title}\"?"
+    },
+    {
+      "web": "list.renameTitle",
+      "en": "Rename this list",
+      "af": "Hernoem hierdie lys"
+    },
+    {
+      "web": "list.errorAdd",
+      "en": "Could not add the task. Check your connection and try again.",
+      "af": "Kon nie die taak byvoeg nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "list.emptyBody",
+      "en": "Nothing on this list yet.",
+      "af": "Nog niks op hierdie lys nie."
+    },
+    {
+      "web": "list.markDone",
+      "params": {
+        "title": "text"
+      },
+      "en": "Mark \"{title}\" done",
+      "af": "\"{title}\" as klaar merk"
+    },
+    {
+      "web": "list.markNotDone",
+      "params": {
+        "title": "text"
+      },
+      "en": "Mark \"{title}\" not done",
+      "af": "\"{title}\" as nie klaar nie merk"
+    },
+    {
+      "web": "list.addItem",
+      "en": "Add item",
+      "af": "Voeg item by"
+    },
+    {
+      "web": "signin.codePlaceholder",
+      "en": "6-digit code",
+      "af": "6-syfer kode"
+    },
+    {
+      "web": "signin.signingIn",
+      "en": "Signing in…",
+      "af": "Meld tans aan…"
+    },
+    {
+      "web": "signin.errorCodeInvalid",
+      "en": "That code didn't match. Check the email and try again.",
+      "af": "Daardie kode het nie ooreengestem nie. Gaan die e-pos na en probeer weer."
+    },
+    {
+      "web": "signin.errorCodeExpired",
+      "en": "That code has expired — resend and try again.",
+      "af": "Daardie kode het verval — stuur weer en probeer weer."
+    },
+    {
+      "web": "signin.methodLabel",
+      "en": "How to sign in",
+      "af": "Hoe om aan te meld"
+    },
+    {
+      "web": "signin.methodEmail",
+      "en": "Email link",
+      "af": "E-posskakel"
+    },
+    {
+      "web": [
+        "signin.methodPassword",
+        "password.label",
+        "settings.password"
+      ],
+      "en": "Password",
+      "af": "Wagwoord"
+    },
+    {
+      "web": "signin.passwordIntro",
+      "en": "Sign in with the password you chose for Die Lys.",
+      "af": "Meld aan met die wagwoord wat jy vir Die Lys gekies het."
+    },
+    {
+      "web": "signin.signIn",
+      "en": "Sign in",
+      "af": "Meld aan"
+    },
+    {
+      "web": "signin.forgotPassword",
+      "en": "Forgot your password?",
+      "af": "Wagwoord vergeet?"
+    },
+    {
+      "web": "signin.createPassword",
+      "en": "New here, or no password yet? Choose one",
+      "af": "Nuut hier, of nog nie 'n wagwoord nie? Kies een"
+    },
+    {
+      "web": "signin.chooseTitle",
+      "en": "Choose a password",
+      "af": "Kies 'n wagwoord"
+    },
+    {
+      "web": "signin.chooseIntro",
+      "en": "Enter your email and the password you want. We'll email you a code to confirm the address is yours. This works for a new account and for a forgotten password.",
+      "af": "Tik jou e-pos en die wagwoord wat jy wil hê. Ons pos jou 'n kode om te bevestig dat die adres joune is. Dit werk vir 'n nuwe rekening en vir 'n vergete wagwoord."
+    },
+    {
+      "web": "signin.chooseSubmit",
+      "en": "Email me a code",
+      "af": "Pos my 'n kode"
+    },
+    {
+      "web": "signin.haveAPassword",
+      "en": "I have a password — sign in",
+      "af": "Ek het 'n wagwoord — meld aan"
+    },
+    {
+      "web": "signin.sentForPassword",
+      "params": {
+        "email": "text"
+      },
+      "en": "We sent a code to {email}. Type it below to save your password and sign in. It can take a few minutes to arrive.",
+      "af": "Ons het 'n kode na {email} gestuur. Tik dit hieronder in om jou wagwoord te stoor en aan te meld. Dit kan 'n paar minute neem om aan te kom."
+    },
+    {
+      "web": "signin.codeHintForPassword",
+      "en": "Type the 6-digit code from the email. Its link works too: it opens a page where you choose the password again.",
+      "af": "Tik die 6-syfer kode uit die e-pos in. Die skakel daarin werk ook: dit maak 'n bladsy oop waar jy weer die wagwoord kies."
+    },
+    {
+      "web": [
+        "signin.savePasswordWithCode",
+        "passwordLink.submit"
+      ],
+      "en": "Save password and sign in",
+      "af": "Stoor wagwoord en meld aan"
+    },
+    {
+      "web": "signin.errorPassword",
+      "en": "That email and password don't match. If you have not chosen a password yet, choose one below.",
+      "af": "Daardie e-pos en wagwoord pas nie. As jy nog nie 'n wagwoord gekies het nie, kies een hieronder."
+    },
+    {
+      "web": "password.new",
+      "en": "New password",
+      "af": "Nuwe wagwoord"
+    },
+    {
+      "web": "password.current",
+      "en": "Current password",
+      "af": "Huidige wagwoord"
+    },
+    {
+      "web": "password.hint",
+      "params": {
+        "n": "number"
+      },
+      "en": "At least {n} characters.",
+      "af": "Minstens {n} karakters."
+    },
+    {
+      "web": "password.tooShort",
+      "params": {
+        "n": "number"
+      },
+      "en": "Use at least {n} characters.",
+      "af": "Gebruik minstens {n} karakters."
+    },
+    {
+      "web": "password.tooLong",
+      "en": "That password is too long.",
+      "af": "Daardie wagwoord is te lank."
+    },
+    {
+      "web": "password.show",
+      "en": "Show",
+      "af": "Wys"
+    },
+    {
+      "web": "password.hide",
+      "en": "Hide",
+      "af": "Versteek"
+    },
+    {
+      "web": "passwordLink.intro",
+      "en": "Choose a password for your Die Lys account. You'll be signed in on this device, and can use the password from now on.",
+      "af": "Kies 'n wagwoord vir jou Die Lys-rekening. Jy word op hierdie toestel aangemeld en kan voortaan die wagwoord gebruik."
+    },
+    {
+      "web": "passwordLink.deadTitle",
+      "en": "This link can't be used",
+      "af": "Hierdie skakel kan nie gebruik word nie"
+    },
+    {
+      "web": "passwordLink.dead",
+      "en": "It has expired or has already been used. Go back to sign in and ask for a new one.",
+      "af": "Dit het verval of is reeds gebruik. Gaan terug na aanmeld en vra 'n nuwe een aan."
+    },
+    {
+      "web": "magicLink.signingIn",
+      "en": "Signing you in…",
+      "af": "Meld jou tans aan…"
+    },
+    {
+      "web": "magicLink.failed",
+      "en": "That link didn't work — it may have expired or already been used.",
+      "af": "Daardie skakel het nie gewerk nie — dit het dalk verval of is reeds gebruik."
+    },
+    {
+      "web": "magicLink.backToSignIn",
+      "en": "Back to sign in",
+      "af": "Terug na aanmeld"
+    },
+    {
+      "web": "invite.notAnInvite",
+      "en": "That does not look like an invite.",
+      "af": "Dit lyk nie na 'n uitnodiging nie."
+    },
+    {
+      "web": "invite.wrongAccount",
+      "en": "This invite was sent to a different email address than the one you are signed in with.",
+      "af": "Hierdie uitnodiging is aan 'n ander e-posadres gestuur as die een waarmee jy aangemeld is."
+    },
+    {
+      "web": "invite.expired",
+      "en": "That invite has expired. Ask for a new one.",
+      "af": "Daardie uitnodiging het verval. Vra vir 'n nuwe een."
+    },
+    {
+      "web": "invite.acceptFailed",
+      "en": "Could not accept the invite. Check your connection and try again.",
+      "af": "Kon nie die uitnodiging aanvaar nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "invite.backToLists",
+      "en": "Back to your lists",
+      "af": "Terug na jou lyste"
+    },
+    {
+      "web": "invite.joining",
+      "en": "Joining…",
+      "af": "Sluit tans aan…"
+    },
+    {
+      "web": "sharing.removeBody",
+      "en": "They will need a new invite to see this list again.",
+      "af": "Hulle sal 'n nuwe uitnodiging nodig hê om hierdie lys weer te sien."
+    },
+    {
+      "web": "sharing.noMembersYet",
+      "en": "Nobody has accepted an invite to this list yet.",
+      "af": "Niemand het nog 'n uitnodiging na hierdie lys aanvaar nie."
+    },
+    {
+      "web": "sharing.working",
+      "en": "Working…",
+      "af": "Werk tans…"
+    },
+    {
+      "web": "sharing.whoFor",
+      "params": {
+        "title": "text"
+      },
+      "en": "Who is \"{title}\" for?",
+      "af": "Vir wie is \"{title}\"?"
+    },
+    {
+      "web": "sharing.emailAddressPlaceholder",
+      "en": "Email address",
+      "af": "E-posadres"
+    },
+    {
+      "web": "sharing.sendingInvite",
+      "params": {
+        "title": "text"
+      },
+      "en": "Sending the invite to \"{title}\"…",
+      "af": "Stuur die uitnodiging vir \"{title}\"…"
+    },
+    {
+      "web": "sharing.invitedTo",
+      "params": {
+        "email": "text",
+        "title": "text"
+      },
+      "en": "Invited {email} to \"{title}\".",
+      "af": "{email} uitgenooi na \"{title}\"."
+    },
+    {
+      "web": "deleteAccount.title",
+      "en": "Delete your Dielys account",
+      "af": "Skrap jou Dielys-rekening"
+    },
+    {
+      "web": "deleteAccount.sentMessage",
+      "params": {
+        "email": "text"
+      },
+      "en": "If {email} has a Dielys account, we've sent a link to confirm deleting it. The link is good for 15 minutes.",
+      "af": "As {email} 'n Dielys-rekening het, het ons 'n skakel gestuur om die skrapping te bevestig. Die skakel is 15 minute lank geldig."
+    },
+    {
+      "web": "deleteAccount.explainBody",
+      "en": "Lists only you are on go with it. Lists you own that others are on pass to whoever has been on them longest — they stay, you do not.",
+      "af": "Lyste waarop net jy is, gaan saam. Lyste wat aan jou behoort waarop ander is, gaan na wie ook al die langste daarop is — hulle bly, jy nie."
+    },
+    {
+      "web": "deleteAccount.submitCta",
+      "en": "Email me a deletion link",
+      "af": "Pos my 'n skraplenk"
+    },
+    {
+      "web": "deleteAccount.confirmIntro",
+      "en": "This permanently deletes your account. It cannot be undone.",
+      "af": "Dit skrap jou rekening permanent. Dit kan nie ontdaan word nie."
+    },
+    {
+      "web": "deleteAccount.confirmCta",
+      "en": "Delete my account",
+      "af": "Skrap my rekening"
+    },
+    {
+      "web": [
+        "deleteAccount.deleting",
+        "settings.deletingAccount"
+      ],
+      "en": "Deleting your account…",
+      "af": "Skrap tans rekening…"
+    },
+    {
+      "web": "deleteAccount.done",
+      "en": "Your account has been deleted.",
+      "af": "Jou rekening is geskrap."
+    },
+    {
+      "web": "deleteAccount.missingToken",
+      "en": "This link is missing its token.",
+      "af": "Hierdie skakel se token ontbreek."
+    },
+    {
+      "web": "deleteAccount.linkExpired",
+      "en": "This link has expired or has already been used. Request a new one.",
+      "af": "Hierdie skakel het verval of is reeds gebruik. Vra vir 'n nuwe een."
+    },
+    {
+      "web": "settings.passwordNone",
+      "en": "You sign in with a link or code sent to your email. Set a password to sign in without one.",
+      "af": "Jy meld aan met 'n skakel of kode wat na jou e-pos gestuur word. Stel 'n wagwoord om sonder een aan te meld."
+    },
+    {
+      "web": "settings.passwordSet",
+      "en": "You can sign in with your password. A link or code by email still works too.",
+      "af": "Jy kan met jou wagwoord aanmeld. 'n Skakel of kode per e-pos werk steeds."
+    },
+    {
+      "web": "settings.passwordLoadError",
+      "en": "Could not check whether a password is set. Reload to try again.",
+      "af": "Kon nie nagaan of 'n wagwoord gestel is nie. Herlaai om weer te probeer."
+    },
+    {
+      "web": "settings.setPassword",
+      "en": "Set a password",
+      "af": "Stel 'n wagwoord"
+    },
+    {
+      "web": "settings.changePassword",
+      "en": "Change password",
+      "af": "Verander wagwoord"
+    },
+    {
+      "web": "settings.savePassword",
+      "en": "Save password",
+      "af": "Stoor wagwoord"
+    },
+    {
+      "web": "settings.passwordSaved",
+      "en": "Password saved. Look out for an email confirming it.",
+      "af": "Wagwoord gestoor. Kyk uit vir 'n e-pos wat dit bevestig."
+    },
+    {
+      "web": "settings.passwordCurrentWrong",
+      "en": "That is not your current password.",
+      "af": "Dit is nie jou huidige wagwoord nie."
+    },
+    {
+      "web": "settings.passwordForgot",
+      "en": "Forgot it? Sign out, then choose “Forgot your password?” on the sign-in screen.",
+      "af": "Vergeet? Meld af en kies dan “Wagwoord vergeet?” op die aanmeldskerm."
+    },
+    {
+      "web": "settings.mobileSync",
+      "en": "Mobile background sync",
+      "af": "Sinkronisasie op die foon"
+    },
+    {
+      "web": "settings.backgroundSyncDescription",
+      "en": "Keep lists updated while the app is closed",
+      "af": "Hou lyste op datum terwyl die toep toe is"
+    },
+    {
+      "web": "settings.syncLoadError",
+      "en": "Could not load the background sync setting.",
+      "af": "Kon nie die agtergrondsinkronisasie-instelling laai nie."
+    },
+    {
+      "web": "settings.syncSaveError",
+      "en": "Could not save. Check your connection and try again.",
+      "af": "Kon nie stoor nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "settings.deleteAccountNetworkError",
+      "en": "Could not delete your account. Check your connection and try again.",
+      "af": "Kon nie jou rekening skrap nie. Gaan jou verbinding na en probeer weer."
+    },
+    {
+      "web": "play.getApp",
+      "en": "Get the app on Google Play",
+      "af": "Kry die toep op Google Play"
+    },
+    {
+      "web": "install.title",
+      "en": "Add Die Lys to your Home Screen",
+      "af": "Sit Die Lys op jou tuisskerm"
+    },
+    {
+      "web": "install.titleFirst",
+      "en": "On an iPhone? Add Die Lys to your Home Screen first",
+      "af": "Op 'n iPhone? Sit Die Lys eers op jou tuisskerm"
+    },
+    {
+      "web": "install.why",
+      "en": "It then opens like an app, stays signed in and works with no signal. There is no iPhone app in the App Store; this is how Die Lys is used on an iPhone.",
+      "af": "Dan maak dit soos 'n toep oop, bly aangemeld en werk sonder sein. Daar is nie 'n iPhone-toep in die App Store nie; só gebruik jy Die Lys op 'n iPhone."
+    },
+    {
+      "web": "install.stepShare",
+      "en": "Open this page in Safari and tap the Share button.",
+      "af": "Maak hierdie blad in Safari oop en tik op die Share-knoppie."
+    },
+    {
+      "note": "The quoted menu names (Share, Add to Home Screen) are the phone's own, so they stay in English in every language: that is how the phone shows them.",
+      "web": "install.stepAdd",
+      "en": "Choose “Add to Home Screen”.",
+      "af": "Kies “Add to Home Screen”."
+    },
+    {
+      "web": "install.stepOpen",
+      "en": "Open Die Lys from your Home Screen and sign in there.",
+      "af": "Maak Die Lys van jou tuisskerm af oop en meld daar aan."
+    },
+    {
+      "web": "help.listsBody",
+      "params": {
+        "menu": "text"
+      },
+      "en": "Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The {menu} menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, click its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.",
+      "af": "Tik 'n naam in die blokkie onderaan om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die {menu}-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Binne-in 'n lys klik jy op sy naam bo-aan om dit te hernoem. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie."
+    },
+    {
+      "web": "notify.phoneOnly",
+      "en": "These arrive on your phone, in the Die Lys app. This browser does not show them.",
+      "af": "Dit kom op jou foon aan, in die Die Lys-toep. Hierdie blaaier wys dit nie."
+    }
+  ]
+}

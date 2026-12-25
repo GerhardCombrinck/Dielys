@@ -1,9 +1,10 @@
-/* Navy/Sand/Amber, ported from android/.../ui/theme/Theme.kt so the web
-   client is recognisably the same app. Not user-configurable (same reasoning
-   as the Android client skipping dynamic/Material You color: two people on
-   the same household list should see the same app, not two different ones
-   shaped by device theme extraction) — but it still follows the OS's
-   light/dark preference the same way Android's DielysTheme does.
+/* The colours are in design/tokens.css, generated from design/tokens.json at
+   the repo root, which the Android app's are generated from too (ADR 0022).
+   Not user-configurable (same reasoning as the Android client skipping
+   dynamic/Material You color: two people on the same household list should
+   see the same app, not two different ones shaped by device theme
+   extraction) — but it still follows the OS's light/dark preference the same
+   way Android's DielysTheme does.
 
    Component styling below matches design_handoff_web_auth (2026-09), a
    high-fidelity dark-theme handoff — hex values and spacing there are exact
@@ -11,60 +12,11 @@
    spacing and layout), since the handoff only specified dark. */
 
 :root {
-  --navy: #1b2a4a;
-  --navy-light: #2e4372;
-  --navy-deep: #0e1728;
-  --sand: #f6f4ef;
-  --amber: #e8a33d;
-  --amber-button: #e2a44a;
-  --amber-button-hover: #d6963c;
-  --rust: #b3261e;
-  --rust-hover: #9c211a;
-  --sage: #7fa893;
-
-  --color-primary: var(--navy);
-  --color-on-primary: #ffffff;
-  --color-primary-container: var(--navy-light);
-  --color-on-primary-container: #ffffff;
-  --color-secondary: var(--amber);
-  --color-on-secondary: var(--navy-deep);
-  --color-background: var(--sand);
-  --color-on-background: var(--navy-deep);
-  --color-surface: #ffffff;
-  --color-on-surface: var(--navy-deep);
-  --color-elevated: #ffffff;
-  --logo-box: var(--navy);
-  --color-field: #ffffff;
-  --color-accent-blue: var(--navy);
-  --color-error: var(--rust);
-  --color-error-strong: var(--rust);
-  --color-border: rgba(14, 23, 40, 0.12);
-  --on-surface-rgb: 14, 23, 40;
-
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-primary: #9cb6e8;
-    --color-on-primary: var(--navy-deep);
-    --color-primary-container: var(--navy-light);
-    --color-on-primary-container: #ffffff;
-    --color-secondary: var(--amber);
-    --color-on-secondary: var(--navy-deep);
-    --color-background: var(--navy-deep);
-    --color-on-background: var(--sand);
-    --color-surface: var(--navy);
-    --color-on-surface: var(--sand);
-    --color-elevated: var(--navy-light);
-    --logo-box: var(--navy-light);
-    --color-field: var(--navy-deep);
-    --color-accent-blue: #9cb6e8;
-    --color-error: #f2b8b5;
-    --color-error-strong: var(--rust);
-    --color-border: rgba(246, 244, 239, 0.14);
-    --on-surface-rgb: 246, 244, 239;
-
     color-scheme: dark;
   }
 }
@@ -408,7 +360,7 @@ input {
 }
 
 .logo-mark-box {
-  fill: var(--logo-box);
+  fill: var(--color-logo-box);
 }
 
 .logo-mark-glyph {
@@ -641,7 +593,7 @@ input {
   align-items: center;
   gap: 2px;
   background: var(--color-surface);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 6px 8px 6px 4px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   position: relative;

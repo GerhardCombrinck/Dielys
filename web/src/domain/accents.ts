@@ -3,25 +3,16 @@
  * `android/.../data/ListAccents.kt`. Not in `protocol/`: the colour is not
  * list data, so the other person on a shared list picks their own.
  *
- * The palette and the least-used rule are ported from
- * `android/.../domain/Accents.kt` and `android/.../ui/theme/ListAccent.kt` —
- * eight mid-tone colours, far apart on the wheel, that read on both the Sand
- * and Navy backgrounds.
+ * The palette is `design/tokens.json` at the repo root, which Android's is
+ * generated from too (ADR 0022): eight mid-tone colours, far apart on the
+ * wheel, that read on both the Sand and Navy backgrounds. The least-used rule
+ * is ported from `android/.../domain/Accents.kt`.
  *
  * Pure — no DOM, no fetch, no clock (D1).
  */
-export const ACCENT_COUNT = 8;
+import { ACCENT_COLORS } from "../design/tokens.js";
 
-const ACCENT_COLORS = [
-  "#E8A33D", // amber
-  "#7FA893", // sage
-  "#7C93C4", // dusty blue
-  "#C97B63", // terracotta
-  "#C77B94", // rose
-  "#5FA6A4", // teal
-  "#9B8AC9", // lilac
-  "#A9A85C", // olive
-] as const;
+export const ACCENT_COUNT = 8;
 
 if (ACCENT_COLORS.length !== ACCENT_COUNT) {
   throw new Error("the palette must have ACCENT_COUNT colours");

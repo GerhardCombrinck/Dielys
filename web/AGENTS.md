@@ -183,9 +183,17 @@ never hands it back (a `TokenPair` carries only a user id), the same gap Android
 
 ## Theme
 
-`src/theme.css` ports the Navy/Sand/Amber palette from `android/.../ui/theme/Theme.kt` verbatim —
-not user-configurable, on the same reasoning Android's theme gives for skipping dynamic/Material
+The colours are `src/design/tokens.css` and `src/design/tokens.ts`, generated from
+`design/tokens.json` at the repo root, which Android's are generated from too (ADR 0022).
+`src/theme.css` is written in terms of them and holds no palette of its own. Not
+user-configurable, on the same reasoning Android's theme gives for skipping dynamic/Material
 You color: two people on one household list should see the same app.
+
+## Words
+
+`src/i18n/messages/en.ts` and `af.ts` are generated from `design/words.json`. To add or change
+a string, edit that file and run `node design/generate.mjs`; see `design/AGENTS.md`. A key
+missing from one language is refused by the generator before it is a type error here.
 
 ## Deployment
 

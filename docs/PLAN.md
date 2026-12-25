@@ -172,6 +172,25 @@ Where Dielys is and what comes next. Short by design — the standard is in
       add it to the Home Screen, sign in there with the code, and open it in flight mode. Open
       beyond that: a native iPhone app (the only way into the App Store) and notifications on an
       iPhone.
+- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, not started. Swift and SwiftUI
+      in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
+      through TestFlight. The order of work, each step useful without the next:
+      1. **One source for colours and words** — built on 2026-12-25, not yet committed or
+         released. `design/tokens.json` and `design/words.json`, with `design/generate.mjs`
+         writing the Android, web and email files and `scripts/verify.sh design` (and CI)
+         failing when one is out of date. Moving the words changed none of them, checked string
+         by string against the old files, with one exception: eight background-sync strings on
+         Android had no Afrikaans and showed in English; they now have it, and the owner has
+         not yet read those eight. Not covered: the public site's stylesheets.
+      2. **Shared offline scenarios** — the outbox, cursor and socket rules as files that the
+         Android and web tests both run, as they already do for the wire format.
+      3. **The Swift logic package** — wire format, ordering, replica, outbox, passing the same
+         fixtures and scenarios. Whether it can be built and tested on this Windows machine is
+         still to be tried.
+      4. **The SwiftUI screens** — sign-in, lists, sharing, notifications. Needs Apple's
+         developer programme (about $99 a year), which is not yet opened.
+      Also owed by ADR 0022: a parity table in `docs/`, one row per feature and one column per
+      client.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in the app
       (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`). Little used,
       and it sent recordings and list content to the server. The code stays; the idea to return to

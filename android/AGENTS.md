@@ -34,6 +34,13 @@ that and for nothing else: `ktlint_function_naming_ignore_when_annotated_with =
 Composable` in the root `.editorconfig`, and `ignoreAnnotated: ['Composable']`
 on `FunctionNaming`, `LongMethod` and `LongParameterList` in `detekt.yml`.
 
+**The words and the colours are generated.** `res/values/strings.xml`,
+`res/values-af/strings.xml`, `res/values/colors.xml` and `ui/theme/Tokens.kt` are written by
+`node design/generate.mjs` from `design/words.json` and `design/tokens.json` at the repo
+root, which the web client's are written from too (ADR 0022). Change the source and run the
+generator; `scripts/verify.sh design` fails on a hand edit. A string's `%1$s` position is
+its param's place in that entry's `params`. See `design/AGENTS.md`.
+
 Icons come from `androidx.compose.material:material-icons-core`, which is *not*
 pulled in by material3 — a missing `Icons` reference means that line was
 dropped. It carries only the ~40 core icons; anything else has to be drawn.

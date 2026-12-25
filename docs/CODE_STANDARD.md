@@ -118,6 +118,7 @@ Dielys/
 │   ├── src/
 │   ├── fixtures/                    ← [F4] Golden JSON, shared by both sides
 │   └── PROTOCOL.md
+├── design/                          ← Colours and words, once; generates each client's files (ADR 0022)
 ├── docs/
 │   ├── adr/                         ← [K3] Architecture Decision Records
 │   ├── CODE_STANDARD.md             ← this file

@@ -10,44 +10,48 @@
  * the email is recognisably the same product. Mail clients have no CSS
  * variables and patchy `rgba()`, so each value is written out as a solid
  * hex: where the app uses on-surface at an opacity, the constant below is
- * that opacity already composited over the card it sits on. Change the theme
- * and these change with it, by hand.
+ * that opacity already composited over the card it sits on. The palette
+ * colours come from `palette.ts`, generated from `design/tokens.json` at the
+ * repo root (ADR 0022); the two composited greys in each scheme are worked out
+ * by hand and change by hand.
  *
  * Light is the inline styles. Dark is the one `<style>` block, behind
  * `prefers-color-scheme` — a client that strips it shows the light email,
  * which is complete on its own.
  */
 
+import { PALETTE } from "./palette.js";
+
 /** The app's light scheme. */
 const LIGHT = {
   /** `background` — Sand. */
-  page: "#f6f4ef",
+  page: PALETTE.sand,
   /** `surface`. */
-  card: "#ffffff",
+  card: PALETTE.white,
   /** `onSurface` — NavyDeep. */
-  text: "#0e1728",
+  text: PALETTE.navyDeep,
   /** on-surface at 0.6 over the card: the app's hint and footer text. */
   muted: "#6e747e",
   /** `--color-border`, on-surface at 0.12 over the card. */
   border: "#e2e3e5",
   /** `primary` — Navy. */
-  brand: "#1b2a4a",
+  brand: PALETTE.navy,
 } as const;
 
 /** The app's dark scheme, same roles. */
 const DARK = {
   /** `background` — NavyDeep. */
-  page: "#0e1728",
+  page: PALETTE.navyDeep,
   /** `surface` — Navy. */
-  card: "#1b2a4a",
+  card: PALETTE.navy,
   /** `onSurface` — Sand. */
-  text: "#f6f4ef",
+  text: PALETTE.sand,
   /** on-surface at 0.6 over the card. */
   muted: "#9ea3ad",
   /** `--color-border`, on-surface at 0.14 over the card. */
   border: "#3a4661",
   /** `primary`, which the dark scheme lightens. */
-  brand: "#9cb6e8",
+  brand: PALETTE.sky,
 } as const;
 
 /**
@@ -57,8 +61,8 @@ const DARK = {
  * button puts on amber is 2.2:1, too faint to carry the one thing this email
  * asks its reader to do.
  */
-const BUTTON = "#e8a33d";
-const ON_BUTTON = "#0e1728";
+const BUTTON = PALETTE.amber;
+const ON_BUTTON = PALETTE.navyDeep;
 
 const FONT = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif";
 

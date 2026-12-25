@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import { SERVICE_WORKER_PATH } from "./sw/precache.js";
+// The generated colours first: theme.css is written in terms of them.
+import "./design/tokens.css";
 import "./theme.css";
 
 // Lets a copy on a phone's home screen start with no signal (ADR 0021). Built

@@ -58,6 +58,11 @@ One repo, two runtimes, one contract:
 - `protocol/` — the wire contract. Server and clients depend on it; it depends on nothing.
 - `web/` — React + Vite + TypeScript, local-first like Android (IndexedDB replica + outbox —
   see `web/AGENTS.md` and ADR 0011), consuming `protocol/` the same way `server/` does.
+- `design/` — the colours and the words, once, and the generator that writes each client's
+  files from them (ADR 0022). Nothing in it goes over the wire.
+
+A native iPhone app (`ios/`, Swift) is decided and not started:
+[ADR 0022](docs/adr/0022-native-iphone-app.md).
 
 The two clients are not at parity, and a change to one is not automatically owed to the
 other. As of ADR 0020: voice input is Android only; password sign-in and the account signal
@@ -76,6 +81,10 @@ spend a runner minute on per commit. Push when the change is complete and testab
 
 ## Rules most often gotten wrong
 
+- **A word or a colour is changed in `design/`, never in a client.** `strings.xml`, `en.ts`,
+  `af.ts`, `Tokens.kt`, `tokens.css` and four more are written by
+  `node design/generate.mjs` and say so on their first line. `scripts/verify.sh design` fails
+  on a hand edit or a forgotten run. See `design/AGENTS.md`.
 - **`protocol/` first.** A wire type does not get declared in `server/src` or hand-written in
   Kotlin until it exists in `protocol/src`, documented in `protocol/PROTOCOL.md`, and
   exemplified in `protocol/fixtures/`. See [F1](docs/CODE_STANDARD.md#standard-f1).
@@ -184,6 +193,7 @@ spend a runner minute on per commit. Push when the change is complete and testab
 - `docs/adr/` — decisions already made; read before re-proposing an alternative.
 - `protocol/PROTOCOL.md` — every route and message on the wire.
 - The folder notes: `android/AGENTS.md`, `android/.../data/sync/AGENTS.md`,
-  `protocol/AGENTS.md`, `scripts/AGENTS.md`, `server/migrations/AGENTS.md`, `web/AGENTS.md`.
+  `design/AGENTS.md`, `protocol/AGENTS.md`, `scripts/AGENTS.md`,
+  `server/migrations/AGENTS.md`, `web/AGENTS.md`.
 - `docs/play/README.md` — the Play Store listing, its data-safety answers and the review
   account.

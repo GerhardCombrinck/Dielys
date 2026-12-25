@@ -51,14 +51,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import za.co.dielys.R
+import za.co.dielys.ui.theme.DarkRoles
+import za.co.dielys.ui.theme.LightRoles
+import za.co.dielys.ui.theme.Palette
 import za.co.dielys.ui.theme.PillShape
 
 /** The login screen's own amber, a shade off [MaterialTheme]'s secondary — the design calls
  * for the two to differ, so the sign-in button reads distinctly from a starred task. */
-private val SignInAmber = Color(0xFFE2A44A)
-private val DeliveredGreen = Color(0xFF7FA893)
-private val BadgeNavy = Color(0xFF1B2A4A)
-private val BadgeNavyLight = Color(0xFF2E4372)
+private val SignInAmber = Palette.AmberButton
+private val DeliveredGreen = Palette.Sage
 
 /**
  * One field, one button (ADR 0005): there is no password and no separate
@@ -104,7 +105,7 @@ fun AuthScreen(
                         .size(64.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(
-                            color = if (dark) BadgeNavyLight else BadgeNavy,
+                            color = if (dark) DarkRoles.LogoBox else LightRoles.LogoBox,
                             shape = RoundedCornerShape(18.dp),
                         ),
                 contentAlignment = Alignment.Center,

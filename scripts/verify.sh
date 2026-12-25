@@ -9,6 +9,7 @@
 #   scripts/verify.sh              # everything
 #   scripts/verify.sh protocol     # one component
 #   scripts/verify.sh server android web
+#   scripts/verify.sh design       # the generated colour and word files (ADR 0022)
 #   FAST=1 scripts/verify.sh       # skip android (the slow one)
 #   CLEAN=1 scripts/verify.sh      # reinstall node deps from the lockfile
 #   DIELYS_TEST_TIMEOUT=300 ...    # seconds one node test leg may take (default 90)
@@ -97,6 +98,17 @@ verify_node_component() {
   return $ok
 }
 
+# The colour and word files each client reads are written by
+# design/generate.mjs and committed. This fails when one was edited by hand, or
+# when design/*.json changed and the generator was not run. Node only: design/
+# has no dependencies to install.
+verify_design() {
+  ok=0
+  node "$REPO_ROOT/design/generate.mjs" --check || ok=1
+  node --test "$REPO_ROOT/design/generate.test.mjs" || ok=1
+  return $ok
+}
+
 resolve_java_home() {
   # An existing JAVA_HOME wins only if it is actually 21 — AGP 9 fails with
   # "invalid source release: 21" on anything older, which is not an error that
@@ -152,9 +164,9 @@ verify_android() {
 TARGETS=$*
 if [ -z "$TARGETS" ]; then
   if [ "${FAST:-0}" = "1" ]; then
-    TARGETS="protocol server web"
+    TARGETS="design protocol server web"
   else
-    TARGETS="protocol server web android"
+    TARGETS="design protocol server web android"
   fi
 fi
 
@@ -164,11 +176,14 @@ for target in $TARGETS; do
     protocol | server | web)
       run "$target" verify_node_component "$target" || true
       ;;
+    design)
+      run "design" verify_design || true
+      ;;
     android)
       run "android" verify_android || true
       ;;
     *)
-      printf '%sunknown target:%s %s (expected protocol, server, web or android)\n' \
+      printf '%sunknown target:%s %s (expected design, protocol, server, web or android)\n' \
         "$RED" "$RESET" "$target"
       exit 2
       ;;

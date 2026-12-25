@@ -20,18 +20,14 @@ import za.co.dielys.domain.ACCENT_COUNT
  * Consecutive entries are deliberately far apart on the wheel: colours are
  * handed out in this order, so the first few lists a person makes look as
  * different from each other as the palette allows.
+ *
+ * The colours are [AccentColors] in `Tokens.kt`, generated from
+ * `design/tokens.json` at the repo root (ADR 0022).
  */
 private val Accents =
-    listOf(
-        Color(0xFFE8A33D), // amber
-        Color(0xFF7FA893), // sage
-        Color(0xFF7C93C4), // dusty blue
-        Color(0xFFC97B63), // terracotta
-        Color(0xFFC77B94), // rose
-        Color(0xFF5FA6A4), // teal
-        Color(0xFF9B8AC9), // lilac
-        Color(0xFFA9A85C), // olive
-    ).also { check(it.size == ACCENT_COUNT) { "the palette must have ACCENT_COUNT colours" } }
+    AccentColors.also {
+        check(it.size == ACCENT_COUNT) { "the palette must have ACCENT_COUNT colours" }
+    }
 
 /**
  * The colour for a stored palette index. Wrapped rather than bounds-checked: a

@@ -130,8 +130,9 @@ that safe ([L1](../docs/CODE_STANDARD.md#the-pbkdf2-work-factor)).
 ## verify.sh
 
 ```sh
-scripts/verify.sh                 # protocol, server, web, android
+scripts/verify.sh                 # design, protocol, server, web, android
 scripts/verify.sh server          # one component
+scripts/verify.sh design          # are the generated colour and word files current?
 FAST=1 scripts/verify.sh          # skip android, the slow leg
 CLEAN=1 scripts/verify.sh         # reinstall node deps from the lockfile, as CI does
 ```

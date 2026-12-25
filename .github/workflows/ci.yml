@@ -4,6 +4,18 @@ on:
   pull_request: { branches: [main] }
 
 jobs:
+  # The colour and word files every client reads are generated from design/
+  # and committed (ADR 0022). This fails when one is out of date or was edited
+  # by hand. No install step: design/ depends on nothing but Node.
+  design:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+      - run: node design/generate.mjs --check
+      - run: node --test design/generate.test.mjs
+
   protocol:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,92 @@
+# design/
+
+What every client must show alike: the colours and the words
+([ADR 0022](../docs/adr/0022-native-iphone-app.md)). Two source files, one generator, and
+nine generated files in the clients.
+
+| File | What it is |
+|---|---|
+| `tokens.json` | The palette, what each colour is for in the light and dark schemes, the eight list colours, shared corner sizes. |
+| `words.json` | Every string a client shows, in English and Afrikaans. |
+| `generate.mjs` | Writes the clients' files from those two. Node only, no dependencies (N1). |
+| `generate.test.mjs` | `node --test design/generate.test.mjs`. |
+
+## The rule
+
+**Change the source and run the generator. Never edit a generated file.**
+
+```sh
+node design/generate.mjs           # write
+node design/generate.mjs --check   # what verify.sh and CI run
+```
+
+Each generated file says so on its first line. `--check` fails when one differs from what the
+sources would write, so a hand edit and a forgotten run both stop the build. The generated
+files are committed: the Android build needs no Node, and a diff shows what a change does on
+each client.
+
+Generated today:
+
+- `android/.../ui/theme/Tokens.kt`, `android/.../res/values/colors.xml`
+- `android/.../res/values/strings.xml`, `android/.../res/values-af/strings.xml`
+- `web/src/design/tokens.css`, `web/src/design/tokens.ts`
+- `web/src/i18n/messages/en.ts`, `web/src/i18n/messages/af.ts`
+- `server/src/email/palette.ts`
+
+Not generated: `server/public-static/*.css` (the public site has no build step), the web
+manifest and `index.html` theme colours, and the two composited greys per scheme in the email
+template. Those are still typed by hand.
+
+## words.json
+
+One entry per thing said. An entry names where it goes: `android` is the resource name, `web`
+is the message key, and either may be a list when several names say the same thing.
+
+```json
+{
+  "android": "auth_delivered_message",
+  "web": "signin.delivered",
+  "params": { "email": "text" },
+  "en": "Delivered to {email}. Open it on this device to continue.",
+  "af": "Afgelewer aan {email}. Maak dit op hierdie toestel oop om voort te gaan."
+}
+```
+
+- **A string both clients show is one entry.** If the two clients word it differently, it is
+  two entries until someone decides which wording wins. The migration on 2026-12-25 changed no
+  wording, so many near-pairs are still separate (`share_who_for` and `sharing.whoFor`, for
+  one). Joining a pair is a decision about what a person reads, not a cleanup.
+- **Params are named**, `{email}`, in both languages. `params` lists them with a type, `text`
+  or `number`. On Android a param becomes `%1$s` or `%1$d` by its place in `params`, so the
+  order there is the contract with the Kotlin call site; do not reorder it without changing
+  the call. The web takes them by name.
+- **A plural** has `one` and `other` under each language and takes only `{n}`. It becomes a
+  `<plurals>` on Android and `key.one` / `key.other` on the web.
+- **`text` instead of `en` and `af`** is a string that is the same in every language: the
+  name, the saying. Android gets it as `translatable="false"`.
+- **Every translated entry needs both languages.** There is no falling back to English: eight
+  Android strings had done that unnoticed until the words were moved here.
+- **`note`** is for whoever changes the string next. It is written into `strings.xml` as a
+  comment and goes nowhere else.
+- Entries are in the Android file's old order, then the web-only ones. The web files sort by
+  key, so order here only matters to a reader.
+
+## tokens.json
+
+- `palette` names every colour once. `roles` say which palette colour a use takes in each
+  scheme; a role may give a colour an `alpha` instead of naming it plain.
+- Roles are named as Material names them (`primary`, `onSurface`), which is what both clients
+  already used. On the web a role is `--color-<role>`, on Android `LightRoles.<Role>` and
+  `DarkRoles.<Role>`.
+- `accents` is the list colours **in the order they are handed out**. A list stores an index
+  into it, so reordering or shortening it recolours people's lists. `ACCENT_COUNT` in
+  `android/.../domain/Accents.kt` and `web/src/domain/accents.ts` must equal its length; a
+  test here holds it at eight.
+- `radii` holds only sizes both clients already agreed on. There is no shared spacing scale,
+  and adding one would change how both clients look.
+
+## Adding a client
+
+A new client (`ios/`, ADR 0022) gets a renderer in `generate.mjs` and its paths in
+`outputs()`. An entry in `words.json` then names its key there the way it names `android` and
+`web`.
