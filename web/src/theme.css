@@ -158,6 +158,19 @@ input {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  /* index.html asks for the whole screen (viewport-fit=cover), so a copy on a
+     phone's home screen keeps clear of the notch and the home bar here. Zero
+     everywhere there is neither. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* The visible height on a phone, where 100vh also counts what is behind the
+   browser's own bars and would push the footer off the screen. */
+@supports (min-height: 100dvh) {
+  .app-shell {
+    min-height: 100dvh;
+  }
 }
 
 .app-main {
@@ -184,6 +197,75 @@ input {
 .app-footer-link:hover {
   color: var(--color-on-surface);
   text-decoration: underline;
+}
+
+/* How to put the web client on an iPhone's Home Screen (ui/AppFooter.tsx).
+   Open, it is a small card; folded, one line the size of the Play link. */
+
+.install-hint {
+  width: 100%;
+  max-width: 520px;
+  color: rgba(var(--on-surface-rgb), 0.75);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.install-hint[open] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+}
+
+.install-hint summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.install-hint summary::-webkit-details-marker {
+  display: none;
+}
+
+.install-hint summary svg {
+  flex-shrink: 0;
+}
+
+.install-hint:not([open]) summary {
+  font-weight: 400;
+  color: rgba(var(--on-surface-rgb), 0.6);
+}
+
+/* Before signing in on an iPhone it leads the page: the first thing in the
+   shell's column instead of the last, and outlined so it is not read past. */
+.app-footer.lead {
+  order: -1;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.app-footer.lead .install-hint:not([open]) summary {
+  border: 1px solid var(--color-secondary);
+  border-radius: 16px;
+  padding: 0.6rem 1rem;
+  color: var(--color-on-surface);
+}
+
+.install-hint p {
+  margin: 0.75rem 0 0;
+}
+
+.install-hint ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.install-hint li + li {
+  margin-top: 0.25rem;
 }
 
 .play-button {
@@ -294,6 +376,12 @@ input {
   align-items: center;
   justify-content: center;
   padding: 2.5rem 1.25rem;
+}
+
+/* Under the iPhone hint when it leads the page (.app-footer.lead): the hint
+   already has its own space above. */
+.app-shell:has(.app-footer.lead) .auth-page {
+  padding-top: 1.25rem;
 }
 
 .auth-card {

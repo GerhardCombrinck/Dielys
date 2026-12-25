@@ -24,7 +24,9 @@
       "!**/node_modules",
       "!**/dist",
       "!public/assets",
-      "!public/index.html"
+      "!public/index.html",
+      "!public/sw.js",
+      "!public/manifest.webmanifest"
     ]
   }
 }

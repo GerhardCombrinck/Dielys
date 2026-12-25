@@ -204,6 +204,14 @@ export const af: Messages = {
     "Kon nie jou rekening skrap nie. Gaan jou verbinding na en probeer weer.",
 
   "play.getApp": "Kry die toep op Google Play",
+  // "Share" en "Add to Home Screen" bly Engels: so wys die foon dit self.
+  "install.title": "Sit Die Lys op jou tuisskerm",
+  "install.titleFirst": "Op 'n iPhone? Sit Die Lys eers op jou tuisskerm",
+  "install.why":
+    "Dan maak dit soos 'n toep oop, bly aangemeld en werk sonder sein. Daar is nie 'n iPhone-toep in die App Store nie; só gebruik jy Die Lys op 'n iPhone.",
+  "install.stepShare": "Maak hierdie blad in Safari oop en tik op die Share-knoppie.",
+  "install.stepAdd": "Kies “Add to Home Screen”.",
+  "install.stepOpen": "Maak Die Lys van jou tuisskerm af oop en meld daar aan.",
 
   "sharing.note": "Net daardie e-posadres sal kan aansluit. Dit werk vir sewe dae.",
   "help.title": "Hulp",

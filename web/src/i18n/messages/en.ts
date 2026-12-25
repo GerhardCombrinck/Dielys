@@ -200,6 +200,14 @@ export const en = {
     "Could not delete your account. Check your connection and try again.",
 
   "play.getApp": "Get the app on Google Play",
+  // The quoted menu names are the phone's own, so they stay as it shows them.
+  "install.title": "Add Die Lys to your Home Screen",
+  "install.titleFirst": "On an iPhone? Add Die Lys to your Home Screen first",
+  "install.why":
+    "It then opens like an app, stays signed in and works with no signal. There is no iPhone app in the App Store; this is how Die Lys is used on an iPhone.",
+  "install.stepShare": "Open this page in Safari and tap the Share button.",
+  "install.stepAdd": "Choose “Add to Home Screen”.",
+  "install.stepOpen": "Open Die Lys from your Home Screen and sign in there.",
 
   "sharing.note": "Only that email address will be able to join. It works for seven days.",
   "help.title": "Help",

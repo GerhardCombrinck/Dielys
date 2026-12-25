@@ -279,6 +279,19 @@ p {
   font-size: 0.92rem;
   color: rgba(255, 255, 255, 0.62);
 }
+/* The way in for an iPhone, which has no store button to press: brighter than
+   the small print under it, and its link white, since both sit on navy. */
+.fine.iphone {
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 34rem;
+}
+.fine.iphone a,
+.fine.iphone strong {
+  color: #ffffff;
+}
+.cta .fine.iphone {
+  margin: 1.4rem auto 0;
+}
 
 /* A phone drawn in CSS around a real capture of the app. */
 .phone {

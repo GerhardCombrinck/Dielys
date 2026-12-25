@@ -30,7 +30,7 @@ import { useSession } from "../auth/SessionContext.js";
 import { PASSWORD_LENGTH as LENGTH, passwordProblem } from "../domain/password.js";
 import { getSignInMethod, type SignInMethod, setSignInMethod } from "../domain/uiPrefs.js";
 import { useI18n } from "../i18n/I18nContext.js";
-import { GooglePlayLink } from "../ui/AppFooter.js";
+import { GooglePlayLink, useInstallAdvice } from "../ui/AppFooter.js";
 import { LogoMark, Spinner } from "../ui/icons.js";
 import { PasswordField } from "../ui/PasswordField.js";
 
@@ -45,6 +45,7 @@ type PasswordMode = "use" | "choose";
 
 export function SignInPage() {
   const session = useSession();
+  const advice = useInstallAdvice();
   const { t } = useI18n();
   const [stage, setStage] = useState<Stage>("email");
   const [method, setMethod] = useState<SignInMethod>(getSignInMethod);
@@ -324,8 +325,14 @@ export function SignInPage() {
               </div>
             )}
 
-            <div className="auth-divider" />
-            <GooglePlayLink className="pill-button secondary full-width play-button" />
+            {/* Not on an iPhone, which has no use for it, nor in a copy already
+                on a home screen: the footer under this card speaks to those. */}
+            {advice === "play-store" && (
+              <>
+                <div className="auth-divider" />
+                <GooglePlayLink className="pill-button secondary full-width play-button" />
+              </>
+            )}
           </div>
         )}
 

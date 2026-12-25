@@ -160,11 +160,24 @@ Where Dielys is and what comes next. Short by design — the standard is in
       `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks green.
       Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
+- [ ] **The web client on an iPhone's Home Screen** (ADR 0021) — built on 2026-12-24, not yet
+      released and **not yet tried on a real iPhone**. There is no iPhone app, and one iPhone in a
+      household was stopping that household from using Die Lys. The web client now has a manifest
+      and icons, opens full screen from a home screen, and has a service worker that keeps the
+      client's own files (never an API answer) so it starts with no signal. An iPhone or iPad in a
+      browser is shown the three steps; everyone else still sees the Play Store link. The home page
+      says the same under its buttons. Checked in a desktop browser against a local Worker: with
+      the server stopped, a fresh page load opened the signed-in lists from the device, and a new
+      build replaced the kept copy on the next open. Still to do: release it, then on an iPhone
+      add it to the Home Screen, sign in there with the code, and open it in flight mode. Open
+      beyond that: a native iPhone app (the only way into the App Store) and notifications on an
+      iPhone.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in the app
       (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`). Little used,
       and it sent recordings and list content to the server. The code stays; the idea to return to
       is voice used proactively. Released on 2026-12-24 as web 0.5.38 (on prod) and Android 0.5.34
-      (on Play's internal track; promoting it is a Play Console step). What follows is how it stood.
+      (on Play's internal track; the owner reported promoting it the same day). What follows is how
+      it stood.
       Shipped in Android 0.5.32, not yet up to its own pass mark. Hold the voice button, say what to
       add in a sentence, let go; the items are added, and a wrong one is fixed with "Correct
       dictation". The phone uploads the recording and the Worker transcribes it with Whisper on

@@ -65,6 +65,64 @@ describe("web client shell", () => {
 });
 
 /**
+ * ADR 0021: the web client can be put on a phone's home screen and start with
+ * no signal. Everything that needs is a file in `public/`, written by `web/`'s
+ * build and copied by scripts/build-web-public.sh; a build that stopped
+ * producing one of them would leave an installed copy without an icon, or
+ * unable to open offline, and nothing else here would notice.
+ */
+describe("the web client installs to a home screen (ADR 0021)", () => {
+  const ORIGIN = "https://dielys.test";
+
+  it("links its manifest and touch icon from the shell", async () => {
+    const shell = await (await SELF.fetch(`${ORIGIN}/`)).text();
+    expect(shell).toContain('<link rel="manifest" href="/manifest.webmanifest"');
+    expect(shell).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png"');
+
+    const icon = await env.ASSETS.fetch(`${ORIGIN}/apple-touch-icon.png`);
+    expect(icon.status).toBe(200);
+    expect(icon.headers.get("content-type")).toBe("image/png");
+  });
+
+  it("serves a manifest that opens full screen, and every icon it names", async () => {
+    const response = await env.ASSETS.fetch(`${ORIGIN}/manifest.webmanifest`);
+    expect(response.status).toBe(200);
+    const manifest = (await response.json()) as {
+      display: string;
+      start_url: string;
+      icons: { src: string }[];
+    };
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.start_url).toBe("/");
+    expect(manifest.icons.length).toBeGreaterThan(0);
+    for (const icon of manifest.icons) {
+      const asset = await env.ASSETS.fetch(`${ORIGIN}${icon.src}`);
+      expect(asset.status, icon.src).toBe(200);
+    }
+  });
+
+  it("serves a worker whose every kept file exists", async () => {
+    const response = await env.ASSETS.fetch(`${ORIGIN}/sw.js`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("javascript");
+    const script = await response.text();
+    // Filled in by the build; a template shipped as it stands keeps nothing.
+    expect(script).not.toContain("__PRECACHE__");
+    const kept = JSON.parse(/const PRECACHE = (\[[^\]]*\]);/.exec(script)?.[1] ?? "[]") as string[];
+    // The shell, by the one address it is asked for, and the script it loads.
+    expect(kept).toContain("/");
+    expect(kept.some((path) => /^\/assets\/.+\.js$/.test(path))).toBe(true);
+    for (const path of kept) {
+      // `/` is the Worker's to answer (run_worker_first), as a browser gets it.
+      const asset =
+        path === "/" ? await SELF.fetch(`${ORIGIN}/`) : await env.ASSETS.fetch(`${ORIGIN}${path}`);
+      expect(asset.status, path).toBe(200);
+      expect(asset.redirected, path).toBe(false);
+    }
+  });
+});
+
+/**
  * ADR 0018: one Worker, two hosts. `dielys.com` (`APP_BASE_URL`) is the public
  * site — the home page at `/`, and every page that belongs to the web client
  * redirected to it; `app.dielys.com` (`WEB_BASE_URL`) is the web client. The

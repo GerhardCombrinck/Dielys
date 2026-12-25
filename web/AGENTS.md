@@ -223,6 +223,36 @@ without mail, the request has to be faked in the page; what the code then does o
 covered by `server/test/password-flow.test.ts` and `magic-code.test.ts`, which read the link and
 code out of a stubbed send.
 
+## On a phone's home screen
+
+There is no iPhone app, so this client is what an iPhone uses
+([ADR 0021](../docs/adr/0021-installable-web-client.md)): added to the Home Screen it opens
+full screen and starts with no signal.
+
+- **The service worker keeps this client's own files and nothing else** —
+  `src/sw/serviceWorker.js`, a template `vite.config.ts` fills in and writes to `/sw.js` once
+  the build is on disk. Never make it keep an API answer or anything that belongs to an
+  account: what is on the device about a person lives in the replica, and sign-out erases it.
+  It is plain JavaScript outside what `tsc` checks, and is not registered under `vite dev`.
+- **A page load asks the server first**; the kept shell answers only when the server cannot.
+  Don't turn that into cache-first to shave a round trip: the server decides what an address
+  is (a static page, a redirect to the other host, the shell).
+- **Which files are kept** is `src/sw/precache.ts`, from whatever the build produced. A new
+  file in `public/` is kept unless that list leaves it out.
+- **The PNG icons are generated**, by `node web/tools/make-icons.mjs`, from the drawing in
+  `src/ui/logoMark.ts`. Change the mark there and run it again; don't edit the PNGs.
+- **`src/domain/installAdvice.ts` decides what a visitor is told**: the Play Store link, the
+  Home Screen steps (an iPhone or iPad in a browser), or nothing (already opened from a home
+  screen). `ui/AppFooter.tsx` shows it, and the sign-in card hides its Play button to match.
+- **The Home Screen copy has its own storage, apart from Safari's.** Someone who signs in in
+  Safari and then adds it signs in again; the emailed link opens Safari, so sign-in there is by
+  the six-digit code or a password.
+
+Tests: `src/sw/serviceWorker.test.ts` runs the worker against a stand-in cache and network
+(offline, a slow network, a 5xx, a deploy, a byte-range request for the chime);
+`src/sw/precache.test.ts` and `src/domain/installAdvice.test.ts` cover the two decisions; and
+`server/test/pages.test.ts` holds that the built files are actually served.
+
 ## Where to look next
 
 - Tracking issue: #74 — all six build phases are done (auth, scaffold, lists/tasks, sharing,

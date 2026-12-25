@@ -2,8 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: on a phone with a notch the page reaches the screen
+         edges, and theme.css pads the shell by the safe-area insets instead. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- What makes this installable to a phone's home screen (ADR 0021). An
+         iPhone reads the apple-* tags and the touch icon, not the manifest's
+         icons. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Die Lys" />
+    <!-- The page background of each theme (theme.css), so the status bar of an
+         installed copy is the same colour as the page under it. -->
+    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1728" media="(prefers-color-scheme: dark)" />
     <title>Die Lys</title>
   </head>
   <body>
