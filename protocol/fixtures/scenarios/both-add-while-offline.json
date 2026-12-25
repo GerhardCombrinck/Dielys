@@ -1,0 +1,28 @@
+{
+  "name": "A task added here offline and one added elsewhere meanwhile both survive",
+  "rules": ["H3.6", "F5.1"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    { "server": "offline" },
+    { "do": "addTask", "as": "mine", "list": "groceries", "title": "Mine" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "theirs",
+      "patch": { "title": "Theirs", "position": "b0" }
+    },
+    { "sync": "retry" },
+    { "expect": { "tasks": { "groceries": ["Mine"] }, "pending": 1 } },
+    { "server": "online" },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Mine", "Theirs"] },
+        "pending": 0,
+        "cursor": { "groceries": 3 },
+        "server": { "changes": { "groceries": 3 } }
+      }
+    }
+  ]
+}

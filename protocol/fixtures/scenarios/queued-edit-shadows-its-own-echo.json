@@ -1,0 +1,33 @@
+{
+  "name": "The echo of an older tap never overwrites a newer one still waiting to be sent",
+  "rules": ["H3.5", "F5.6", "F5.2"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "sync": "success" },
+    { "do": "renameTask", "task": "milk", "title": "Oat milk" },
+    { "do": "renameTask", "task": "milk", "title": "Almond milk" },
+    { "expect": { "tasks": { "groceries": ["Almond milk"] }, "pending": 2 } },
+    { "server": "loseNextResponse" },
+    { "sync": "retry" },
+    { "expect": { "pending": 2, "server": { "changes": { "groceries": 3 } } } },
+    { "deliver": 3, "list": "groceries", "outcome": "applied" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Almond milk"] },
+        "pending": 2,
+        "cursor": { "groceries": 3 }
+      }
+    },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Almond milk"] },
+        "pending": 0,
+        "stuck": 0,
+        "cursor": { "groceries": 4 },
+        "server": { "changes": { "groceries": 4 }, "mutationsReceived": 5, "distinctKeys": 4 }
+      }
+    }
+  ]
+}

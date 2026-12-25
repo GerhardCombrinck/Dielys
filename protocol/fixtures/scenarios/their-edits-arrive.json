@@ -1,0 +1,20 @@
+{
+  "name": "What somebody else changed is here after the next sync",
+  "rules": ["F5.6", "F5.8"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "sync": "success" },
+    { "theirs": "list", "list": "groceries", "patch": { "title": "Shopping" } },
+    { "theirs": "task", "list": "groceries", "task": "milk", "patch": { "done": true } },
+    { "sync": "success" },
+    {
+      "expect": {
+        "lists": ["Shopping"],
+        "tasks": { "groceries": [{ "title": "Milk", "done": true, "starred": false }] },
+        "pending": 0,
+        "cursor": { "groceries": 4 }
+      }
+    }
+  ]
+}

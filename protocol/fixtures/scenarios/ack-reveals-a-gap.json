@@ -1,0 +1,24 @@
+{
+  "name": "An answer that lands past a change this device never saw makes it pull, not skip",
+  "rules": ["F5.6", "H3.3"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "theirs",
+      "patch": { "title": "Theirs", "position": "b0" }
+    },
+    { "do": "addTask", "as": "mine", "list": "groceries", "title": "Mine" },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Mine", "Theirs"] },
+        "pending": 0,
+        "cursor": { "groceries": 3 },
+        "server": { "changes": { "groceries": 3 } }
+      }
+    }
+  ]
+}

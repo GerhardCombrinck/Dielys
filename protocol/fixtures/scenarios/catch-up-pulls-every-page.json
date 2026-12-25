@@ -1,0 +1,46 @@
+{
+  "name": "A catch-up keeps asking until the server has no more to give",
+  "rules": ["F5.6", "H3.3"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "one",
+      "patch": { "title": "Item 1", "position": "a1" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "two",
+      "patch": { "title": "Item 2", "position": "a2" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "three",
+      "patch": { "title": "Item 3", "position": "a3" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "four",
+      "patch": { "title": "Item 4", "position": "a4" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "five",
+      "patch": { "title": "Item 5", "position": "a5" }
+    },
+    { "server": "pageSize", "size": 2 },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Item 1", "Item 2", "Item 3", "Item 4", "Item 5"] },
+        "cursor": { "groceries": 6 }
+      }
+    }
+  ]
+}

@@ -1,160 +1,16 @@
 /**
  * The offline scenarios (H3) this client can reach, against a fake server
- * that keeps a real changelog and can be taken offline or made to refuse.
+ * that keeps a real changelog and can be taken offline or made to refuse
+ * (`fakeServer.ts`). The scenarios every client must pass are in
+ * `scenarios.test.ts`; what is here is this client's own.
  */
-import type {
-  CatchUpResponse,
-  ChangeEnvelope,
-  Membership,
-  Mutation,
-  MutationAck,
-  SetListNotifyRequest,
-  SetListPositionRequest,
-  Task,
-  TaskList,
-} from "@dielys/protocol";
+import type { Mutation, Task } from "@dielys/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client.js";
+import { FakeServer } from "./fakeServer.js";
 import { Replica } from "./replica.js";
 import { Repository } from "./repository.js";
-import { classify, type SyncApi, SyncEngine } from "./syncEngine.js";
-
-class FakeServer implements SyncApi {
-  offline = false;
-  refuse: ApiError | null = null;
-  pageSize = 500;
-  readonly changelogs = new Map<string, ChangeEnvelope[]>();
-  readonly members = new Map<string, Membership>();
-  readonly sentKeys: string[] = [];
-  /** How often each was asked, so a test can tell a targeted pull from a full sync. */
-  membershipsCalls = 0;
-  readonly changesCalls: string[] = [];
-  /** Lists the server has no recorded head for (`maxSeq: null`). */
-  readonly noHead = new Set<string>();
-  private readonly seen = new Map<string, MutationAck>();
-  private clock = 0;
-
-  private check(): void {
-    if (this.offline) throw new TypeError("Failed to fetch");
-    if (this.refuse !== null) throw this.refuse;
-  }
-
-  async memberships(): Promise<Membership[]> {
-    this.check();
-    this.membershipsCalls += 1;
-    return [...this.members.values()].map((m) => ({
-      ...m,
-      maxSeq: this.noHead.has(m.listId) ? null : (this.changelogs.get(m.listId)?.length ?? 0),
-    }));
-  }
-
-  async changes(listId: string, since: number): Promise<CatchUpResponse> {
-    this.check();
-    this.changesCalls.push(listId);
-    const log = this.changelogs.get(listId) ?? [];
-    const after = log.filter((c) => c.seq > since);
-    const page = after.slice(0, this.pageSize);
-    return {
-      type: "catch-up-response",
-      listId,
-      since,
-      changes: page,
-      maxSeq: log.length,
-      truncated: after.length > page.length,
-    };
-  }
-
-  async claim(listId: string): Promise<unknown> {
-    this.check();
-    this.members.set(listId, {
-      listId,
-      role: "owner",
-      position: null,
-      memberCount: 1,
-      maxSeq: null,
-      notify: [],
-    });
-    this.changelogs.set(listId, this.changelogs.get(listId) ?? []);
-    return { listId, alreadyMember: false };
-  }
-
-  async setListNotify(request: SetListNotifyRequest): Promise<unknown> {
-    this.check();
-    const m = this.members.get(request.listId);
-    if (m !== undefined) this.members.set(request.listId, { ...m, notify: request.events });
-    return {};
-  }
-
-  async setListPosition(request: SetListPositionRequest): Promise<unknown> {
-    this.check();
-    const m = this.members.get(request.listId);
-    if (m !== undefined) this.members.set(request.listId, { ...m, position: request.position });
-    return {};
-  }
-
-  async mutate(listId: string, mutation: Mutation): Promise<MutationAck> {
-    this.check();
-    this.sentKeys.push(mutation.idempotencyKey);
-    const previous = this.seen.get(mutation.idempotencyKey);
-    if (previous !== undefined) return { ...previous, duplicate: true };
-    if (!this.members.has(listId)) throw new ApiError(403, "forbidden");
-    const change = this.record(listId, mutation);
-    const ack: MutationAck = {
-      type: "ack",
-      idempotencyKey: mutation.idempotencyKey,
-      change,
-      duplicate: false,
-    };
-    this.seen.set(mutation.idempotencyKey, ack);
-    return ack;
-  }
-
-  /** Another device's edit, straight into the changelog. */
-  record(listId: string, mutation: Mutation): ChangeEnvelope {
-    const log = this.changelogs.get(listId) ?? [];
-    this.changelogs.set(listId, log);
-    const updatedAt = new Date(Date.UTC(2026, 8, 21, 0, 0, this.clock++)).toISOString();
-    const base = {
-      seq: log.length + 1,
-      listId,
-      idempotencyKey: mutation.idempotencyKey,
-      deviceId: mutation.deviceId,
-      serverTimestamp: updatedAt,
-      authorUserId: "me",
-    };
-    const existing = [...log].reverse().find((c) => c.entity.id === mutation.entityId)?.entity;
-    let change: ChangeEnvelope;
-    if (mutation.entityType === "task") {
-      const entity: Task = {
-        id: mutation.entityId,
-        listId,
-        title: "",
-        done: false,
-        starred: false,
-        position: "a0",
-        deletedAt: null,
-        ...(existing as Task | undefined),
-        ...mutation.patch,
-        updatedAt,
-      } as Task;
-      change = { ...base, entityType: "task", entity };
-    } else {
-      const entity: TaskList = {
-        id: mutation.entityId,
-        title: "",
-        backgroundPhotoUrl: null,
-        archived: false,
-        deletedAt: null,
-        ...(existing as TaskList | undefined),
-        ...mutation.patch,
-        updatedAt,
-      } as TaskList;
-      change = { ...base, entityType: "list", entity };
-    }
-    log.push(change);
-    return change;
-  }
-}
+import { classify, SyncEngine } from "./syncEngine.js";
 
 let server: FakeServer;
 let replica: Replica;

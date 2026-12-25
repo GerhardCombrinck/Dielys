@@ -1,0 +1,32 @@
+{
+  "name": "A write made with no network is shown at once, kept, and sent when the network returns",
+  "rules": ["H3.1", "F5.7", "F5.8"],
+  "steps": [
+    { "server": "offline" },
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    {
+      "expect": {
+        "lists": ["Groceries"],
+        "tasks": { "groceries": ["Milk"] },
+        "pending": 3,
+        "stuck": 0,
+        "cursor": { "groceries": 0 }
+      }
+    },
+    { "sync": "retry" },
+    { "expect": { "tasks": { "groceries": ["Milk"] }, "pending": 3, "stuck": 0 } },
+    { "server": "online" },
+    { "sync": "success" },
+    {
+      "expect": {
+        "lists": ["Groceries"],
+        "tasks": { "groceries": ["Milk"] },
+        "pending": 0,
+        "stuck": 0,
+        "cursor": { "groceries": 2 },
+        "server": { "changes": { "groceries": 2 }, "mutationsReceived": 2, "distinctKeys": 2 }
+      }
+    }
+  ]
+}

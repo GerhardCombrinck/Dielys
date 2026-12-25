@@ -1,0 +1,33 @@
+{
+  "name": "Starring a task moves it above every other task, in the same edit",
+  "rules": ["F5.5", "F5.7"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "do": "addTask", "as": "bread", "list": "groceries", "title": "Bread" },
+    { "do": "addTask", "as": "eggs", "list": "groceries", "title": "Eggs" },
+    { "expect": { "tasks": { "groceries": ["Milk", "Bread", "Eggs"] }, "pending": 5 } },
+    { "do": "setStarred", "task": "eggs", "starred": true },
+    {
+      "expect": {
+        "tasks": { "groceries": [{ "title": "Eggs", "starred": true }, "Milk", "Bread"] },
+        "pending": 6
+      }
+    },
+    { "do": "setStarred", "task": "eggs", "starred": false },
+    {
+      "expect": {
+        "tasks": { "groceries": [{ "title": "Eggs", "starred": false }, "Milk", "Bread"] }
+      }
+    },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": [{ "title": "Eggs", "starred": false }, "Milk", "Bread"] },
+        "pending": 0,
+        "cursor": { "groceries": 6 },
+        "server": { "changes": { "groceries": 6 } }
+      }
+    }
+  ]
+}

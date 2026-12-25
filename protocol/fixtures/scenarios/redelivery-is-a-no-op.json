@@ -1,0 +1,19 @@
+{
+  "name": "The same change delivered twice is applied once",
+  "rules": ["H3.2", "F5.2", "F5.8"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "bread",
+      "patch": { "title": "Bread", "position": "a0" }
+    },
+    { "deliver": 2, "list": "groceries", "outcome": "applied" },
+    { "expect": { "tasks": { "groceries": ["Bread"] }, "cursor": { "groceries": 2 } } },
+    { "deliver": 2, "list": "groceries", "outcome": "already-applied" },
+    { "deliver": 1, "list": "groceries", "outcome": "already-applied" },
+    { "expect": { "tasks": { "groceries": ["Bread"] }, "cursor": { "groceries": 2 } } }
+  ]
+}

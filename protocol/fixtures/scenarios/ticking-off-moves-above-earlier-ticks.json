@@ -1,0 +1,43 @@
+{
+  "name": "A task ticked off goes above the ones ticked off before it, and unticking leaves it there",
+  "rules": ["F5.5", "F5.7"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "do": "addTask", "as": "bread", "list": "groceries", "title": "Bread" },
+    { "do": "addTask", "as": "eggs", "list": "groceries", "title": "Eggs" },
+    { "do": "setDone", "task": "milk", "done": true },
+    {
+      "expect": {
+        "tasks": { "groceries": [{ "title": "Milk", "done": true }, "Bread", "Eggs"] }
+      }
+    },
+    { "do": "setDone", "task": "bread", "done": true },
+    {
+      "expect": {
+        "tasks": {
+          "groceries": [
+            { "title": "Bread", "done": true },
+            { "title": "Milk", "done": true },
+            "Eggs"
+          ]
+        }
+      }
+    },
+    { "do": "setDone", "task": "bread", "done": false },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": {
+          "groceries": [
+            { "title": "Bread", "done": false },
+            { "title": "Milk", "done": true },
+            { "title": "Eggs", "done": false }
+          ]
+        },
+        "pending": 0,
+        "server": { "changes": { "groceries": 7 } }
+      }
+    }
+  ]
+}

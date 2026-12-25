@@ -175,15 +175,25 @@ Where Dielys is and what comes next. Short by design — the standard is in
 - [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, not started. Swift and SwiftUI
       in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
       through TestFlight. The order of work, each step useful without the next:
-      1. **One source for colours and words** — built on 2026-12-25, not yet committed or
-         released. `design/tokens.json` and `design/words.json`, with `design/generate.mjs`
+      1. **One source for colours and words** — built on 2026-12-25, not yet released.
+         `design/tokens.json` and `design/words.json`, with `design/generate.mjs`
          writing the Android, web and email files and `scripts/verify.sh design` (and CI)
          failing when one is out of date. Moving the words changed none of them, checked string
          by string against the old files, with one exception: eight background-sync strings on
          Android had no Afrikaans and showed in English; they now have it, and the owner has
          not yet read those eight. Not covered: the public site's stylesheets.
-      2. **Shared offline scenarios** — the outbox, cursor and socket rules as files that the
-         Android and web tests both run, as they already do for the wire format.
+      2. **Shared offline scenarios** — built on 2026-12-25, not yet released. Fifteen files in
+         `protocol/fixtures/scenarios/`, each one thing a client must do when the network is
+         missing, late or wrong (offline write, lost answer, redelivery, gap, paging, refused
+         edit, ended session, tombstone, and the star, tick and delete rules), played by
+         `web/src/data/scenarios.test.ts` and Android's `SharedScenariosTest` against each
+         client's real engine. Both clients pass all fifteen. Not covered: anything with two
+         devices under test at once, reordering by drag, moving a task between lists,
+         archiving, the sockets, and membership changes. Found while writing them, the same on
+         both clients and not changed: ticking a task off takes a position "above the first
+         ticked task" without looking at the unticked tasks in between, so it can get exactly
+         the position another task already has (Milk, Bread, Eggs; tick Bread, then Eggs: Eggs
+         gets Milk's `a0`). The two are then ordered by id.
       3. **The Swift logic package** — wire format, ordering, replica, outbox, passing the same
          fixtures and scenarios. Whether it can be built and tested on this Windows machine is
          still to be tried.

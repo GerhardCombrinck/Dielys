@@ -54,4 +54,13 @@ is the transport behind it, so the session logic is testable without a device (H
   a list made on this phone until the drain has claimed it. Asking earlier gets a 403, and that
   list then had no socket until the app next came back to the foreground.
 
+## The scenarios every client shares
+
+`SharedScenariosTest` plays each file in `protocol/fixtures/scenarios/` against the real
+database, repository and `SyncEngine`, with `FakeSyncApi` as the server. The web client plays
+the same files (ADR 0022). A change to the outbox, the cursor or `ChangeApplier` that breaks
+one of them has made this app behave differently from the others: fix the app, or change the
+scenario and every client together. `OfflineScenariosTest` and its neighbours keep what only
+this app has (two phones against one fake, `WorkManager`, the socket session).
+
 See docs/SYNC.md for why, not just what.

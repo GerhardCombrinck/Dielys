@@ -1,0 +1,36 @@
+{
+  "name": "A change from beyond the cursor is not applied; the missing range is pulled instead",
+  "rules": ["H3.3", "F5.6", "F5.8"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "one",
+      "patch": { "title": "Item 1", "position": "a1" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "two",
+      "patch": { "title": "Item 2", "position": "a2" }
+    },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "three",
+      "patch": { "title": "Item 3", "position": "a3" }
+    },
+    { "deliver": 4, "list": "groceries", "outcome": "gap" },
+    { "expect": { "tasks": { "groceries": [] }, "cursor": { "groceries": 1 } } },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Item 1", "Item 2", "Item 3"] },
+        "cursor": { "groceries": 4 }
+      }
+    },
+    { "deliver": 4, "list": "groceries", "outcome": "already-applied" }
+  ]
+}

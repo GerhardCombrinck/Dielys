@@ -1,0 +1,21 @@
+{
+  "name": "A deleted task disappears at once and reaches the server as one more change, not a removal",
+  "rules": ["F5.3", "F5.7"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "do": "addTask", "as": "bread", "list": "groceries", "title": "Bread" },
+    { "sync": "success" },
+    { "do": "deleteTask", "task": "milk" },
+    { "expect": { "tasks": { "groceries": ["Bread"] }, "pending": 1 } },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Bread"] },
+        "pending": 0,
+        "cursor": { "groceries": 4 },
+        "server": { "changes": { "groceries": 4 } }
+      }
+    }
+  ]
+}

@@ -385,6 +385,15 @@ class FakeSyncApi :
     /** A change made by the other device, already on the server. */
     fun otherDevice(mutation: Mutation): ChangeEnvelope = record(mutation)
 
+    /** The change held at [seq] of [listId], for a test to hand over as a socket would. */
+    fun changeAt(
+        listId: String,
+        seq: Long,
+    ): ChangeEnvelope? = changelog[listId].orEmpty().firstOrNull { it.seq == seq }
+
+    /** How many changes [listId]'s changelog holds, which is how a duplicate shows. */
+    fun changeCount(listId: String): Int = changelog[listId].orEmpty().size
+
     private fun gate() {
         calls++
         if (unauthorized) throw ApiException.Unauthorized(ErrorCode.UNAUTHORIZED)

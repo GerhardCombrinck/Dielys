@@ -1,0 +1,27 @@
+{
+  "name": "An edit queued here does not bring back a task somebody else deleted",
+  "rules": ["H3.7", "F5.3", "F5.6"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "sync": "success" },
+    {
+      "theirs": "task",
+      "list": "groceries",
+      "task": "milk",
+      "patch": { "deletedAt": "2026-12-25T08:00:00.000Z" }
+    },
+    { "do": "renameTask", "task": "milk", "title": "Oat milk" },
+    { "expect": { "tasks": { "groceries": ["Oat milk"] }, "pending": 1 } },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": [] },
+        "pending": 0,
+        "stuck": 0,
+        "cursor": { "groceries": 4 },
+        "server": { "changes": { "groceries": 4 } }
+      }
+    }
+  ]
+}

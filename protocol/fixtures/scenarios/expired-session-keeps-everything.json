@@ -1,0 +1,19 @@
+{
+  "name": "A session that has ended stops the sync and drops nothing",
+  "rules": ["H3.1", "F5.7"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "server": "sessionExpired" },
+    { "sync": "session-expired" },
+    {
+      "expect": {
+        "lists": ["Groceries"],
+        "tasks": { "groceries": ["Milk"] },
+        "pending": 3,
+        "stuck": 0,
+        "server": { "mutationsReceived": 0 }
+      }
+    }
+  ]
+}

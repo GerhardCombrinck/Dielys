@@ -939,6 +939,12 @@ cannot be reproduced by hand once they reach a phone.
 
 A PR that changes sync behaviour MUST state in **How to test** which of these it exercises.
 
+Where a scenario can be told without naming a client, it is written once, in
+`protocol/fixtures/scenarios/`, and every client runs that file
+([ADR 0022](adr/0022-native-iphone-app.md); `protocol/PROTOCOL.md`, "Client scenarios"). A
+client's own tests keep what only that client has: `WorkManager` and the wake push on
+Android, tabs and the account signal socket on the web.
+
 ---
 
 ## I: Secrets & Configuration

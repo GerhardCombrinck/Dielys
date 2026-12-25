@@ -70,7 +70,10 @@ from a signal itself; it is the web's equivalent of the wake push (M1), not a se
 - The per-list socket in `useTaskBoard` stays. It delivers the change itself for the list that is
   open; a signal only delivers a reason to fetch it.
 
-Tests: `src/data/replica.test.ts` (the F5 rules) and `src/data/syncEngine.test.ts` (the H3
+Tests: `src/data/scenarios.test.ts` plays the scenarios every client shares
+(`protocol/fixtures/scenarios/`, ADR 0022) against the real replica, repository and engine,
+with `src/data/fakeServer.ts` standing in for the server; Android plays the same files. Then
+this client's own: `src/data/replica.test.ts` (the F5 rules) and `src/data/syncEngine.test.ts` (the H3
 scenarios this client can reach, and the signal handling, against a fake server with a real
 changelog). `src/api/accountSocket.test.ts` covers reconnecting and a socket that dies silently,
 against a stand-in socket and fake timers; `src/api/signals.test.ts` parses the protocol's own

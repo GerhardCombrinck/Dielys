@@ -1,0 +1,21 @@
+{
+  "name": "An edit the server refuses for good is kept and marked, and the edits behind it still go",
+  "rules": ["F5.7", "H3.1"],
+  "steps": [
+    { "do": "createList", "as": "groceries", "title": "Groceries" },
+    { "sync": "success" },
+    { "server": "rejectNextMutation" },
+    { "do": "addTask", "as": "milk", "list": "groceries", "title": "Milk" },
+    { "do": "addTask", "as": "bread", "list": "groceries", "title": "Bread" },
+    { "sync": "success" },
+    {
+      "expect": {
+        "tasks": { "groceries": ["Milk", "Bread"] },
+        "pending": 0,
+        "stuck": 1,
+        "cursor": { "groceries": 2 },
+        "server": { "changes": { "groceries": 2 } }
+      }
+    }
+  ]
+}
