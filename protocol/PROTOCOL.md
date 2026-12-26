@@ -313,35 +313,68 @@ expires with the same 15 minutes as a magic link, and can never be redeemed as a
 Types in `src/push.ts`. The enforceable rule is
 [M1](../docs/CODE_STANDARD.md#standard-m1), and it is a `(SYNC)` one.
 
-A push is a **hint to sync**, not a message and not a transport. The server sends it as an FCM
-**data** message — never a `notification` payload — and the payload is exactly three keys:
+A push is a **hint to sync**, not a message and not a transport. The payload is exactly three
+keys:
 
 ```json
 { "type": "sync", "listId": "01936b2a-4c3d-7e8f-9a0b-1c2d3e4f5a6b", "seq": "7" }
 ```
 
-No task title, no list name, no note body, ever. Google's servers are as much "outside this
-system" as a log aggregator is, so the same rule applies as to logging (D4). On receipt the
-client runs a normal sync and reads Room; anything it puts on screen is composed from local
-data afterwards, never from the payload.
+No task title, no list name, no note body, ever. Google's and Apple's servers are as much
+"outside this system" as a log aggregator is, so the same rule applies as to logging (D4). On
+receipt the client runs a normal sync and reads its own replica; anything it puts on screen is
+composed from local data afterwards, never from the payload.
+
+**To Android** the server sends it as an FCM **data** message — never a `notification`
+payload (ADR 0003).
+
+**To an iPhone** it sends it through APNs as a **background** push (ADR 0023). APNs requires
+its own `aps` dictionary in every push, so the same three keys travel beside it:
+
+```json
+{
+  "aps": { "content-available": 1 },
+  "type": "sync",
+  "listId": "01936b2a-4c3d-7e8f-9a0b-1c2d3e4f5a6b",
+  "seq": "7"
+}
+```
+
+`content-available` is the whole of `aps`. There is no `alert`, `badge` or `sound`, which is
+the APNs form of "data only": the push wakes the app and shows nothing.
 
 `seq` is a **decimal string**. FCM's `data` field is `map<string, string>` at the API level,
 so a JSON number cannot travel in it. That is an encoding constraint on one field, not a
-relaxation of M1 — the key set is unchanged, and `fixtures/push/sync-wake.json` pins both.
+relaxation of M1 — the key set is unchanged. APNs could carry a number and carries the same
+string, so the hint is one shape on both. `fixtures/push/sync-wake.json` and
+`fixtures/push/sync-wake-apns.json` pin both, and a test holds them to the same three values.
 
 The client does not act on `listId` or `seq` beyond logging them: a wake drains the outbox and
 catches up **every** list, so the two fields describe what happened rather than deciding what
-to do. That is also why every pending wake collapses to one on FCM's side.
+to do. That is also why every pending wake collapses to one on the push service's side.
 
-Delivery is best-effort by design. A dropped push means a list is late, not wrong — the
-half-hourly `WorkManager` sync is the floor under it (H3.12).
+Delivery is best-effort by design. A dropped push means a list is late, not wrong. On Android
+the half-hourly `WorkManager` sync is the floor under it (H3.12); on an iPhone the floor is
+the system's background refresh, which runs when the system chooses, and a sync every time the
+app comes to the front. Apple delivers a background push less reliably than Google delivers a
+data message: it may be held back, and it is not delivered to an app the person has swiped
+away (ADR 0023).
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/devices/token` | access token | `RegisterDeviceRequest` — store this device's FCM token |
+| POST | `/devices/token` | access token | `RegisterDeviceRequest` — store this device's push token |
 
-The device the token is filed under comes from the access token's `deviceId` claim, not from
-the body: a client must not be able to register a push token against somebody else's device.
+The body is one of two shapes, never both (`fixtures/push/register-device-*.json`):
+
+- `{ "fcmToken": "…" }` from Android.
+- `{ "apnsToken": "…", "apnsEnvironment": "production" | "sandbox" }` from an iPhone. The token
+  is the device token as lowercase hex. The environment is which of Apple's two push services
+  issued it: `sandbox` for a build run from Xcode, `production` for TestFlight and the App
+  Store. A token only works on the service that issued it.
+
+A device that registers again replaces what it registered before. The device the token is
+filed under comes from the access token's `deviceId` claim, not from the body: a client must
+not be able to register a push token against somebody else's device.
 
 ## Account signals (ADR 0017)
 
@@ -429,8 +462,9 @@ Version 1 is not in `SUPPORTED_PROTOCOL_VERSIONS`; a client claiming it is told
 tombstoned task, unicode title, maximum-length title (exactly at the bound), and a conflicting
 update pair that ties on `serverTimestamp` so the device-id tiebreak is pinned down.
 `fixtures/messages/` holds one whole wire message per `type`, including an empty
-`catch-up-response`. `fixtures/push/` holds the wake payload, whose test asserts the *complete*
-key set rather than a subset — that assertion is how M1 fails a build instead of leaking.
+`catch-up-response`. `fixtures/push/` holds the wake payload as each push service carries it,
+whose test asserts the *complete* key set rather than a subset — that assertion is how M1 fails
+a build instead of leaking — and the two bodies of `POST /devices/token`.
 `fixtures/positions.json` holds the fractional-indexing vectors. `fixtures/auth/` holds
 plain-HTTP request/response bodies, each with its own shape check (the password requests of
 ADR 0019 among them). `fixtures/signals/` holds one

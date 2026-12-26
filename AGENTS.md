@@ -61,13 +61,15 @@ One repo, two runtimes, one contract:
 - `design/` — the colours and the words, once, and the generator that writes each client's
   files from them (ADR 0022). Nothing in it goes over the wire.
 
-- `ios/` — the iPhone app (ADR 0022). So far only its logic, `ios/DielysCore`: a Swift
-  package with the wire format, ordering, replica, outbox and sync, and no screens. See
-  `ios/AGENTS.md`.
+- `ios/` — the iPhone app (ADR 0022): Swift and SwiftUI. Its logic, storage, networking and
+  notifications are a Swift package, `ios/DielysCore`, tested on Linux and on a Mac. The app
+  around it (`ios/Dielys`, `ios/Dielys.xcodeproj`) is a shell with a placeholder screen that
+  has never run on a phone. See `ios/AGENTS.md`.
 
-The two clients are not at parity, and a change to one is not automatically owed to the
-other. As of ADR 0020: voice input is Android only; password sign-in and the account signal
-socket are web only. `docs/PLAN.md` says which way each is headed.
+The three clients are not at parity, and a change to one is not automatically owed to the
+others. [docs/PARITY.md](docs/PARITY.md) has a row for every feature and a column for each
+client, and lists the differences that are on purpose and the ones that look like accidents.
+Change it in the same commit as the feature. `docs/PLAN.md` says which way each is headed.
 
 ## Before you push
 
@@ -128,8 +130,11 @@ spend a runner minute on per commit. Push when the change is complete and testab
   for on `dielys.com` is redirected there with its path and query. The API answers on both.
   The one link that goes straight to `WEB_BASE_URL` is the set-password one, so that the
   Android app's `/magic` App Link never swallows it.
-- **FCM payloads carry no list content**, ever — data-only, `{type, listId, seq}`. See
-  [M1](docs/CODE_STANDARD.md#standard-m1). The account signal socket is held to the same rule
+- **A push carries no list content**, ever — data-only, `{type, listId, seq}`, to Android
+  through FCM and to an iPhone through Apple, where the same three keys sit beside the `aps`
+  envelope Apple requires and nothing is shown
+  ([ADR 0023](docs/adr/0023-apple-wake-push.md)). See [M1](docs/CODE_STANDARD.md#standard-m1).
+  The account signal socket is held to the same rule
   ([ADR 0017](docs/adr/0017-account-signal-socket.md)): a signal says what to pull, never what
   changed.
 - **Anything tagged (SYNC) in the standard is a hard line**, not a style preference. Relaxing

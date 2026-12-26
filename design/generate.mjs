@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LANGUAGES = ["en", "af"];
+// renderSwiftWords writes `pick(en, af)`: a third language changes its shape.
 const PLURAL_FORMS = ["one", "other"];
 const PARAM_TYPES = { text: "s", number: "d" };
 const NAME = /^[a-z][A-Za-z0-9]*$/;
@@ -207,6 +208,86 @@ export function renderAndroidColors(tokens) {
   ].join("\n");
 }
 
+const swiftColor = (hex, alpha = 1) => {
+  const digits = hex.slice(1);
+  return alpha === 1 ? `RGBA(0x${digits})` : `RGBA(0x${digits}, alpha: ${alpha})`;
+};
+
+function swiftRoles(tokens, scheme) {
+  const fields = Object.entries(tokens.roles).map(([role, schemes]) => {
+    const value = schemes[scheme];
+    const colour =
+      typeof value === "string"
+        ? `Palette.${value}`
+        : swiftColor(tokens.palette[value.color], value.alpha);
+    return `        ${role}: ${colour}`;
+  });
+  return fields.join(",\n");
+}
+
+/**
+ * `ios/DielysCore/Sources/DielysDesign/Tokens.swift`: the colours as plain
+ * numbers. The package has no SwiftUI in it (ADR 0022), so the app turns an
+ * `RGBA` into a colour it can draw with.
+ */
+export function renderSwiftTokens(tokens) {
+  const roles = Object.keys(tokens.roles);
+  return [
+    `// ${header("tokens.json")}`,
+    "",
+    "/// A colour as four numbers from 0 to 1. The app makes its own colour type from it.",
+    "public struct RGBA: Equatable, Sendable {",
+    "    public let red: Double",
+    "    public let green: Double",
+    "    public let blue: Double",
+    "    public let alpha: Double",
+    "",
+    "    /// From `0xRRGGBB`.",
+    "    public init(_ hex: UInt32, alpha: Double = 1) {",
+    "        red = Double((hex >> 16) & 0xFF) / 255",
+    "        green = Double((hex >> 8) & 0xFF) / 255",
+    "        blue = Double(hex & 0xFF) / 255",
+    "        self.alpha = alpha",
+    "    }",
+    "}",
+    "",
+    "/// Every colour the app uses, by name (ADR 0022).",
+    "public enum Palette {",
+    ...Object.entries(tokens.palette).map(
+      ([name, hex]) => `    public static let ${name} = ${swiftColor(hex)}`,
+    ),
+    "}",
+    "",
+    "/// What each colour is for. One value per scheme: `Roles.light` and `Roles.dark`.",
+    "public struct Roles: Equatable, Sendable {",
+    ...roles.map((role) => `    public let ${role}: RGBA`),
+    "",
+    "    public static let light = Roles(",
+    swiftRoles(tokens, "light"),
+    "    )",
+    "",
+    "    public static let dark = Roles(",
+    swiftRoles(tokens, "dark"),
+    "    )",
+    "}",
+    "",
+    "/// The colours a list can wear, in the order they are handed out.",
+    "public enum Accents {",
+    "    public static let all: [RGBA] = [",
+    ...tokens.accents.map((accent) => `        ${swiftColor(accent.hex)},  // ${accent.name}`),
+    "    ]",
+    "}",
+    "",
+    "/// Corner sizes the clients share, in points.",
+    "public enum Radii {",
+    ...Object.entries(tokens.radii).map(
+      ([name, size]) => `    public static let ${name}: Double = ${size}`,
+    ),
+    "}",
+    "",
+  ].join("\n");
+}
+
 // ---------------------------------------------------------------------------
 // Words
 
@@ -398,6 +479,135 @@ export function renderWebMessages(words, language) {
   ].join("\n");
 }
 
+/** Words Swift keeps for itself. A string named one of these could not be a property. */
+const SWIFT_KEYWORDS = new Set(
+  (
+    "associatedtype class deinit enum extension fileprivate func import init inout internal let " +
+    "open operator private precedencegroup protocol public rethrows static struct subscript " +
+    "typealias var break case catch continue default defer do else fallthrough for guard if in " +
+    "repeat return throw switch where while Any as await false is nil self Self super throws " +
+    "true try language pick"
+  ).split(" "),
+);
+
+/** `auth_delivered_message` and `signin.delivered` both become camelCase. */
+export const swiftName = (name) =>
+  name.replace(/[_.-]+([A-Za-z0-9])/g, (_, letter) => letter.toUpperCase());
+
+/** A Swift string literal, with each `{name}` an interpolation of that argument. */
+export function swiftString(text) {
+  const body = text
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, "\\n")
+    .replace(PLACEHOLDER, (_, name) => `\\(${name})`);
+  return `"${body}"`;
+}
+
+/**
+ * The strings the iPhone app gets, as `[name, entry]` pairs.
+ *
+ * Every entry, under its Android name, or its web key when it has no Android
+ * name. Where the two clients word the same thing differently and the names
+ * meet (`help_lists_body` and `help.listsBody`), the Android wording is the
+ * one kept: an iPhone is a phone, and that wording says "tap", not "click".
+ */
+export function swiftWords(words) {
+  const named = new Map();
+  for (const entry of words.words) {
+    for (const name of asList(entry.android)) named.set(swiftName(name), entry);
+  }
+  for (const entry of words.words) {
+    if (asList(entry.android).length > 0) continue;
+    for (const key of asList(entry.web)) {
+      const name = swiftName(key);
+      if (!named.has(name)) named.set(name, entry);
+    }
+  }
+  for (const name of named.keys()) {
+    if (!NAME.test(name) || SWIFT_KEYWORDS.has(name)) {
+      throw new Error(`words.json: "${name}" cannot be a Swift name`);
+    }
+  }
+  return named;
+}
+
+function swiftMember(name, entry) {
+  const lines = [];
+  if (entry.note !== undefined) lines.push(`    /// ${entry.note}`);
+  if (entry.text !== undefined) {
+    lines.push(`    public var ${name}: String { ${swiftString(entry.text)} }`);
+    return lines;
+  }
+  const both = (form) => {
+    const [en, af] = LANGUAGES.map((language) => {
+      const value = entry[language];
+      return swiftString(form === null ? value : value[form]);
+    });
+    return `pick(\n            ${en},\n            ${af}\n        )`;
+  };
+  if (isPlural(entry)) {
+    // English and Afrikaans count alike: one, and everything else.
+    lines.push(
+      `    public func ${name}(_ n: Int) -> String {`,
+      `        n == 1`,
+      `            ? ${both("one").replace(/\n {8}/g, "\n            ")}`,
+      `            : ${both("other").replace(/\n {8}/g, "\n            ")}`,
+      "    }",
+    );
+    return lines;
+  }
+  const params = Object.entries(entry.params ?? {});
+  if (params.length === 0) {
+    lines.push(`    public var ${name}: String {`, `        ${both(null)}`, "    }");
+    return lines;
+  }
+  const signature = params
+    .map(([param, type]) => `${param}: ${type === "number" ? "Int" : "String"}`)
+    .join(", ");
+  lines.push(
+    `    public func ${name}(${signature}) -> String {`,
+    `        ${both(null)}`,
+    "    }",
+  );
+  return lines;
+}
+
+/**
+ * `ios/DielysCore/Sources/DielysDesign/Words.swift`: every string as a
+ * property or a function of `Words`, so a missing argument or a string that no
+ * longer exists is a compile error, on Linux as on a Mac.
+ */
+export function renderSwiftWords(words) {
+  const members = [...swiftWords(words)].flatMap(([name, entry]) => [
+    "",
+    ...swiftMember(name, entry),
+  ]);
+  return [
+    `// ${header("words.json")}`,
+    "",
+    "/// The languages the app speaks.",
+    "public enum Language: String, CaseIterable, Sendable {",
+    ...LANGUAGES.map((language) => `    case ${language}`),
+    "}",
+    "",
+    "/// Everything the app says, in one language. `Words(.af).actionSave`.",
+    "public struct Words: Equatable, Sendable {",
+    "    public let language: Language",
+    "",
+    "    public init(_ language: Language) {",
+    "        self.language = language",
+    "    }",
+    "",
+    "    private func pick(_ en: String, _ af: String) -> String {",
+    "        language == .af ? af : en",
+    "    }",
+    ...members,
+    "}",
+    "",
+  ].join("\n");
+}
+
 // ---------------------------------------------------------------------------
 // Files
 
@@ -416,6 +626,8 @@ export function outputs(tokens, words) {
     ["web/src/i18n/messages/en.ts", renderWebMessages(words, "en")],
     ["web/src/i18n/messages/af.ts", renderWebMessages(words, "af")],
     ["server/src/email/palette.ts", renderEmailPalette(tokens)],
+    ["ios/DielysCore/Sources/DielysDesign/Tokens.swift", renderSwiftTokens(tokens)],
+    ["ios/DielysCore/Sources/DielysDesign/Words.swift", renderSwiftWords(words)],
   ].map(([path, content]) => ({ path, content }));
 }
 

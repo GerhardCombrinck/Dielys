@@ -15,7 +15,12 @@ import {
   type VerifyMagicCodeRequest,
   type WsTicketResponse,
 } from "../src/auth.js";
-import { PUSH_TYPE_SYNC } from "../src/push.js";
+import {
+  APNS_ENVIRONMENTS,
+  MAX_APNS_TOKEN_LENGTH,
+  MAX_FCM_TOKEN_LENGTH,
+  PUSH_TYPE_SYNC,
+} from "../src/push.js";
 import {
   type AccountSignal,
   SIGNAL_LIST_CHANGED,
@@ -89,28 +94,94 @@ describe("protocol fixtures round-trip (F4)", () => {
 
 /**
  * M1 is the one payload contract in this protocol that is about what must
- * *not* be there. The key list below is the whole rule: a wake push carries
+ * *not* be there. The key lists below are the whole rule: a wake push carries
  * three keys, and a task title added to it would fail here rather than reach
- * Google's servers.
+ * Google's or Apple's servers.
  */
 describe("wake push fixtures carry nothing but a hint to sync (M1)", () => {
-  it("has a fixture", () => {
-    expect(pushFixtures.length).toBeGreaterThan(0);
+  // Every fixture in `push/` is one of these or a registration, below: a file
+  // that is neither fails the last test here.
+  const wakeFixtures = pushFixtures.filter((f) => f.file.startsWith("sync-wake"));
+
+  it("has a fixture for each push service", () => {
+    expect(wakeFixtures.map((f) => f.file).sort()).toEqual([
+      "sync-wake-apns.json",
+      "sync-wake.json",
+    ]);
   });
 
-  for (const { file, parsed } of pushFixtures) {
+  for (const { file, parsed } of wakeFixtures) {
     it(file, () => {
       expect(isRecord(parsed)).toBe(true);
-      const payload = parsed as Record<string, unknown>;
+      const payload = { ...(parsed as Record<string, unknown>) };
+
+      if (file === "sync-wake-apns.json") {
+        // Apple's own envelope (ADR 0023), and nothing in it but the flag that
+        // makes this a background push: no alert, no badge, no sound.
+        expect(payload.aps).toEqual({ "content-available": 1 });
+        delete payload.aps;
+      }
+
       expect(Object.keys(payload).sort()).toEqual(["listId", "seq", "type"]);
       expect(payload.type).toBe(PUSH_TYPE_SYNC);
       expect(typeof payload.listId).toBe("string");
       // FCM's `data` is map<string, string> — a JSON number cannot travel in
-      // it, so `seq` is a decimal string the client parses back.
+      // it, so `seq` is a decimal string the client parses back. APNs carries
+      // the same string, so the hint is one shape on both.
       expect(typeof payload.seq).toBe("string");
       expect(Number.isSafeInteger(Number(payload.seq))).toBe(true);
     });
   }
+
+  it("the two services carry the same hint", () => {
+    const [apns, fcm] = ["sync-wake-apns.json", "sync-wake.json"].map((name) => {
+      const found = wakeFixtures.find((f) => f.file === name);
+      const { aps: _aps, ...hint } = (found?.parsed ?? {}) as Record<string, unknown>;
+      return hint;
+    });
+    expect(apns).toEqual(fcm);
+  });
+});
+
+/**
+ * `POST /devices/token`: one of two shapes, never both, and neither with a
+ * device id in it — the device is the one the access token names (M2).
+ */
+describe("device registration fixtures name a token and nothing else (M2)", () => {
+  const registrations = pushFixtures.filter((f) => f.file.startsWith("register-device"));
+
+  it("has a fixture for each push service", () => {
+    expect(registrations.map((f) => f.file).sort()).toEqual([
+      "register-device-apns.json",
+      "register-device-fcm.json",
+    ]);
+  });
+
+  it("register-device-fcm.json", () => {
+    const body = registrations.find((f) => f.file === "register-device-fcm.json")?.parsed;
+    expect(isRecord(body)).toBe(true);
+    const request = body as Record<string, unknown>;
+    expect(Object.keys(request)).toEqual(["fcmToken"]);
+    expect(typeof request.fcmToken).toBe("string");
+    expect((request.fcmToken as string).length).toBeLessThanOrEqual(MAX_FCM_TOKEN_LENGTH);
+  });
+
+  it("register-device-apns.json", () => {
+    const body = registrations.find((f) => f.file === "register-device-apns.json")?.parsed;
+    expect(isRecord(body)).toBe(true);
+    const request = body as Record<string, unknown>;
+    expect(Object.keys(request).sort()).toEqual(["apnsEnvironment", "apnsToken"]);
+    expect(request.apnsToken).toMatch(/^([0-9a-f]{2})+$/);
+    expect((request.apnsToken as string).length).toBeLessThanOrEqual(MAX_APNS_TOKEN_LENGTH);
+    expect(APNS_ENVIRONMENTS).toContain(request.apnsEnvironment);
+  });
+
+  it("every file in push/ is a wake or a registration", () => {
+    const known = pushFixtures.filter(
+      (f) => f.file.startsWith("sync-wake") || f.file.startsWith("register-device"),
+    );
+    expect(known.length).toBe(pushFixtures.length);
+  });
 });
 
 /**

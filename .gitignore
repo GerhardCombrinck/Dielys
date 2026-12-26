@@ -30,6 +30,13 @@ android/captures/
 .gradle/
 build/
 
+# Swift / Xcode (ios/)
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
 # AI assistant local config
 .claude/
 .mcp.json

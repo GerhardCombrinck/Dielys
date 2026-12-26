@@ -41,6 +41,14 @@ declare global {
       JWT_SIGNING_KEY: string;
       ADMIN_TOKEN: string;
       FCM_SERVICE_ACCOUNT_JSON: string;
+      /**
+       * The Apple push key (ADR 0023), as one line of JSON:
+       * `{"team_id","key_id","private_key","topic"}`, where `private_key` is the
+       * contents of the `.p8` file and `topic` the app's bundle identifier.
+       * Absent means no iPhone is woken; like the FCM credential it is not
+       * fail-closed.
+       */
+      APNS_KEY_JSON?: string;
       /** Brevo transactional API key (ADR 0005). Absent means /auth/magic/* is
        * disabled — see isUsableEmailConfig in index.ts. */
       BREVO_API_KEY: string;

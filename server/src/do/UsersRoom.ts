@@ -11,6 +11,7 @@ import {
   type MembershipRole,
   NOTIFY_EVENTS,
   type NotifyEvent,
+  type RegisterDeviceRequest,
   SIGNAL_LIST_CHANGED,
   SIGNAL_MEMBERSHIPS_CHANGED,
   type SyncSettings,
@@ -60,6 +61,7 @@ import {
   sendPasswordSetNotice,
 } from "../email/brevo.js";
 import { log } from "../lib/log.js";
+import { type ApnsKey, ApnsSender, type ApnsTarget, parseApnsKey } from "../push/apns.js";
 import {
   FcmSender,
   parseServiceAccount,
@@ -72,8 +74,10 @@ import {
   addVoiceCorrectionSubmission,
   countListMembers,
   countUsers,
+  type DeviceRow,
   deleteAccountDeletionRequest,
   deleteAccountDeletionRequestsForUser,
+  deleteApnsProviderToken,
   deleteDevice,
   deleteDevicesForUser,
   deleteExpiredAccountDeletionRequests,
@@ -102,6 +106,7 @@ import {
   selectAccountDeletionRequest,
   selectAccountsNewestFirst,
   selectAllMemberships,
+  selectApnsProviderToken,
   selectDevicesForList,
   selectDistinctListIds,
   selectListMembers,
@@ -126,6 +131,7 @@ import {
   updateMembershipRole,
   updateSyncSettings,
   updateUserPassword,
+  upsertApnsProviderToken,
   upsertDevice,
   upsertRateLimit,
 } from "../storage/users.js";
@@ -225,6 +231,10 @@ export class UsersRoom extends DurableObject {
    */
   private sender: FcmSender | null = null;
   private senderResolved = false;
+  /** The same for iPhones (ADR 0023): null until the first push, and null
+   * forever on a deployment with no `APNS_KEY_JSON`. */
+  private appleSender: ApnsSender | null = null;
+  private appleSenderResolved = false;
   /** Same lazy-resolve shape as [fcm] — see its comment. Null on a deployment
    * with no EMAIL_FROM configured, which is what makes /auth/magic/* fail
    * closed (ADR 0005): the Worker checks this before ever calling
@@ -1461,15 +1471,27 @@ export class UsersRoom extends DurableObject {
   async registerDevice(
     userId: string,
     deviceId: string,
-    fcmToken: string,
+    registration: RegisterDeviceRequest,
     now: number,
   ): Promise<void> {
+    // Which service the token is from is decided by which field carried it
+    // (ADR 0023). Validation has already refused a body with both.
+    const device: DeviceRow =
+      "apnsToken" in registration
+        ? {
+            deviceId,
+            userId,
+            token: registration.apnsToken,
+            service: "apns",
+            apnsEnvironment: registration.apnsEnvironment,
+          }
+        : { deviceId, userId, token: registration.fcmToken, service: "fcm", apnsEnvironment: null };
     this.ctx.storage.transactionSync(() => {
-      upsertDevice(this.sql, { deviceId, userId, fcmToken }, new Date(now).toISOString());
+      upsertDevice(this.sql, device, new Date(now).toISOString());
     });
     // The token is the address of somebody's phone. Log that one exists, never
     // what it is (D4).
-    log("info", "usersroom.device.registered", { userId, deviceId });
+    log("info", "usersroom.device.registered", { userId, deviceId, service: device.service });
   }
 
   /** Every registered device on this list. Not an authorization check — see
@@ -1525,36 +1547,63 @@ export class UsersRoom extends DurableObject {
       );
     }
 
-    const sender = this.fcm();
-    if (sender === null) return;
+    const google = this.fcm();
+    const apple = this.apns();
+    if (google === null && apple === null) return;
 
-    const targets: WakeTarget[] = planWake(
-      selectDevicesForList(this.sql, listId),
-      already,
-      authorUserId,
-      MAX_WAKE_TARGETS,
+    // A device whose push service this deployment has no credential for cannot
+    // be woken, and must not use up a place under the cap.
+    const reachable = selectDevicesForList(this.sql, listId).filter((device) =>
+      device.service === "apns" ? apple !== null : google !== null,
     );
+    const planned = planWake(reachable, already, authorUserId, MAX_WAKE_TARGETS);
 
     // Logged on both sides of the decision, because a successful send says
     // nothing on its own: without this, "no wake in the log" cannot be told
     // apart from "every member device was already connected", and the two have
     // opposite meanings when a phone did not hear about a change.
-    if (targets.length === 0) {
+    if (planned.length === 0) {
       log("info", "usersroom.wake.skipped", { listId, seq, connected: already.size });
       return;
+    }
+
+    const androids: WakeTarget[] = [];
+    const iphones: ApnsTarget[] = [];
+    for (const target of planned) {
+      if (target.service === "apns") {
+        iphones.push({
+          deviceId: target.deviceId,
+          token: target.token,
+          environment: target.apnsEnvironment ?? "production",
+        });
+      } else {
+        androids.push({
+          deviceId: target.deviceId,
+          fcmToken: target.token,
+          priority: target.priority,
+        });
+      }
     }
 
     log("info", "usersroom.wake.sent", {
       listId,
       seq,
-      count: targets.length,
-      high: targets.filter((target) => target.priority === "high").length,
+      count: planned.length,
+      high: planned.filter((target) => target.priority === "high").length,
+      apns: iphones.length,
     });
 
+    const payload = wakeData(listId, seq);
+    const now = Date.now();
+    const sends: Promise<string[]>[] = [];
+    if (google !== null) sends.push(google.wake(androids, payload, now));
+    if (apple !== null) sends.push(apple.wake(iphones, payload, now));
+
     this.ctx.waitUntil(
-      sender.wake(targets, wakeData(listId, seq), Date.now()).then((gone) => {
+      Promise.all(sends).then((results) => {
         // An uninstalled app keeps its row otherwise, and every later write
         // pays a round trip to be told the same thing again.
+        const gone = results.flat();
         if (gone.length === 0) return;
         this.ctx.storage.transactionSync(() => {
           for (const deviceId of gone) deleteDevice(this.sql, deviceId);
@@ -1578,6 +1627,30 @@ export class UsersRoom extends DurableObject {
       }
     }
     return this.sender;
+  }
+
+  /**
+   * The sender for iPhones, built once per instance like [fcm] (ADR 0023).
+   *
+   * The token it signs in to Apple with is kept in this object's storage, not
+   * in the sender: this object is evicted between writes, and Apple refuses a
+   * sender that turns up with a new token every few minutes.
+   */
+  private apns(): ApnsSender | null {
+    if (!this.appleSenderResolved) {
+      this.appleSenderResolved = true;
+      const key: ApnsKey | null = parseApnsKey(this.env.APNS_KEY_JSON);
+      if (key === null) {
+        log("info", "usersroom.push.apns-disabled", {});
+      } else {
+        this.appleSender = new ApnsSender(key, {
+          load: () => selectApnsProviderToken(this.sql),
+          save: (entry) => upsertApnsProviderToken(this.sql, entry),
+          clear: () => deleteApnsProviderToken(this.sql),
+        });
+      }
+    }
+    return this.appleSender;
   }
 
   /** Built once per instance, mirroring [fcm]. Unlike FCM, an unconfigured

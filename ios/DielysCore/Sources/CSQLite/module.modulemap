@@ -1,0 +1,7 @@
+// The system's own SQLite, on every platform: the iOS and macOS SDKs ship it,
+// and on Linux it is the `libsqlite3-dev` package (ios/Dockerfile).
+module CSQLite [system] {
+    header "shim.h"
+    link "sqlite3"
+    export *
+}

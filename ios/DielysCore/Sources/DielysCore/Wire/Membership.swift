@@ -2,8 +2,8 @@
 // what it wants to be told about. The Swift reading of the membership types in
 // `protocol/src/auth.ts`, and of the account signals in `protocol/src/signal.ts`.
 //
-// Sign-in, invites and the member list are in the same contract file and are
-// not here yet: they come with the screens that use them.
+// Sign-in, invites and the member list are in the same contract file, and in
+// `Auth.swift` here.
 
 public enum MembershipRole: String, Codable, Sendable {
     case owner

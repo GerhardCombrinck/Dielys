@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push (ADR 0023). Xcode signs a build for the App Store or TestFlight
+	     with `production` in place of this, whatever is written here. -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

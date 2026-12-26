@@ -11,8 +11,17 @@ const owner = "user-owner";
 const partner = "user-partner";
 
 function device(deviceId: string, userId: string, notify: boolean): WakeCandidate {
-  return { deviceId, userId, fcmToken: `token-${deviceId}`, notify };
+  return {
+    deviceId,
+    userId,
+    token: `token-${deviceId}`,
+    service: "fcm",
+    apnsEnvironment: null,
+    notify,
+  };
 }
+
+const fcm = { service: "fcm", apnsEnvironment: null } as const;
 
 describe("planWake", () => {
   it("leaves out every device that already heard over a socket (M2)", () => {
@@ -38,9 +47,9 @@ describe("planWake", () => {
     );
     expect(planned).toEqual([
       // Subscribed, but this is its own account's edit: nothing to show.
-      { deviceId: "owner-phone", fcmToken: "token-owner-phone", priority: "normal" },
-      { deviceId: "partner-phone", fcmToken: "token-partner-phone", priority: "high" },
-      { deviceId: "partner-tablet", fcmToken: "token-partner-tablet", priority: "high" },
+      { ...fcm, deviceId: "owner-phone", token: "token-owner-phone", priority: "normal" },
+      { ...fcm, deviceId: "partner-phone", token: "token-partner-phone", priority: "high" },
+      { ...fcm, deviceId: "partner-tablet", token: "token-partner-tablet", priority: "high" },
     ]);
   });
 
@@ -49,13 +58,35 @@ describe("planWake", () => {
     // not woken falls back to the half-hourly floor (H3.12).
     const planned = planWake([device("partner-phone", partner, false)], new Set(), owner, 32);
     expect(planned).toEqual([
-      { deviceId: "partner-phone", fcmToken: "token-partner-phone", priority: "normal" },
+      { ...fcm, deviceId: "partner-phone", token: "token-partner-phone", priority: "normal" },
     ]);
   });
 
   it("treats an unknown author as nobody, so a subscriber still gets high", () => {
     const planned = planWake([device("partner-phone", partner, true)], new Set(), null, 32);
     expect(planned[0]?.priority).toBe("high");
+  });
+
+  it("plans an iPhone the same way, and keeps which of Apple's services its token is from", () => {
+    const iphone: WakeCandidate = {
+      deviceId: "partner-iphone",
+      userId: partner,
+      token: "a1b2",
+      service: "apns",
+      apnsEnvironment: "sandbox",
+      notify: true,
+    };
+    expect(planWake([iphone], new Set(), owner, 32)).toEqual([
+      {
+        deviceId: "partner-iphone",
+        token: "a1b2",
+        service: "apns",
+        apnsEnvironment: "sandbox",
+        priority: "high",
+      },
+    ]);
+    // Already told over a socket: not woken as well (M2), whatever the phone.
+    expect(planWake([iphone], new Set(["partner-iphone"]), owner, 32)).toEqual([]);
   });
 
   it("stops at the cap", () => {

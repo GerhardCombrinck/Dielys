@@ -4,18 +4,26 @@
  * the reading and the sending around it.
  */
 
+import type { ApnsEnvironment } from "@dielys/protocol";
+
 /** One member device, as the fan-out query returns it. */
 export interface WakeCandidate {
   deviceId: string;
   userId: string;
-  fcmToken: string;
+  /** The push token, from the service `service` names (ADR 0023). */
+  token: string;
+  service: "fcm" | "apns";
+  /** Which of Apple's services issued an APNs token. Null for FCM. */
+  apnsEnvironment: ApnsEnvironment | null;
   /** Its account has a non-empty `notify` on the list. */
   notify: boolean;
 }
 
 export interface PlannedWake {
   deviceId: string;
-  fcmToken: string;
+  token: string;
+  service: "fcm" | "apns";
+  apnsEnvironment: ApnsEnvironment | null;
   priority: "high" | "normal";
 }
 
@@ -30,6 +38,9 @@ export interface PlannedWake {
  * that could not say) is nobody, so a subscriber still gets `high`: a
  * notification it then decides not to show costs less than one that arrives
  * late.
+ *
+ * The decision is the same for both push services. Only FCM can act on the
+ * priority: Apple sends every background push at its lowest (ADR 0023).
  */
 export function planWake(
   candidates: readonly WakeCandidate[],
@@ -42,7 +53,9 @@ export function planWake(
     .slice(0, max)
     .map((device) => ({
       deviceId: device.deviceId,
-      fcmToken: device.fcmToken,
+      token: device.token,
+      service: device.service,
+      apnsEnvironment: device.apnsEnvironment,
       priority: device.notify && device.userId !== authorUserId ? "high" : "normal",
     }));
 }
