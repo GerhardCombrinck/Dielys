@@ -111,8 +111,8 @@ fun AuthScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 // ic_launcher_foreground draws its "D" small within a padded 108dp
-                // adaptive-icon canvas: 28 of the 108 units tall. Everywhere else
-                // the logo is drawn, the D is 28 units in a 54-unit box
+                // adaptive-icon canvas: 36 of the 108 units tall. Everywhere else
+                // the logo is drawn, the D is 36 units in a 54-unit box
                 // (web/src/ui/logoMark.ts), so here the canvas is scaled until the
                 // same holds for this 64dp box — 64 x 108 / 54 = 128dp — and the
                 // box clips the rest away.

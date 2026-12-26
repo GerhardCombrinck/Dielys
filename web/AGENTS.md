@@ -251,7 +251,12 @@ full screen and starts with no signal.
 - **Which files are kept** is `src/sw/precache.ts`, from whatever the build produced. A new
   file in `public/` is kept unless that list leaves it out.
 - **The PNG icons are generated**, by `node web/tools/make-icons.mjs`, from the drawing in
-  `src/ui/logoMark.ts`. Change the mark there and run it again; don't edit the PNGs.
+  `src/ui/logoMark.ts`. Change the mark there and run it again; don't edit the PNGs. The same
+  run writes the iPhone app's icon into `ios/Dielys/Assets.xcassets/`. The mark is a D with a
+  list cut out of it: the rows are holes in one path, so they show whatever is behind the D.
+  `logoMark.test.ts` holds the static pages, the favicons and Android's launcher drawing to
+  the same path; the Play Store listing's graphics (`docs/play/graphics/`) are drawn by a
+  separate Python script and are not held to it.
 - **`src/domain/installAdvice.ts` decides what a visitor is told**: the Play Store link, the
   Home Screen steps (an iPhone or iPad in a browser), or nothing (already opened from a home
   screen). `ui/AppFooter.tsx` shows it, and the sign-in card hides its Play button to match.

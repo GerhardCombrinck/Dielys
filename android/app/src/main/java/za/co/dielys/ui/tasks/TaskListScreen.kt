@@ -1487,9 +1487,10 @@ private const val STAR_GLOW_ELEVATION = 8f
 
 private val ADD_BUTTON_SIZE = 52.dp
 
-/** Same ratio as the "D" badge on AuthScreen.kt: the launcher icon's padded
- *  canvas needs about 1.8x the button size to crop tightly to the mark. */
-private const val ADD_BUTTON_LOGO_SCALE = 1.8125f
+/** How far past the button the launcher icon's padded canvas is scaled, so
+ *  that the D (36 of the canvas's 108 units) is 27dp tall in the 52dp button:
+ *  27 x 108 / 36 / 52. The web client's add button draws it the same size. */
+private const val ADD_BUTTON_LOGO_SCALE = 1.5577f
 
 /** An unstarred star's outline — dim enough not to read as starred. */
 private const val STAR_OUTLINE_ALPHA = 0.5f

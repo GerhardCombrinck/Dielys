@@ -1,7 +1,8 @@
 /**
- * Draws the PNG icons an installed web app needs, from the one drawing of the
- * mark in `src/ui/logoMark.ts`, so the D keeps the same share of its box here
- * as everywhere else (`src/ui/logoMark.test.ts` holds the SVG copies to it).
+ * Draws the PNG icons an installed web app needs, and the iPhone app's icon,
+ * from the one drawing of the mark in `src/ui/logoMark.ts`, so the D keeps the
+ * same share of its box here as everywhere else (`src/ui/logoMark.test.ts`
+ * holds the SVG copies to it).
  *
  * Run by hand when the mark changes; the output is committed:
  *
@@ -14,7 +15,9 @@
  * Two shapes:
  * - "any": the rounded box on a transparent square, for a desktop shortcut.
  * - full bleed: navy to every edge, for the icons a phone cuts to its own
- *   shape (`apple-touch-icon.png` on an iPhone, `maskable` on Android).
+ *   shape (`apple-touch-icon.png` on an iPhone, `maskable` on Android, and the
+ *   iPhone app's own icon in `ios/`, which is also written without an alpha
+ *   channel because the App Store refuses an icon that has one).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,20 +29,23 @@ const NAVY = [0x1b, 0x2a, 0x4a];
 const WHITE = [0xff, 0xff, 0xff];
 /** Sub-samples per pixel side. 4 gives 16 levels of edge coverage. */
 const SAMPLES = 4;
-const CURVE_STEPS = 32;
+const CURVE_STEPS = 96;
 
 const [viewX, viewY, viewSize] = MARK_VIEW_BOX.split(" ").map(Number);
 
-/** Flattens the path commands the mark uses (M, C, h, a, z) to one polygon. */
+/** Flattens the path commands the mark uses (M, C, h, a, z) to polygons, one
+ * for each part of the path that starts with an M: the D, then each hole. */
 function flatten(path) {
-  const points = [];
+  const polygons = [];
+  let points = [];
   let x = 0;
   let y = 0;
   for (const [, command, rest] of path.matchAll(/([MCahz])([^MCahz]*)/g)) {
     const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number);
     if (command === "M") {
       [x, y] = n;
-      points.push([x, y]);
+      points = [[x, y]];
+      polygons.push(points);
     } else if (command === "h") {
       x += n[0];
       points.push([x, y]);
@@ -88,23 +94,26 @@ function flatten(path) {
       y = endY;
     }
   }
-  return points;
+  return polygons;
 }
 
-/** How much of each pixel the polygon covers, 0 to 1, for a `size` square
- * showing the mark's view box. */
-function coverage(polygon, size) {
+/** How much of each pixel the polygons cover, 0 to 1, for a `size` square
+ * showing the mark's view box. A point inside an odd number of them is
+ * covered, so a polygon inside another is a hole in it. */
+function coverage(polygons, size) {
   const scale = size / viewSize;
   const cover = new Float32Array(size * size);
   const rows = size * SAMPLES;
   for (let row = 0; row < rows; row++) {
     const y = viewY + (row + 0.5) / SAMPLES / scale;
     const crossings = [];
-    for (let i = 0; i < polygon.length; i++) {
-      const [ax, ay] = polygon[i];
-      const [bx, by] = polygon[(i + 1) % polygon.length];
-      if (ay <= y === by <= y) continue;
-      crossings.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+    for (const polygon of polygons) {
+      for (let i = 0; i < polygon.length; i++) {
+        const [ax, ay] = polygon[i];
+        const [bx, by] = polygon[(i + 1) % polygon.length];
+        if (ay <= y === by <= y) continue;
+        crossings.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+      }
     }
     crossings.sort((a, b) => a - b);
     for (let i = 0; i + 1 < crossings.length; i += 2) {
@@ -128,16 +137,25 @@ function chunk(type, data) {
   return out;
 }
 
-/** An 8-bit RGBA PNG. `rgba` is `size * size * 4` bytes, straight alpha. */
-function png(size, rgba) {
+/** An 8-bit PNG. `rgba` is `size * size * 4` bytes, straight alpha. With
+ * `opaque` the alpha is left out of the file altogether (colour type 2). */
+function png(size, rgba, opaque = false) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
-  header.set([8, 6, 0, 0, 0], 8);
-  const lines = Buffer.alloc((size * 4 + 1) * size);
+  header.set([8, opaque ? 2 : 6, 0, 0, 0], 8);
+  const bytes = opaque ? 3 : 4;
+  const lines = Buffer.alloc((size * bytes + 1) * size);
   for (let row = 0; row < size; row++) {
     // Filter type 0 (none) at the head of each line.
-    rgba.copy(lines, row * (size * 4 + 1) + 1, row * size * 4, (row + 1) * size * 4);
+    const line = row * (size * bytes + 1) + 1;
+    if (!opaque) {
+      rgba.copy(lines, line, row * size * 4, (row + 1) * size * 4);
+      continue;
+    }
+    for (let column = 0; column < size; column++) {
+      rgba.copy(lines, line + column * 3, (row * size + column) * 4, (row * size + column) * 4 + 3);
+    }
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -147,7 +165,7 @@ function png(size, rgba) {
   ]);
 }
 
-function draw(size, fullBleed) {
+function draw(size, fullBleed, opaque = false) {
   const glyph = coverage(flatten(MARK_GLYPH), size);
   const box = fullBleed ? null : coverage(flatten(MARK_OUTLINE), size);
   const rgba = Buffer.alloc(size * size * 4);
@@ -158,10 +176,11 @@ function draw(size, fullBleed) {
     }
     rgba[i * 4 + 3] = Math.round((box === null ? 1 : box[i]) * 255);
   }
-  return png(size, rgba);
+  return png(size, rgba, opaque);
 }
 
-const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+const webDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const publicDir = join(webDir, "public");
 mkdirSync(join(publicDir, "icons"), { recursive: true });
 for (const [file, size, fullBleed] of [
   ["apple-touch-icon.png", 180, true],
@@ -172,3 +191,10 @@ for (const [file, size, fullBleed] of [
   writeFileSync(join(publicDir, file), draw(size, fullBleed));
   console.log(`wrote public/${file} (${size}x${size})`);
 }
+
+// The iPhone app's icon: one 1024-pixel square, which Xcode scales to every
+// size a phone asks for and iOS cuts to its own shape.
+const appIcon = join(webDir, "..", "ios", "Dielys", "Assets.xcassets", "AppIcon.appiconset");
+mkdirSync(appIcon, { recursive: true });
+writeFileSync(join(appIcon, "icon-1024.png"), draw(1024, true, true));
+console.log("wrote ios/Dielys/Assets.xcassets/AppIcon.appiconset/icon-1024.png (1024x1024)");

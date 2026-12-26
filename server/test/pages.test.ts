@@ -141,7 +141,7 @@ describe("the public site and the web client share a Worker (ADR 0018)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     const body = await response.text();
-    expect(body).toContain("One list the whole household can see.");
+    expect(body).toContain("The shared list that updates as you shop.");
     expect(body).not.toContain('<div id="root">');
     // Both ways in: the store, and the web client on its own host.
     expect(body).toContain('href="https://play.google.com/store/apps/details?id=za.co.dielys"');
