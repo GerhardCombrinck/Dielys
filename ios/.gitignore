@@ -1,0 +1,3 @@
+# SwiftPM's build output and its editor state
+.build/
+.swiftpm/

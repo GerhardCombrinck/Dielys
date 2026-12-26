@@ -119,6 +119,8 @@ Dielys/
 │   ├── fixtures/                    ← [F4] Golden JSON, shared by both sides
 │   └── PROTOCOL.md
 ├── design/                          ← Colours and words, once; generates each client's files (ADR 0022)
+├── ios/                             ← The iPhone app (ADR 0022)
+│   └── DielysCore/                  ← Its logic as a Swift package: no screens, Foundation only
 ├── docs/
 │   ├── adr/                         ← [K3] Architecture Decision Records
 │   ├── CODE_STANDARD.md             ← this file

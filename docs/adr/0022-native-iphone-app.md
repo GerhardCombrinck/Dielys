@@ -46,9 +46,9 @@ other two: local-first, with its own replica and outbox, consuming `protocol/`.
   real iPhone through TestFlight.
 - **Its logic is a Swift package apart from its screens**: wire format, ordering, replica,
   outbox and sync, with no SwiftUI and no UIKit in it. That is the same line `domain/` draws on
-  the other two clients, and it lets the logic be tested without building the app. Whether that
-  package builds and tests on the Windows machine this repo is developed on is still to be
-  tried.
+  the other two clients, and it lets the logic be tested without building the app. It was not
+  known when this was decided whether that package could be built and tested on the Windows
+  machine this repo is developed on. It can, on Linux in Docker: see `ios/AGENTS.md`.
 - **It needs Apple's developer programme** before a build can be signed. Nothing before the
   first screen does.
 

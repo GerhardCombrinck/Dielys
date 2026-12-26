@@ -15,7 +15,7 @@ dependencies, zero dev dependencies beyond TypeScript and Vitest (CODE_STANDARD.
   assert a byte-identical round trip.
 - `fixtures/scenarios/` is the one directory that is not wire format: offline behaviour every
   client must show, played by a runner in each client (`web/src/data/scenarios.test.ts`,
-  Android's `SharedScenariosTest`). Its step vocabulary is `src/scenario.ts`; a new kind of
+  Android's `SharedScenariosTest`, and `ScenarioTests.swift` in `ios/DielysCore`). Its step vocabulary is `src/scenario.ts`; a new kind of
   step is added there, in `test/scenarios.test.ts`, in `PROTOCOL.md` and in **every** runner
   in the same change, or a runner throws on it. See `PROTOCOL.md`, "Client scenarios".
 - Bumping `PROTOCOL_VERSION` (`src/version.ts`) is a breaking-change signal — see F2. Don't

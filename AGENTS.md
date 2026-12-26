@@ -61,8 +61,9 @@ One repo, two runtimes, one contract:
 - `design/` — the colours and the words, once, and the generator that writes each client's
   files from them (ADR 0022). Nothing in it goes over the wire.
 
-A native iPhone app (`ios/`, Swift) is decided and not started:
-[ADR 0022](docs/adr/0022-native-iphone-app.md).
+- `ios/` — the iPhone app (ADR 0022). So far only its logic, `ios/DielysCore`: a Swift
+  package with the wire format, ordering, replica, outbox and sync, and no screens. See
+  `ios/AGENTS.md`.
 
 The two clients are not at parity, and a change to one is not automatically owed to the
 other. As of ADR 0020: voice input is Android only; password sign-in and the account signal
@@ -193,7 +194,7 @@ spend a runner minute on per commit. Push when the change is complete and testab
 - `docs/adr/` — decisions already made; read before re-proposing an alternative.
 - `protocol/PROTOCOL.md` — every route and message on the wire.
 - The folder notes: `android/AGENTS.md`, `android/.../data/sync/AGENTS.md`,
-  `design/AGENTS.md`, `protocol/AGENTS.md`, `scripts/AGENTS.md`,
+  `design/AGENTS.md`, `ios/AGENTS.md`, `protocol/AGENTS.md`, `scripts/AGENTS.md`,
   `server/migrations/AGENTS.md`, `web/AGENTS.md`.
 - `docs/play/README.md` — the Play Store listing, its data-safety answers and the review
   account.

@@ -15,6 +15,8 @@ Index of folder-level notes — read the one for the folder you are about to cha
   `create-user.ts`: what each proves, what it needs and what it writes.
 - [design/AGENTS.md](design/AGENTS.md) — the one source for colours and words, and the
   generator that writes each client's files from it. Never edit a generated file.
+- [ios/AGENTS.md](ios/AGENTS.md) — the iPhone app's logic package: how to run Swift without a
+  Mac, what is ported and what is not, and the rules that keep it testable off a phone.
 - [web/AGENTS.md](web/AGENTS.md) — the web client: local replica and outbox, the account
   signal socket, sign-in by email or password, and how it is deployed.
 

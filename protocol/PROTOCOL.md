@@ -471,8 +471,11 @@ Rules for a runner:
   and then by id. That is the order of the data, not of any screen: a screen may group
   starred or ticked tasks its own way.
 - Ids minted in a row must sort in the order they were made, so that a tie on position does
-  not depend on how fast the test ran. Both runners use a clock that steps a millisecond per
+  not depend on how fast the test ran. Every runner uses a clock that steps a millisecond per
   read.
+
+There are three runners: `web/src/data/scenarios.test.ts`, Android's `SharedScenariosTest`
+and `ScenarioTests.swift` in `ios/DielysCore`.
 
 A scenario that passes on one client and fails on another is a difference between the
 clients. Do not loosen the scenario to make it pass: decide which client is right, write that

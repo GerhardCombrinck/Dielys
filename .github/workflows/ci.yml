@@ -81,6 +81,26 @@ jobs:
         env: { DIELYS_TEST_TIMEOUT: '150' }
         timeout-minutes: 10
 
+  # The iPhone app's logic package (ADR 0022). It has no SwiftUI or UIKit in
+  # it, so it is tested on Linux in the image scripts/swift.sh uses locally
+  # (change the two together), and again on a Mac, where Foundation is Apple's
+  # own rather than the open-source one.
+  ios-core:
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test
+        working-directory: ios/DielysCore
+
+  ios-core-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - run: swift test
+        working-directory: ios/DielysCore
+
   android:
     runs-on: ubuntu-latest
     steps:

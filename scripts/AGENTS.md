@@ -9,6 +9,7 @@ Utility and maintenance scripts. POSIX `sh` or Node only — CI runs on Linux
 | `node-tests.sh`   | Runs one node component's tests, bounded and retried past [workers-sdk#15498](https://github.com/cloudflare/workers-sdk/issues/15498). Called by `verify.sh` and by `ci.yml`. | No |
 | `build-web-public.sh` | Builds `web/` and merges it into `server/public/` (gitignored) with `server/public-static/` — what `server/`'s Worker actually deploys as its static assets. Called by `verify.sh`, `ci.yml`'s `server` job, and `deploy-server.yml`. | No |
 | `check-r8-keeps.sh` | Fails if R8 dropped a class or constructor the release build only reaches by reflection (WorkManager's InputMergers, `SyncWorker`, wire serializers). Reads `seeds.txt` after `assembleRelease`. Called by `verify.sh` and `ci.yml`. | No |
+| `swift.sh`        | Runs `swift` for `ios/DielysCore`: a local `swift` when there is one, otherwise the official Swift image in Docker, with build output in the `dielys-swift-build` volume. Exits 3 when neither is there. Called by `verify.sh`; the image tag is pinned here and in `ci.yml`. | No |
 | `smoke.sh`        | End-to-end check against a running server — local, dev or prod. Run after a deploy. Needs `DIELYS_ADMIN_TOKEN`. | Creates two throwaway accounts, one list and two device rows, and deletes them at the end |
 | `push-probe.sh`   | Makes a deployed server attempt one real FCM send, to prove the credential works. Read `wrangler tail` for the answer. Needs `DIELYS_ADMIN_TOKEN`. | Creates one throwaway account and one list, and deletes them at the end |
 | `create-user.ts`  | Creates one Dielys account in `UsersRoom`. See [L2](../docs/CODE_STANDARD.md#standard-l2) — there is no public registration endpoint ([ADR 0020](../docs/adr/0020-registration-closed.md)). People's accounts begin with the emailed link or code; this is the way to make one with a password and no inbox. | Yes |
@@ -130,9 +131,10 @@ that safe ([L1](../docs/CODE_STANDARD.md#the-pbkdf2-work-factor)).
 ## verify.sh
 
 ```sh
-scripts/verify.sh                 # design, protocol, server, web, android
+scripts/verify.sh                 # design, protocol, server, web, ios, android
 scripts/verify.sh server          # one component
 scripts/verify.sh design          # are the generated colour and word files current?
+scripts/verify.sh ios             # the iPhone app's logic package, through scripts/swift.sh
 FAST=1 scripts/verify.sh          # skip android, the slow leg
 CLEAN=1 scripts/verify.sh         # reinstall node deps from the lockfile, as CI does
 ```

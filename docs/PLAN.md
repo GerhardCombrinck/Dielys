@@ -194,9 +194,18 @@ Where Dielys is and what comes next. Short by design — the standard is in
          ticked task" without looking at the unticked tasks in between, so it can get exactly
          the position another task already has (Milk, Bread, Eggs; tick Bread, then Eggs: Eggs
          gets Milk's `a0`). The two are then ordered by id.
-      3. **The Swift logic package** — wire format, ordering, replica, outbox, passing the same
-         fixtures and scenarios. Whether it can be built and tested on this Windows machine is
-         still to be tried.
+      3. **The Swift logic package** — built on 2026-12-25, not yet released.
+         `ios/DielysCore`: the wire types, positions and ordering, the replica and outbox, the
+         repository and the sync engine, ported from the web client file for file, with no
+         screens and no dependency but Foundation. It passes all fifteen shared scenarios, the
+         wire fixtures it reads and the position vectors, plus tests of its own. It builds and
+         tests on this Windows machine through Docker (`scripts/swift.sh`, the official Swift
+         6.4 Linux image), and `scripts/verify.sh ios` and two CI jobs run it. Not proven: the
+         macOS CI job has never run, because nothing has been pushed, and Swift 6.0 (which
+         `Package.swift` promises) was not tried, only 6.4. Not in the package yet: storage
+         (an interface only; SQLite, files or Apple's own store is undecided), deciding when to
+         sync and retrying with backoff, the HTTP client and sockets, sign-in and its wire
+         types, and a wake push. `design/generate.mjs` does not write Swift files yet.
       4. **The SwiftUI screens** — sign-in, lists, sharing, notifications. Needs Apple's
          developer programme (about $99 a year), which is not yet opened.
       Also owed by ADR 0022: a parity table in `docs/`, one row per feature and one column per

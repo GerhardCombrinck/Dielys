@@ -10,6 +10,7 @@
 #   scripts/verify.sh protocol     # one component
 #   scripts/verify.sh server android web
 #   scripts/verify.sh design       # the generated colour and word files (ADR 0022)
+#   scripts/verify.sh ios          # the iPhone app's logic package (ADR 0022)
 #   FAST=1 scripts/verify.sh       # skip android (the slow one)
 #   CLEAN=1 scripts/verify.sh      # reinstall node deps from the lockfile
 #   DIELYS_TEST_TIMEOUT=300 ...    # seconds one node test leg may take (default 90)
@@ -109,6 +110,21 @@ verify_design() {
   return $ok
 }
 
+# The iPhone app's logic package (ADR 0022): wire format, ordering, replica,
+# outbox and sync, tested against the same fixtures and scenarios as the other
+# clients. scripts/swift.sh runs a local `swift`, or the official image in
+# Docker; with neither there is nothing to run it with, and the leg is skipped.
+verify_ios() {
+  status=0
+  sh "$REPO_ROOT/scripts/swift.sh" test || status=$?
+  if [ "$status" = "3" ]; then
+    printf '%sskip%s ios: no swift on PATH and no running Docker\n\n' "$YELLOW" "$RESET"
+    SKIPPED="$SKIPPED ios"
+    return 0
+  fi
+  return "$status"
+}
+
 resolve_java_home() {
   # An existing JAVA_HOME wins only if it is actually 21 — AGP 9 fails with
   # "invalid source release: 21" on anything older, which is not an error that
@@ -164,9 +180,9 @@ verify_android() {
 TARGETS=$*
 if [ -z "$TARGETS" ]; then
   if [ "${FAST:-0}" = "1" ]; then
-    TARGETS="design protocol server web"
+    TARGETS="design protocol server web ios"
   else
-    TARGETS="design protocol server web android"
+    TARGETS="design protocol server web ios android"
   fi
 fi
 
@@ -179,11 +195,14 @@ for target in $TARGETS; do
     design)
       run "design" verify_design || true
       ;;
+    ios)
+      run "ios" verify_ios || true
+      ;;
     android)
       run "android" verify_android || true
       ;;
     *)
-      printf '%sunknown target:%s %s (expected design, protocol, server, web or android)\n' \
+      printf '%sunknown target:%s %s (expected design, protocol, server, web, ios or android)\n' \
         "$RED" "$RESET" "$target"
       exit 2
       ;;
