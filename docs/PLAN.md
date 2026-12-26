@@ -229,7 +229,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
          opened in Xcode or run; the app
          shell, the keychain, the notification centre and the WebSocket adapter have never
          run; the server has never spoken to Apple; and how reliably a background push arrives
-         on a real phone is unknown, which decides whether ADR 0023's alternative is needed.
+         on a real phone is unknown. The owner has settled on the background push all the same
+         (2026-12-26), so ADR 0023's alternative is not planned.
       5. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
          Mac (the plan is to rent one for a few days) and Apple's developer programme: the
          enrolment as InVisionSoft (Pty) Ltd was submitted on 2026-12-25 and is waiting on

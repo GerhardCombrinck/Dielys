@@ -165,8 +165,8 @@ there is a Mac.
   `xcrun simctl push`; a real one needs a phone and the Apple key.
 - **A real push.** The server's `push/apns.ts` has never spoken to Apple. Its request is
   tested against a stub, and the first real one needs `APNS_KEY_JSON` set (README).
-- **How reliable a background push is** on real phones, which decides whether ADR 0023's
-  alternative is needed.
+- **How reliable a background push is** on real phones. Nobody has measured it. The owner has
+  settled on the background push all the same, so ADR 0023's alternative is not planned.
 
 ## Not here yet
 

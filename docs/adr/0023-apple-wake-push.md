@@ -139,8 +139,11 @@ again every time it starts, so the row comes back right.
   It is not chosen for the first version because it is a second program to build and test on a
   real phone (the extension shares the database and the session with the app), because a
   placeholder that could not be rewritten in time would be shown as it is, and because it means
-  the server sending something that is displayed, which M1 forbids as written. If background
-  pushes prove too unreliable on real phones, this is the next step, and it needs its own ADR.
+  the server sending something that is displayed, which M1 forbids as written. The owner
+  confirmed the background push on 2026-12-26, after it was built: this alternative is not
+  planned, and the app does not wait on a reliability test before it ships. How reliable a
+  background push is on real phones is still not measured. Taking this up later needs its own
+  ADR.
 - **Firebase Cloud Messaging for the iPhone too.** One sender on the server. It needs Google's
   SDK inside the iPhone app (N1), still needs the same Apple key uploaded to Google, and does
   nothing about how Apple treats a background push.
