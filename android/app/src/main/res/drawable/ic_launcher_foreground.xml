@@ -4,8 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Placeholder mark — real icon lands with the theme package. -->
+    <!-- The D with a list in it: the same path as MARK_GLYPH in
+         web/src/ui/logoMark.ts, which a test there holds this file to. The
+         three rows are holes (wound the other way from the D), so the
+         background shows through them. All of it is inside the adaptive
+         icon's safe zone, the 66dp circle in the middle. -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z" />
+        android:pathData="M41.5,36 h9.5 a18,18 0 0 1 0,36 h-9.5 z M49.5,46 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,44 a2,2 0 0 0 0,4 h6.6 a2,2 0 0 0 0,-4 z M49.5,54 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,52 a2,2 0 0 0 0,4 h8.8 a2,2 0 0 0 0,-4 z M49.5,62 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,60 a2,2 0 0 0 0,4 h3 a2,2 0 0 0 0,-4 z" />
 </vector>

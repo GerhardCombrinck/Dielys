@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Die Lys · Shared lists for your household</title>
-  <meta name="description" content="One list the whole household can see. Groceries, chores and what to pack: shared by email, updated on every phone as it happens, and it keeps working with no signal.">
+  <title>Die Lys · The shared list that updates as you shop</title>
+  <meta name="description" content="A shared shopping list that is live on every phone. Tick something off or add to it, and everyone on the list sees it straight away. It keeps working with no signal.">
   <link rel="canonical" href="https://dielys.com/">
   <meta name="theme-color" content="#0e1728">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dielys.com/">
-  <meta property="og:title" content="Die Lys · Shared lists for your household">
-  <meta property="og:description" content="One list the whole household can see. Shared by email, updated as it happens, and it works with no signal.">
+  <meta property="og:title" content="Die Lys · The shared list that updates as you shop">
+  <meta property="og:description" content="A shared shopping list that is live on every phone. Every tick and every new item shows up straight away, and it works with no signal.">
   <meta property="og:image" content="https://dielys.com/img/social.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -22,13 +22,14 @@
   <div class="hero">
     <header class="top">
       <a class="brand" href="/" aria-label="Die Lys, home">
-        <svg viewBox="27 27 54 54" aria-hidden="true"><path fill="#2e4372" d="M81,54C81,67.1 81.3,73.71 77.5,77.5C73.71,81.3 67.1,81 54,81C40.9,81 34.29,81.3 30.5,77.5C26.7,73.71 27,67.1 27,54C27,40.9 26.7,34.29 30.5,30.5C34.29,26.7 40.9,27 54,27C67.1,27 73.71,26.7 77.5,30.5C81.3,34.29 81,40.9 81,54z"/><path fill="#fff" d="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z"/></svg>
+        <svg viewBox="27 27 54 54" aria-hidden="true"><path fill="#2e4372" d="M81,54C81,67.1 81.3,73.71 77.5,77.5C73.71,81.3 67.1,81 54,81C40.9,81 34.29,81.3 30.5,77.5C26.7,73.71 27,67.1 27,54C27,40.9 26.7,34.29 30.5,30.5C34.29,26.7 40.9,27 54,27C67.1,27 73.71,26.7 77.5,30.5C81.3,34.29 81,40.9 81,54z"/><path fill="#fff" d="M41.5,36 h9.5 a18,18 0 0 1 0,36 h-9.5 z M49.5,46 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,44 a2,2 0 0 0 0,4 h6.6 a2,2 0 0 0 0,-4 z M49.5,54 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,52 a2,2 0 0 0 0,4 h8.8 a2,2 0 0 0 0,-4 z M49.5,62 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,60 a2,2 0 0 0 0,4 h3 a2,2 0 0 0 0,-4 z"/></svg>
         <span class="brand-words">
           <span>Die Lys</span>
           <span class="brand-say" lang="af">“Sit dit op die lys”</span>
         </span>
       </a>
       <nav aria-label="Main">
+        <a href="#live">Live sync</a>
         <a href="#features">Features</a>
         <a href="#how">How it works</a>
         <a href="#yours">Privacy</a>
@@ -38,8 +39,8 @@
 
     <div class="hero-inner">
       <div class="hero-copy">
-        <h1>One list the whole household can see.</h1>
-        <p class="lede">Groceries, chores, what to pack for the weekend. Share a list with the people you live with, and when someone adds or ticks off an item, everyone sees it straight away.</p>
+        <h1>The shared list that updates as you shop.</h1>
+        <p class="lede">Split up in the shop and tick things off as you go. Every tick and every new item shows up on the other phone straight away, so nobody buys the milk twice.</p>
         <div class="actions">
           <a class="button" href="https://play.google.com/store/apps/details?id=za.co.dielys">Get it on Google Play</a>
           <a class="button ghost" href="https://app.dielys.com">Use it in your browser</a>
@@ -48,9 +49,51 @@
         <p class="fine">No ads. No tracking. In English and Afrikaans.</p>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <div class="phone back"><img src="/img/braai-dark.png" alt="" width="540" height="1095"></div>
-        <div class="phone front"><img src="/img/lists.png" alt="" width="540" height="1095"></div>
+      <!-- Two phones on one list, drawn and animated in home.css. The words on
+           them are decoration: what they show is said once, in the label. -->
+      <div class="hero-art" role="img" aria-label="Two phones showing the same grocery list. Eggs is added on the phone at home and appears on the phone in the shop. Milk and Bread are ticked off in the shop and move to Done on both phones at once.">
+        <div class="phone live shop front">
+          <span class="who">In the shop</span>
+          <div class="screen"><div class="ui">
+            <p class="ui-head">Groceries</p>
+            <div class="ui-body">
+            <ul class="rows">
+              <li class="row milk-open"><span class="cell"><i class="box"></i><span class="label">Milk</span></span></li>
+              <li class="row bread-open"><span class="cell"><i class="box"></i><span class="label">Bread</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Coffee</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Tomatoes</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Bananas</span></span></li>
+              <li class="row eggs"><span class="cell"><i class="box"></i><span class="label">Eggs</span></span></li>
+            </ul>
+            <p class="done-head">Done</p>
+            <ul class="rows done">
+              <li class="row milk-done"><span class="cell"><i class="box"></i><span class="label">Milk</span></span></li>
+              <li class="row bread-done"><span class="cell"><i class="box"></i><span class="label">Bread</span></span></li>
+            </ul>
+            </div>
+          </div></div>
+        </div>
+        <div class="phone live home back">
+          <span class="who">At home</span>
+          <div class="screen"><div class="ui">
+            <p class="ui-head">Groceries</p>
+            <div class="ui-body">
+            <ul class="rows">
+              <li class="row milk-open"><span class="cell"><i class="box"></i><span class="label">Milk</span></span></li>
+              <li class="row bread-open"><span class="cell"><i class="box"></i><span class="label">Bread</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Coffee</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Tomatoes</span></span></li>
+              <li class="row"><span class="cell"><i class="box"></i><span class="label">Bananas</span></span></li>
+              <li class="row eggs"><span class="cell"><i class="box"></i><span class="label">Eggs</span></span></li>
+            </ul>
+            <p class="done-head">Done</p>
+            <ul class="rows done">
+              <li class="row milk-done"><span class="cell"><i class="box"></i><span class="label">Milk</span></span></li>
+              <li class="row bread-done"><span class="cell"><i class="box"></i><span class="label">Bread</span></span></li>
+            </ul>
+            </div>
+          </div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -59,12 +102,12 @@
     <section class="strip" aria-label="Why Die Lys">
       <div class="wrap three">
         <div>
-          <h2>Everyone is on the same list</h2>
-          <p>No more photo of a paper list sent to the family group. Invite someone by email and you are both looking at the same thing.</p>
+          <h2>Live on every phone</h2>
+          <p>Tick the milk and it is ticked on the other phone before they reach the fridges. No refreshing, and no “did you get it?” messages.</p>
         </div>
         <div>
-          <h2>Changes show up as they happen</h2>
-          <p>Somebody at home adds milk while you are in the shop. It is on your phone before you reach the fridges.</p>
+          <h2>Add from home, buy in the shop</h2>
+          <p>Somebody at home notices the coffee is finished and adds it. It is on the list in your hand a moment later.</p>
         </div>
         <div>
           <h2>It works with no signal</h2>
@@ -73,21 +116,41 @@
       </div>
     </section>
 
+    <section id="live" class="wrap">
+      <p class="eyebrow">Live sync</p>
+      <h2 class="title">Fast, because nothing waits</h2>
+      <p class="intro">Keeping two phones in step is the reason Die Lys exists. Three things make it quick.</p>
+      <ol class="steps">
+        <li>
+          <h3>Your phone goes first</h3>
+          <p>A tick is saved on your own phone the moment you tap. The app never waits for the network before it shows you what you did.</p>
+        </li>
+        <li>
+          <h3>An open list is connected</h3>
+          <p>Every phone and browser with the list open holds a live line to it, so a change goes straight there. Nothing is checked on a timer.</p>
+        </li>
+        <li>
+          <h3>A phone in a pocket is woken</h3>
+          <p>If the app is closed, the phone gets a nudge to fetch the change, and tells you about it if you asked to be told.</p>
+        </li>
+      </ol>
+    </section>
+
     <section id="features" class="wrap">
       <p class="eyebrow">What it does</p>
       <h2 class="title">Small, and good at one thing</h2>
-      <p class="intro">Die Lys is a list app, not a project planner. Everything in it is there to make a shared list quicker to keep.</p>
+      <p class="intro">Die Lys is a list app, not a project planner. Everything in it is there to make a shared list quicker to keep, and the same on every phone.</p>
 
       <ul class="grid">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.75 5 13.5h6l-1 7.75 8-10.75h-6z"/></svg>
+          <h3>Live sync</h3>
+          <p>Add, tick, rename or delete, and it appears straight away on every phone and browser that has the list open.</p>
+        </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.25"/><path d="M2.75 19.25c.6-3.2 3.1-5 6.25-5s5.65 1.8 6.25 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 13.9c2.3.2 3.9 1.7 4.25 4.1"/></svg>
           <h3>Shared lists</h3>
           <p>Invite someone by email. They accept, and the list is on their phone. The owner decides who is on it.</p>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.75 5 13.5h6l-1 7.75 8-10.75h-6z"/></svg>
-          <h3>Instant sync</h3>
-          <p>Add, tick, rename or delete, and it appears on every phone and browser that has the list open.</p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0M6.25 13a8.4 8.4 0 0 1 11.5 0M9.5 16.5a3.6 3.6 0 0 1 5 0"/><path d="M4 4l16 16"/></svg>
@@ -95,34 +158,19 @@
           <p>Your lists live on your device. Nothing waits for the network, so it feels the same with one bar as with five.</p>
         </li>
         <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.85-4.25 4.15 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.65l5.9-.85z"/></svg>
-          <h3>Star what matters</h3>
-          <p>Starred items stay at the top. Ticked items drop to a Done section, out of the way but not gone.</p>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".75"/><circle cx="4" cy="12" r=".75"/><circle cx="4" cy="18" r=".75"/></svg>
-          <h3>Your order, your colours</h3>
-          <p>Drag items and lists into the order you want, and give each list its own colour so you can find it at a glance.</p>
-        </li>
-        <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.75h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
           <h3>Notifications you choose</h3>
           <p>Hear about it when someone adds to the grocery list, and nothing from the list you do not care about. Set per list.</p>
         </li>
         <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5h14V9M10 13h4"/></svg>
-          <h3>Archive and reuse</h3>
-          <p>Put the camping list away after the trip and bring it back next year, with everything still on it.</p>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.85-4.25 4.15 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.65l5.9-.85z"/></svg>
+          <h3>Star what matters</h3>
+          <p>Starred items stay at the top. Ticked items drop to a Done section, out of the way but not gone.</p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.75" y="4.5" width="13" height="9.5" rx="1.25"/><path d="M1.75 17h10.5"/><rect x="15.25" y="8.5" width="6" height="11" rx="1.25"/></svg>
           <h3>Phone and browser</h3>
           <p>An Android app, and a web app for the desk that also goes on an iPhone’s Home Screen. Same account, same lists, in light or dark.</p>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg>
-          <h3>Sign in your way</h3>
-          <p>A link or a six-digit code sent to your email gets you in with nothing to remember. Prefer a password? Set one whenever you like.</p>
         </li>
       </ul>
     </section>
@@ -139,6 +187,8 @@
             <li>Tick something by mistake? Untick it from Done.</li>
             <li>A short chime when an item is ticked off, if you want it.</li>
             <li>Move an item to another list when it ends up on the wrong one.</li>
+            <li>Drag items into the order of the aisles, and give each list its own colour.</li>
+            <li>Archive the camping list after the trip and bring it back next year.</li>
           </ul>
         </div>
       </div>
@@ -154,7 +204,7 @@
         </li>
         <li>
           <h3>Invite your people</h3>
-          <p>Type an email address. They get a link, and the list shows up for them.</p>
+          <p>Type an email address. They get a link, sign in with a code from their email, and the list shows up for them.</p>
         </li>
         <li>
           <h3>Put it on the list</h3>

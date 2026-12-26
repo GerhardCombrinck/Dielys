@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The status-bar icon: the launcher mark alone, white on transparent as
-     Android requires, cropped to the mark's 72x72 safe zone (translated by 18)
-     so it fills the icon rather than sitting small in the middle of it. -->
+     Android requires. The view is 44 units around the middle of the D
+     (55.5, 54), so the D is about 20 of the icon's 24dp and the rows cut out
+     of it are wide enough to survive at that size. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="72"
-    android:viewportHeight="72">
+    android:viewportWidth="44"
+    android:viewportHeight="44">
     <group
-        android:translateX="-18"
-        android:translateY="-18">
+        android:translateX="-33.5"
+        android:translateY="-32">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M45.5,40 h8 a11,11 0 0 1 0,28 h-8 z" />
+            android:pathData="M41.5,36 h9.5 a18,18 0 0 1 0,36 h-9.5 z M49.5,46 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,44 a2,2 0 0 0 0,4 h6.6 a2,2 0 0 0 0,-4 z M49.5,54 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,52 a2,2 0 0 0 0,4 h8.8 a2,2 0 0 0 0,-4 z M49.5,62 a2.2,2.2 0 1 0 -4.4,0 a2.2,2.2 0 1 0 4.4,0 z M53.8,60 a2,2 0 0 0 0,4 h3 a2,2 0 0 0 0,-4 z" />
     </group>
 </vector>

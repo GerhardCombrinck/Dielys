@@ -146,14 +146,15 @@ export function ChevronDownIcon({ rotated }: { rotated: boolean }) {
 }
 
 /**
- * The app's "D" mark, cropped from android's ic_launcher_foreground.xml
- * (a stem + bulge drawn on a 108x108 canvas). The viewBox below frames just
- * the glyph so it fills a small badge tightly, the way the Android add
- * button crops and scales the same drawable inside its circle.
+ * The app's "D" mark alone, with no box (`logoMark.ts`). The viewBox is the
+ * glyph's own bounds, so it is centred in whatever holds it, and the size
+ * makes the D about half the height of the 52-pixel add button, as Android's
+ * add button does with the same drawing. The rows cut out of the D show the
+ * button's colour through.
  */
 export function LogoMarkIcon() {
   return (
-    <svg width="26" height="26" viewBox="40 36 32 36" fill="currentColor" aria-hidden="true">
+    <svg width="21" height="27" viewBox="41.5 36 28 36" fill="currentColor" aria-hidden="true">
       <path d={MARK_GLYPH} />
     </svg>
   );
