@@ -129,3 +129,22 @@ looked like the Android app would feel wrong to the person holding the iPhone.
   in a diff.
 - **A translation service or a design-token tool.** A dependency and an account for two
   languages and thirteen colours (N1).
+
+## Amendment: what was settled while building it (2026-12-26)
+
+Four things this record left open or said differently, decided by the owner or by the work:
+
+- **The words are generated as Swift code, not as a string catalogue.** `design/generate.mjs`
+  writes `Words.swift`: a value per language with a property per string and a function per
+  string that takes something. A catalogue is read by Apple's own machinery at run time, which
+  the logic package cannot use and a Linux test cannot run; code is checked by the compiler and
+  tested where everything else is. The language follows the phone's, as a catalogue's would.
+- **The replica is kept in SQLite**, through the system's own library and no package (N1).
+- **The bundle identifier is `za.co.dielys`**, the Android app's package name, and the oldest
+  iOS supported is 17.
+- **The first version has push**, which needed a decision of its own:
+  [ADR 0023](0023-apple-wake-push.md).
+
+The package also grew past "logic": it holds the store, the session that wires an account
+together and the few calls into the system, each as its own target so that only one of them
+may name an Apple framework (`ios/AGENTS.md`).

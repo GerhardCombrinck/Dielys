@@ -4,6 +4,7 @@
 import Foundation
 
 @testable import DielysCore
+@testable import DielysStore
 
 /// `protocol/fixtures/`, the files every client reads (F4). Found from this
 /// file's own path, so the tests read the repository's one copy.
@@ -134,11 +135,12 @@ struct TestFailure: Error, CustomStringConvertible {
 
 /// What the app's database would hold: every batch folded in, readable back whole.
 @MainActor
-final class MemoryPersistence: Persistence {
+final class MemoryPersistence: TestStorage {
     private var lists: [String: LocalList] = [:]
     private var tasks: [String: TaskItem] = [:]
     private var cursors: [String: ListCursor] = [:]
     private var outbox: [String: OutboxRow] = [:]
+    private var activity: [String: ActivityLine] = [:]
     /// Every batch as it arrived, so a test can see what was written together.
     private(set) var batches: [WriteBatch] = []
 
@@ -149,7 +151,12 @@ final class MemoryPersistence: Persistence {
         for cursor in batch.putCursors { cursors[cursor.listId] = cursor }
         for row in batch.putOutbox { outbox[row.key] = row }
         for key in batch.deleteOutbox { outbox[key] = nil }
+        for listId in batch.clearActivity {
+            activity = activity.filter { $0.value.listId != listId }
+        }
+        for line in batch.putActivity { activity[line.key] = line }
         for listId in batch.forgetLists {
+            activity = activity.filter { $0.value.listId != listId }
             lists[listId] = nil
             cursors[listId] = nil
             tasks = tasks.filter { $0.value.listId != listId }
@@ -161,8 +168,55 @@ final class MemoryPersistence: Persistence {
             lists: Array(lists.values),
             tasks: Array(tasks.values),
             cursors: Array(cursors.values),
-            outbox: Array(outbox.values)
+            outbox: Array(outbox.values),
+            activity: Array(activity.values)
         )
+    }
+}
+
+/// Storage a test can read back, as the app does when it starts.
+@MainActor
+protocol TestStorage: Persistence {
+    func snapshot() -> ReplicaData
+}
+
+extension SQLiteStore: TestStorage {
+    static let testOwner = "user-1"
+
+    func snapshot() -> ReplicaData {
+        // A test that cannot read its own database has nothing left to check.
+        // swiftlint:disable:next force_try
+        try! load(owner: Self.testOwner)
+    }
+}
+
+extension ReplicaData {
+    /// The same data in an order that does not depend on where it was kept.
+    var sorted: ReplicaData {
+        ReplicaData(
+            lists: lists.sorted { $0.id < $1.id },
+            tasks: tasks.sorted { $0.id < $1.id },
+            cursors: cursors.sorted { $0.listId < $1.listId },
+            outbox: outbox.sorted { $0.seq < $1.seq },
+            activity: activity.sorted { $0.key < $1.key }
+        )
+    }
+}
+
+/// Writes every batch to two places.
+@MainActor
+final class Both: Persistence {
+    private let first: any Persistence
+    private let second: any Persistence
+
+    init(_ first: any Persistence, _ second: any Persistence) {
+        self.first = first
+        self.second = second
+    }
+
+    func write(_ batch: WriteBatch) {
+        first.write(batch)
+        second.write(batch)
     }
 }
 
@@ -176,6 +230,66 @@ final class TestClock {
     func tick() -> Int64 {
         defer { milliseconds += 1 }
         return milliseconds
+    }
+}
+
+/// Time that passes when a test says so. `fire` runs the oldest wait that has
+/// not been cancelled, and says how long it was asked to wait.
+@MainActor
+final class ManualTimers: Timers {
+    final class Entry: TimerHandle {
+        let milliseconds: Int
+        let repeats: Bool
+        let work: @MainActor () -> Void
+        var cancelled = false
+
+        init(milliseconds: Int, repeats: Bool, work: @escaping @MainActor () -> Void) {
+            self.milliseconds = milliseconds
+            self.repeats = repeats
+            self.work = work
+        }
+
+        func cancel() { cancelled = true }
+    }
+
+    private var entries: [Entry] = []
+
+    /// The waits still standing, in the order they were asked for.
+    var pending: [Int] {
+        entries.filter { !$0.cancelled }.map(\.milliseconds)
+    }
+
+    func after(milliseconds: Int, _ work: @escaping @MainActor () -> Void) -> any TimerHandle {
+        let entry = Entry(milliseconds: milliseconds, repeats: false, work: work)
+        entries.append(entry)
+        return entry
+    }
+
+    func every(milliseconds: Int, _ work: @escaping @MainActor () -> Void) -> any TimerHandle {
+        let entry = Entry(milliseconds: milliseconds, repeats: true, work: work)
+        entries.append(entry)
+        return entry
+    }
+
+    /// Runs the oldest standing wait. A repeating one stays; a single one is spent.
+    @discardableResult
+    func fire() -> Int? {
+        entries.removeAll { $0.cancelled }
+        guard let entry = entries.first else { return nil }
+        if !entry.repeats { entries.removeFirst() }
+        entry.work()
+        return entry.milliseconds
+    }
+
+    /// Runs the oldest standing wait of exactly this length. False when there is none.
+    @discardableResult
+    func fire(milliseconds: Int) -> Bool {
+        entries.removeAll { $0.cancelled }
+        guard let at = entries.firstIndex(where: { $0.milliseconds == milliseconds }) else { return false }
+        let entry = entries[at]
+        if !entry.repeats { entries.remove(at: at) }
+        entry.work()
+        return true
     }
 }
 
@@ -262,6 +376,18 @@ final class FakeServer: SyncAPI {
         changelogs[listId] = changelogs[listId] ?? []
     }
 
+    /// Somebody else is on the list too, and this account asked to hear of these changes.
+    func share(_ listId: String, notify: [NotifyEvent]) {
+        members[listId]?.memberCount = 2
+        members[listId]?.notify = notify
+    }
+
+    /// A notification choice on a list nobody else is on, which the app does
+    /// not offer but a stale answer could carry.
+    func setNotifyForTest(_ listId: String, _ events: [NotifyEvent]) {
+        members[listId]?.notify = events
+    }
+
     /// The owner took this account off the list.
     func removeMember(_ listId: String) {
         members[listId] = nil
@@ -302,9 +428,10 @@ final class FakeServer: SyncAPI {
         return ack
     }
 
-    /// Another device's edit, straight into the changelog.
+    /// Another device's edit, straight into the changelog. `author` is the
+    /// account that made it: this one unless a test says otherwise.
     @discardableResult
-    func record(_ listId: String, _ mutation: Mutation) -> ChangeEnvelope {
+    func record(_ listId: String, _ mutation: Mutation, author: String? = "me") -> ChangeEnvelope {
         var log = changelogs[listId] ?? []
         let updatedAt = Timestamp.iso8601(milliseconds: 1_790_000_000_000 + clock * 1000)
         clock += 1
@@ -363,7 +490,7 @@ final class FakeServer: SyncAPI {
             idempotencyKey: mutation.idempotencyKey,
             deviceId: mutation.deviceId,
             serverTimestamp: updatedAt,
-            authorUserId: "me",
+            authorUserId: author,
             entity: entity
         )
         log.append(change)
@@ -378,22 +505,37 @@ final class Device {
     let server: FakeServer
     let storage = MemoryPersistence()
     let clock = TestClock()
+    let timers = ManualTimers()
     let replica: Replica
     let repository: Repository
     private(set) var engine: SyncEngine
 
-    init(server: FakeServer = FakeServer(), deviceId: String = "this-device") {
+    /// - Parameter also: a second place every write goes, so a test can hold
+    ///   real storage to what the dictionary says it should contain.
+    init(
+        server: FakeServer = FakeServer(),
+        deviceId: String = "this-device",
+        also: (any Persistence)? = nil
+    ) {
         self.server = server
-        let replica = Replica(persistence: storage)
+        let storage = storage
+        let replica = Replica(persistence: also.map { Both(storage, $0) } ?? storage)
         let clock = clock
         self.replica = replica
-        engine = SyncEngine(replica: replica, api: server)
+        engine = SyncEngine(replica: replica, api: server, timers: timers, jitter: { 1 })
         repository = Repository(replica: replica, deviceId: deviceId, onCommit: {}, now: { clock.tick() })
     }
 
     /// A new engine over the same replica, as after the app was started again.
     func restartEngine() {
-        engine = SyncEngine(replica: replica, api: server)
+        engine = SyncEngine(replica: replica, api: server, timers: timers, jitter: { 1 })
+    }
+
+    /// Waits for a requested run, and anything it started, to finish.
+    func settle() async {
+        for _ in 0..<50 { await Task.yield() }
+        while engine.isRunning { await Task.yield() }
+        for _ in 0..<50 { await Task.yield() }
     }
 
     /// The tasks of a list that are not deleted, in order, by title.
@@ -403,7 +545,9 @@ final class Device {
 
     /// Another device's task, straight into the server's changelog.
     @discardableResult
-    func theirTask(_ id: String, in listId: String, _ patch: TaskPatch) -> ChangeEnvelope {
+    func theirTask(
+        _ id: String, in listId: String, _ patch: TaskPatch, by author: String? = "me"
+    ) -> ChangeEnvelope {
         theirKeys += 1
         return server.record(
             listId,
@@ -413,7 +557,8 @@ final class Device {
                 deviceId: "other-device",
                 entityId: id,
                 patch: .task(patch)
-            )
+            ),
+            author: author
         )
     }
 

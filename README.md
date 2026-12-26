@@ -73,6 +73,29 @@ about a change over its WebSocket, or on the half-hourly sync
 `android/app/google-services.json` from the same Firebase project; it is gitignored, and a
 build without it still works the same way.
 
+`APNS_KEY_JSON` is the same thing for iPhones ([ADR 0023](docs/adr/0023-apple-wake-push.md)),
+and optional in the same way: without it no iPhone is woken and everything else works. It is
+one line of JSON with four fields:
+
+```json
+{ "team_id": "…", "key_id": "…", "private_key": "-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----\n", "topic": "za.co.dielys" }
+```
+
+`team_id` is the Apple developer team, `key_id` and `private_key` come from a key made under
+Certificates, Identifiers & Profiles → Keys with "Apple Push Notifications service" ticked
+(the `.p8` file, which Apple lets you download once), and `topic` is the app's bundle
+identifier. One key serves dev and prod: which of Apple's two services a push goes to is decided
+per device, not per deployment. To set it without the key ever being typed or pasted:
+
+```bash
+node -e 'const [team,key,file]=process.argv.slice(1);process.stdout.write(JSON.stringify({team_id:team,key_id:key,private_key:require("fs").readFileSync(file,"utf8"),topic:"za.co.dielys"}))' TEAMID KEYID /path/to/AuthKey_KEYID.p8 | npx wrangler secret put APNS_KEY_JSON --env dev
+```
+
+Then delete the `.p8` file and empty the recycle bin, as for the FCM key below. **This has
+never been run against Apple**: the request the server composes is tested against a stub, and
+the first real push is the first proof (`apns.send.rejected` in `wrangler tail` names Apple's
+reason when it refuses one).
+
 #### Rotating the FCM key
 
 The service-account JSON contains a private key. It has to touch the disk to get from the

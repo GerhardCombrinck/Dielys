@@ -172,7 +172,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
       add it to the Home Screen, sign in there with the code, and open it in flight mode. Open
       beyond that: a native iPhone app (the only way into the App Store) and notifications on an
       iPhone.
-- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, not started. Swift and SwiftUI
+- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, under way: everything but the
+      screens is written, and none of it has run on a phone. Swift and SwiftUI
       in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
       through TestFlight. The order of work, each step useful without the next:
       1. **One source for colours and words** — built on 2026-12-25, not yet released.
@@ -200,16 +201,36 @@ Where Dielys is and what comes next. Short by design — the standard is in
          screens and no dependency but Foundation. It passes all fifteen shared scenarios, the
          wire fixtures it reads and the position vectors, plus tests of its own. It builds and
          tests on this Windows machine through Docker (`scripts/swift.sh`, the official Swift
-         6.4 Linux image), and `scripts/verify.sh ios` and two CI jobs run it. Not proven: the
-         macOS CI job has never run, because nothing has been pushed, and Swift 6.0 (which
-         `Package.swift` promises) was not tried, only 6.4. Not in the package yet: storage
-         (an interface only; SQLite, files or Apple's own store is undecided), deciding when to
-         sync and retrying with backoff, the HTTP client and sockets, sign-in and its wire
-         types, and a wake push. `design/generate.mjs` does not write Swift files yet.
-      4. **The SwiftUI screens** — sign-in, lists, sharing, notifications. Needs Apple's
-         developer programme (about $99 a year), which is not yet opened.
-      Also owed by ADR 0022: a parity table in `docs/`, one row per feature and one column per
-      client.
+         6.4 Linux image), and `scripts/verify.sh ios` and two CI jobs run it. Pushed on
+         2026-12-25; both CI jobs passed, the macOS one included. Not tried: Swift 6.0, which
+         `Package.swift` promises; only 6.4.
+      4. **Everything under the screens** — built on 2026-12-26, not yet committed or released.
+         Done on the PC so that time on a rented Mac goes to screens:
+         - The package gained the rest of the app: the sync run loop with backoff, the timer
+           under the socket, the API client (sign-in, refresh, every route), both sockets, a
+           SQLite store, the Swift colours and words from `design/`, the record of what
+           somebody else did on a shared list, the notification composer, and `AppSession`,
+           which wires one signed-in account together. 187 tests, on Linux.
+         - **Apple push** ([ADR 0023](adr/0023-apple-wake-push.md)): the server can wake an
+           iPhone through APNs with the same three-key hint, as a background push that shows
+           nothing. `POST /devices/token` takes an iPhone's token; users migration 0017.
+         - The Swift client was run against the real server locally: sign-in, sending edits, a
+           second install catching up, and registering a push token (`LiveServerTests`).
+         - An app shell (`ios/Dielys`, `ios/Dielys.xcodeproj`) with a placeholder screen, and a
+           CI job that builds it on a macOS runner.
+         - [PARITY.md](PARITY.md), the table ADR 0022 asked for and the build list for the screens.
+
+         **Not proven**, and the first things to check on a Mac (`ios/AGENTS.md`, "Not proven
+         yet"): the Xcode project was written by hand and Xcode has never opened it; the app
+         shell, the keychain, the notification centre and the WebSocket adapter have never
+         run; the server has never spoken to Apple; and how reliably a background push arrives
+         on a real phone is unknown, which decides whether ADR 0023's alternative is needed.
+      5. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
+         Mac (the plan is to rent one for a few days) and Apple's developer programme: the
+         enrolment as InVisionSoft (Pty) Ltd was submitted on 2026-12-25 and is waiting on
+         Apple. Then: the Apple push key into `APNS_KEY_JSON` (README), an app icon, the
+         universal link for the emailed sign-in link, TestFlight, and the App Store's privacy
+         answers.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in the app
       (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`). Little used,
       and it sent recordings and list content to the server. The code stays; the idea to return to

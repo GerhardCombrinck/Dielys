@@ -3,8 +3,8 @@
 // suites run the same check against the same files, which is what fails a
 // build when one client's reading of the contract drifts.
 //
-// A fixture nobody has decided about fails here: every directory and every
-// auth fixture is either read below or named as not read yet, with the reason.
+// A fixture nobody has decided about fails here: every directory is either
+// read below or named with the reason it is not, and every auth fixture is read.
 import Foundation
 import Testing
 
@@ -22,11 +22,11 @@ struct WireFixtureTests {
     func directories() {
         #expect(
             Fixtures.entries() == [
-                "auth",  // read below, in part
+                "auth",  // read below
                 "changes",  // read below
                 "messages",  // read below
                 "positions.json",  // PositionTests
-                "push",  // the Android wake push; the iPhone's is not designed yet
+                "push",  // read below: the iPhone's two, and Android's by name
                 "scenarios",  // ScenarioTests
                 "signals",  // read below
                 "voice",  // voice input is switched off, and was never on this client
@@ -93,13 +93,64 @@ struct WireFixtureTests {
         }
     }
 
-    /// Sign-in and passwords come with the screens that use them.
-    private static let authNotReadYet: Set<String> = [
-        "password-status-response.json",
-        "request-magic-link-set-password.json",
-        "set-password-request.json",
-        "verify-magic-code-with-password.json",
-    ]
+    @Test("every push fixture is accounted for")
+    func pushFixtures() {
+        #expect(
+            Fixtures.names(in: "push") == [
+                "register-device-apns.json",  // read below
+                "register-device-fcm.json",  // what Android sends; not this client's
+                "sync-wake-apns.json",  // read below
+                "sync-wake.json",  // Android's, held to the same hint below
+            ]
+        )
+    }
+
+    @Test("registering this phone for push says what the fixture says (ADR 0023)")
+    func registerDevice() throws {
+        let path = "push/register-device-apns.json"
+        #expect(try roundTrip(RegisterDeviceRequest.self, path) == Fixtures.json(path))
+
+        // From the bytes the system hands the app: lowercase hex, two digits a byte.
+        let request = RegisterDeviceRequest(
+            deviceToken: [0x8a, 0x1f, 0x00, 0x0d, 0xff], environment: .sandbox)
+        #expect(request.apnsToken == "8a1f000dff")
+        #expect(
+            try JSONValue.encoding(request)
+                == .object([
+                    "apnsToken": .string("8a1f000dff"), "apnsEnvironment": .string("sandbox"),
+                ]))
+    }
+
+    @Test("a wake push is read as a hint and nothing more (M1)")
+    func wakePush() throws {
+        let apple = try JSONDecoder().decode(
+            WakePush.self, from: Fixtures.data("push/sync-wake-apns.json"))
+        #expect(apple.type == WakePush.syncType)
+        #expect(apple.sequence == 7)
+
+        // Apple's envelope is not part of the hint: what is left is exactly
+        // what Android is sent.
+        let android = try JSONDecoder().decode(
+            WakePush.self, from: Fixtures.data("push/sync-wake.json"))
+        #expect(apple == android)
+        #expect(try JSONValue.encoding(apple) == Fixtures.json("push/sync-wake.json"))
+
+        guard case .object(let fields) = try Fixtures.json("push/sync-wake-apns.json") else {
+            Issue.record("the fixture is not an object")
+            return
+        }
+        #expect(fields.keys.sorted() == ["aps", "listId", "seq", "type"])
+        #expect(fields["aps"] == .object(["content-available": .number(1)]))
+    }
+
+    @Test("a push that is not a wake this build knows is ignored")
+    func notAWake() {
+        #expect(WakePush(type: "sync", listId: "list-1", seq: "7")?.sequence == 7)
+        #expect(WakePush(type: "promo", listId: "list-1", seq: "7") == nil)
+        #expect(WakePush(type: "sync", listId: nil, seq: "7") == nil)
+        #expect(WakePush(type: "sync", listId: "list-1", seq: "seven") == nil)
+        #expect(WakePush(type: nil, listId: nil, seq: nil) == nil)
+    }
 
     @Test("the account's fixtures")
     func auth() throws {
@@ -112,8 +163,13 @@ struct WireFixtureTests {
         try check(MembershipsResponse.self, "memberships-response.json")
         try check(SetListNotifyRequest.self, "set-list-notify-request.json")
         try check(WsTicketResponse.self, "ws-ticket-response.json")
+        try check(PasswordStatusResponse.self, "password-status-response.json")
+        try check(RequestMagicLinkRequest.self, "request-magic-link-set-password.json")
+        try check(SetPasswordRequest.self, "set-password-request.json")
+        try check(VerifyMagicCodeRequest.self, "verify-magic-code-with-password.json")
 
-        #expect(Set(Fixtures.names(in: "auth")) == read.union(Self.authNotReadYet))
+        // A new file under `fixtures/auth/` fails here until it is read above.
+        #expect(Set(Fixtures.names(in: "auth")) == read)
     }
 }
 
@@ -177,6 +233,19 @@ struct AdditiveChangeTests {
     @Test("a kind of server message this build does not know")
     func unknownServerMessage() throws {
         #expect(try decode(ServerMessage.self, #"{"type":"presence"}"#) == .unknown(type: "presence"))
+    }
+
+    @Test("an optional request field is left out, not sent as null")
+    func optionalRequestFieldIsLeftOut() throws {
+        #expect(
+            try JSONValue.encoding(RequestMagicLinkRequest(email: "anna@example.com"))
+                == .object(["email": .string("anna@example.com")])
+        )
+        #expect(
+            try JSONValue.encoding(SetPasswordRequest(password: "a long enough one"))
+                == .object(["password": .string("a long enough one")])
+        )
+        #expect(try JSONValue.encoding(SyncSettingsPatch(enabled: false)) == .object(["enabled": .bool(false)]))
     }
 
     @Test("a patch names only the fields it changes (F5.4)")

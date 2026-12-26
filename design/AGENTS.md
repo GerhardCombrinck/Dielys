@@ -2,7 +2,7 @@
 
 What every client must show alike: the colours and the words
 ([ADR 0022](../docs/adr/0022-native-iphone-app.md)). Two source files, one generator, and
-nine generated files in the clients.
+eleven generated files in the clients.
 
 | File | What it is |
 |---|---|
@@ -32,6 +32,7 @@ Generated today:
 - `web/src/design/tokens.css`, `web/src/design/tokens.ts`
 - `web/src/i18n/messages/en.ts`, `web/src/i18n/messages/af.ts`
 - `server/src/email/palette.ts`
+- `ios/DielysCore/Sources/DielysDesign/Tokens.swift`, `.../DielysDesign/Words.swift`
 
 Not generated: `server/public-static/*.css` (the public site has no build step), the web
 manifest and `index.html` theme colours, and the two composited greys per scheme in the email
@@ -85,8 +86,28 @@ is the message key, and either may be a list when several names say the same thi
 - `radii` holds only sizes both clients already agreed on. There is no shared spacing scale,
   and adding one would change how both clients look.
 
+## The iPhone's files
+
+The iPhone app has no names of its own in `words.json`. It gets **every** entry, as Swift:
+
+- A string is a property of `Words`, one with params is a function (`shareSent(email:title:)`)
+  and a plural is a function of the count. A missing argument, or a string that was removed,
+  is then a compile error, and it is one on Linux, where the package is tested.
+- The name is the Android name in camelCase (`auth_delivered_message` becomes
+  `authDeliveredMessage`), or the web key (`signin.delivered` becomes `signinDelivered`) for
+  an entry Android does not have.
+- Where the two clients word the same thing differently and the names meet (`help_lists_body`
+  and `help.listsBody`), the iPhone gets the Android wording: it is a phone, and that wording
+  says "tap". A wording of its own for the iPhone is a new entry.
+- It is Swift code and not an Xcode string catalogue, which ADR 0022 expected. A catalogue is
+  looked up by a string key at run time and can only be checked on a Mac.
+- `Words` is given its language by the app. There are two (`pick(en, af)`); a third language
+  means changing the renderer, not only the list at the top of `generate.mjs`.
+- The colours are `RGBA` values, plain numbers, because the package has no SwiftUI in it. The
+  app turns one into a colour it can draw with.
+
 ## Adding a client
 
-A new client (`ios/`, ADR 0022) gets a renderer in `generate.mjs` and its paths in
-`outputs()`. An entry in `words.json` then names its key there the way it names `android` and
-`web`.
+A new client gets a renderer in `generate.mjs` and its paths in `outputs()`. Its entries in
+`words.json` then name their key there the way they name `android` and `web`, unless, like the
+iPhone, it takes every entry under a name that can be worked out.

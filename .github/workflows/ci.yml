@@ -90,6 +90,9 @@ jobs:
     container: swift:6.4-noble
     steps:
       - uses: actions/checkout@v7
+      # The headers for the system's SQLite, which DielysStore links against.
+      # The same one line ios/Dockerfile adds for scripts/swift.sh.
+      - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev
       - run: swift test
         working-directory: ios/DielysCore
 
@@ -100,6 +103,23 @@ jobs:
       - run: swift --version
       - run: swift test
         working-directory: ios/DielysCore
+
+  # The app itself, built for the simulator: what says the Xcode project and
+  # the files only Apple's SDK can compile (ios/Dielys, and the keychain and
+  # notification code in DielysPlatform) still build. Nothing is signed and
+  # nothing is run.
+  ios-app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+      - run: >
+          xcodebuild build
+          -project ios/Dielys.xcodeproj
+          -scheme Dielys
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
 
   android:
     runs-on: ubuntu-latest

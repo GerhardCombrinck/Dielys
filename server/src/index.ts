@@ -1261,8 +1261,8 @@ async function handleAdminDeleteUser(
 }
 
 /**
- * Files this device's FCM token so a change made on the other phone can wake
- * this one (M2).
+ * Files this device's push token — FCM's for Android, APNs' for an iPhone
+ * (ADR 0023) — so a change made on the other phone can wake this one (M2).
  *
  * The device id is taken from the access token's `deviceId` claim and never
  * from the body. A client that could name its own device id could register a
@@ -1281,12 +1281,7 @@ async function handleRegisterDevice(request: Request, env: Env, now: number): Pr
   const parsed = validateRegisterDeviceRequest(body);
   if (!parsed.ok) return errorResponse("malformed", 400);
 
-  await usersRoom(env).registerDevice(
-    auth.value.userId,
-    auth.value.deviceId,
-    parsed.value.fcmToken,
-    now,
-  );
+  await usersRoom(env).registerDevice(auth.value.userId, auth.value.deviceId, parsed.value, now);
   return new Response(null, { status: 204 });
 }
 

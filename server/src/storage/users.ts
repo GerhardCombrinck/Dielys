@@ -4,6 +4,7 @@
  * whether a token may be rotated.
  */
 import {
+  type ApnsEnvironment,
   type ListMember,
   type Membership,
   type MembershipRole,
@@ -24,11 +25,19 @@ export interface UserRow {
   createdAt: string;
 }
 
+/** Which push service issued a device's token: Google's or Apple's (ADR 0023). */
+export type PushService = "fcm" | "apns";
+
 /** One phone. See migrations/users/0002_devices.sql for why it is its own row. */
 export interface DeviceRow {
   deviceId: string;
   userId: string;
-  fcmToken: string;
+  /** The push token, from whichever service `service` names. Stored in the
+   * column `fcm_token`, whose name predates the second service. */
+  token: string;
+  service: PushService;
+  /** Which of Apple's two services issued an APNs token. Null for FCM. */
+  apnsEnvironment: ApnsEnvironment | null;
 }
 
 /** A device in a list's wake fan-out, and whether its account has asked to be
@@ -622,21 +631,26 @@ export function recordListHead(sql: SqlStorage, listId: string, seq: number): vo
 }
 
 /**
- * Files this device's FCM token under its device id, replacing whatever was
- * there. `ON CONFLICT` on the primary key rather than an INSERT-or-UPDATE pair:
+ * Files this device's push token under its device id, replacing whatever was
+ * there, whichever service issued that. `ON CONFLICT` on the primary key rather than an INSERT-or-UPDATE pair:
  * a token refresh and a sign-in as a different user are the same write, and
  * both have to land as one statement.
  */
 export function upsertDevice(sql: SqlStorage, device: DeviceRow, updatedAt: string): void {
   sql.exec(
-    `INSERT INTO devices (device_id, user_id, fcm_token, updated_at) VALUES (?, ?, ?, ?)
+    `INSERT INTO devices (device_id, user_id, fcm_token, service, apns_environment, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(device_id) DO UPDATE SET
        user_id = excluded.user_id,
        fcm_token = excluded.fcm_token,
+       service = excluded.service,
+       apns_environment = excluded.apns_environment,
        updated_at = excluded.updated_at`,
     device.deviceId,
     device.userId,
-    device.fcmToken,
+    device.token,
+    device.service,
+    device.apnsEnvironment,
     updatedAt,
   );
 }
@@ -659,7 +673,7 @@ export function deleteDevicesForUser(sql: SqlStorage, userId: string): void {
  */
 export function selectDevicesForList(sql: SqlStorage, listId: string): ListDeviceRow[] {
   const cursor = sql.exec(
-    `SELECT d.device_id, d.user_id, d.fcm_token, m.notify_events
+    `SELECT d.device_id, d.user_id, d.fcm_token, d.service, d.apns_environment, m.notify_events
        FROM devices d
        JOIN memberships m ON m.user_id = d.user_id
       WHERE m.list_id = ?
@@ -669,9 +683,47 @@ export function selectDevicesForList(sql: SqlStorage, listId: string): ListDevic
   return [...cursor].map((row) => ({
     deviceId: String(row.device_id),
     userId: String(row.user_id),
-    fcmToken: String(row.fcm_token),
+    token: String(row.fcm_token),
+    // Anything that is not plainly Apple's is treated as Google's, which is
+    // what every row was before there were two.
+    service: row.service === "apns" ? "apns" : "fcm",
+    apnsEnvironment:
+      row.service !== "apns" ? null : row.apns_environment === "sandbox" ? "sandbox" : "production",
     notify: parseNotifyEvents(row.notify_events).length > 0,
   }));
+}
+
+/** The token this server last signed in to Apple with (ADR 0023). */
+export interface ApnsProviderTokenRow {
+  keyId: string;
+  token: string;
+  /** Milliseconds since the epoch. */
+  issuedAt: number;
+}
+
+export function selectApnsProviderToken(sql: SqlStorage): ApnsProviderTokenRow | null {
+  const [row] = [
+    ...sql.exec("SELECT key_id, token, issued_at FROM apns_provider_token WHERE id = 1"),
+  ];
+  if (row === undefined) return null;
+  return { keyId: String(row.key_id), token: String(row.token), issuedAt: Number(row.issued_at) };
+}
+
+export function upsertApnsProviderToken(sql: SqlStorage, row: ApnsProviderTokenRow): void {
+  sql.exec(
+    `INSERT INTO apns_provider_token (id, key_id, token, issued_at) VALUES (1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       key_id = excluded.key_id,
+       token = excluded.token,
+       issued_at = excluded.issued_at`,
+    row.keyId,
+    row.token,
+    row.issuedAt,
+  );
+}
+
+export function deleteApnsProviderToken(sql: SqlStorage): void {
+  sql.exec("DELETE FROM apns_provider_token");
 }
 
 export interface RateLimitRow {

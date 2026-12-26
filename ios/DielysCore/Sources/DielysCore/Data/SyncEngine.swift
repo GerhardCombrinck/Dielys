@@ -5,10 +5,10 @@
 // It talks to `SyncAPI`, not to the network, so the offline scenarios are plain
 // tests against a fake that throws (H1).
 //
-// What is not here yet: deciding *when* to run. The web client has `request()`,
-// which folds a burst of taps into one run and retries with backoff; Android
-// has WorkManager. The iPhone's version depends on the app's life cycle and
-// its background tasks, and comes with the app.
+// `request()` is the only thing a screen calls. It folds a burst of taps into
+// one run and retries a failed one with backoff, the job WorkManager does on
+// Android. A background task, which must know when the work is finished, calls
+// `sync()` and waits for it.
 
 /// The calls sync needs. The app's implementation makes them over HTTP.
 public protocol SyncAPI: Sendable {
@@ -65,10 +65,26 @@ public enum SyncFailure: Sendable {
 
 @MainActor
 public final class SyncEngine {
+    /// What `request` can be asked for: send what is queued, or send and then pull.
+    public enum Work: Sendable {
+        case drain
+        case sync
+    }
+
+    public static let initialBackoffMilliseconds = 1000
+    public static let maxBackoffMilliseconds = 60_000
     private static let catchUpParallel = 6
 
     private let replica: Replica
     private let api: any SyncAPI
+    private let timers: any Timers
+    /// What a retry's wait is multiplied by, so devices that failed together
+    /// do not all come back together. Between a half and one and a half.
+    private let jitter: @MainActor () -> Double
+    private var wanted: Work?
+    private var running = false
+    private var retryTimer: (any TimerHandle)?
+    private var backoff = SyncEngine.initialBackoffMilliseconds
     private var stopped = false
     /// The first sync after start ignores the memberships' heads and pulls
     /// every list, which bounds how long a lost head report can leave one behind.
@@ -82,15 +98,92 @@ public final class SyncEngine {
     /// One pull per list at a time: a socket's hello, opening the list and a
     /// full sync can all ask for the same one at once.
     private var pulling: [String: Task<SyncOutcome, Never>] = [:]
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
-    public init(replica: Replica, api: any SyncAPI) {
+    /// Called each time a requested run ends, whatever its outcome: when what
+    /// it brought can be read. The app posts its notifications from here
+    /// (ADR 0012).
+    public var onRunFinished: (@MainActor () -> Void)?
+
+    public init(
+        replica: Replica,
+        api: any SyncAPI,
+        timers: any Timers = TaskTimers(),
+        jitter: @escaping @MainActor () -> Double = { Double.random(in: 0.5..<1.5) }
+    ) {
         self.replica = replica
         self.api = api
+        self.timers = timers
+        self.jitter = jitter
+    }
+
+    /// Asks for work without waiting for it: `.drain` after a local edit,
+    /// `.sync` when the app opens, comes forward or reconnects. A request made
+    /// while a run is going folds into one more run after it.
+    public func request(_ work: Work) {
+        if stopped { return }
+        if wanted != .sync { wanted = work }
+        if running { return }
+        // Something happened (a tap, the app coming back): try now and do not
+        // sit out the rest of the backoff.
+        retryTimer?.cancel()
+        retryTimer = nil
+        running = true
+        Task { await self.run() }
+    }
+
+    /// True while a requested run is going.
+    public var isRunning: Bool {
+        running
+    }
+
+    /// Returns once no requested run is going: at once when none is. What a
+    /// background wake waits on before it tells the system it is done. A run
+    /// that ended in a failure has ended; its retry is a later run.
+    public func whenIdle() async {
+        if !running { return }
+        await withCheckedContinuation { idleWaiters.append($0) }
     }
 
     /// Signed out, or the app is going away: nothing more is sent or applied.
     public func stop() {
         stopped = true
+        retryTimer?.cancel()
+        retryTimer = nil
+    }
+
+    private func run() async {
+        defer {
+            running = false
+            onRunFinished?()
+            let waiters = idleWaiters
+            idleWaiters = []
+            for waiter in waiters { waiter.resume() }
+        }
+        while let work = wanted, !stopped {
+            wanted = nil
+            let outcome: SyncOutcome
+            switch work {
+            case .sync: outcome = await sync()
+            case .drain: outcome = await drain()
+            }
+            if outcome == .success {
+                backoff = Self.initialBackoffMilliseconds
+                continue
+            }
+            if outcome == .retry && !stopped {
+                let delay = Int(Double(backoff) * jitter())
+                backoff = min(backoff * 2, Self.maxBackoffMilliseconds)
+                retryTimer = timers.after(milliseconds: delay) { [weak self] in
+                    self?.retryTimer = nil
+                    self?.request(.sync)
+                }
+            }
+            // A session that is over stops here. The next request (the app
+            // coming forward, a tap, signing in again) is what tries again.
+            wanted = nil
+            return
+        }
     }
 
     /// Sends what is queued, then pulls what is new.
@@ -180,6 +273,19 @@ public final class SyncEngine {
         return await sync()
     }
 
+    /// The same hint, without waiting for the answer: what a socket calls. A
+    /// pull that fails is handed to the run loop, which is what retries.
+    public func hint(_ signal: AccountSignal) {
+        if case .listChanged(let listId, let seq) = signal, replica.list(listId) != nil {
+            if seq <= replica.cursor(listId) { return }
+            Task {
+                if await self.catchUp(listId) != .success { self.request(.sync) }
+            }
+            return
+        }
+        request(.sync)
+    }
+
     // MARK: - Internals
 
     private enum SendResult {
@@ -218,11 +324,18 @@ public final class SyncEngine {
     }
 
     private func pull(_ listId: String) async -> SyncOutcome {
+        // A list pulled from nothing (just joined, or a fresh install) is being
+        // read from the start of its history, and history is not news. Held
+        // across every page of this pull: past the first page the cursor is no
+        // longer zero, but the changes are no newer (ADR 0012).
+        var quietThrough = 0
+        var first = true
         while true {
             if stopped { return .success }
+            let since = replica.cursor(listId)
             let page: CatchUpResponse
             do {
-                page = try await api.changes(listId: listId, since: replica.cursor(listId))
+                page = try await api.changes(listId: listId, since: since)
             } catch {
                 switch SyncFailure.classify(error) {
                 case .rejected: return .success
@@ -231,7 +344,9 @@ public final class SyncEngine {
                 }
             }
             if stopped { return .success }
-            replica.applyAll(page.changes)
+            if first && since == 0 { quietThrough = page.maxSeq }
+            first = false
+            replica.applyAll(page.changes, quietThrough: quietThrough)
             // An empty page that still claims more would loop forever.
             if !page.truncated || page.changes.isEmpty {
                 asked.insert(listId)

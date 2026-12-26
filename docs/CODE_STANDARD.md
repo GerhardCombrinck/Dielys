@@ -120,7 +120,11 @@ Dielys/
 │   └── PROTOCOL.md
 ├── design/                          ← Colours and words, once; generates each client's files (ADR 0022)
 ├── ios/                             ← The iPhone app (ADR 0022)
-│   └── DielysCore/                  ← Its logic as a Swift package: no screens, Foundation only
+│   ├── DielysCore/                  ← A Swift package: logic, colours and words, SQLite store,
+│   │                                  the session, and the few system calls. No screens.
+│   ├── Dielys/                      ← The app: entry point, delegate, screens
+│   ├── Config/                      ← Info.plist additions and the push entitlement
+│   └── Dielys.xcodeproj/
 ├── docs/
 │   ├── adr/                         ← [K3] Architecture Decision Records
 │   ├── CODE_STANDARD.md             ← this file
@@ -1436,12 +1440,13 @@ How a second user gets access to a list.
 ### M1 — Purpose and Payload Contract
 
 **Requirement ID:** M1 **(SYNC)**
-**Applicability:** `server/`, `android/.../data/remote/`.
+**Applicability:** `server/`, `android/.../data/remote/`, `ios/`.
 
 #### What
 
-FCM exists for exactly one reason: wake a backgrounded Android app so its outbox-drain and
-catch-up pull can run. It is not a notification system and it is not a transport for data.
+Push exists for exactly one reason: wake a backgrounded app so its outbox-drain and catch-up
+pull can run. It is not a notification system and it is not a transport for data. Android is
+woken through FCM and an iPhone through Apple's push service (APNs).
 
 #### Rules
 
@@ -1469,6 +1474,13 @@ User-visible notifications for a shared list follow the rule in the third bullet
 phone composes them from Room inside the apply transaction, and the payload is unchanged
 ([ADR 0012](adr/0012-list-notifications.md)).
 
+To an iPhone the same three keys travel beside `"aps": { "content-available": 1 }`, which
+Apple requires of every push and which is what makes it a background one. That is a fourth key
+at the top level, so it is recorded in [ADR 0023](adr/0023-apple-wake-push.md) because this
+section is **(SYNC)**. `aps` MUST NOT hold an `alert`, a `badge` or a `sound`: that is the APNs
+form of the data-only rule, and the server's test asserts it on the bytes it sends. The iPhone
+composes its notifications from its own replica after the sync, as Android does.
+
 ---
 
 <a id="standard-m2"></a>
@@ -1476,12 +1488,12 @@ phone composes them from Room inside the apply transaction, and the payload is u
 ### M2 — Device Tokens, Not Topics
 
 **Requirement ID:** M2
-**Applicability:** `server/`, `android/`.
+**Applicability:** `server/`, `android/`, `ios/`.
 
 #### What
 
 FCM supports both per-device registration tokens and topic subscriptions (broadcast to every
-subscriber). Dielys uses device tokens only.
+subscriber). Dielys uses device tokens only, and the same goes for Apple's push service.
 
 #### Why
 
@@ -1514,6 +1526,13 @@ the refresh-token row, because refresh tokens rotate on every use and an FCM tok
 Both in [ADR 0003](adr/0003-fcm-wake-push.md). The wake's FCM priority is `high` only for a
 device whose account has asked to be notified about the list and did not make the write, and
 `normal` otherwise. Who is woken is unchanged ([ADR 0012](adr/0012-list-notifications.md)).
+
+An iPhone's token is stored in the same `devices` row, with which service issued it and which
+of Apple's two environments it belongs to, and is sent to through APNs by `push/apns.ts`. The
+same fan-out decides who is woken; Apple sends every background push at one priority. A device
+is forgotten on APNs' `410`, or `400` with `BadDeviceToken` or `DeviceTokenNotForTopic`. The
+iPhone sends its token every time the app starts, which is its form of the token-refresh rule
+above ([ADR 0023](adr/0023-apple-wake-push.md)).
 
 ---
 

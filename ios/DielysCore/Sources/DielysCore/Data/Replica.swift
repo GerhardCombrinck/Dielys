@@ -134,17 +134,21 @@ public struct ReplicaData: Codable, Equatable, Sendable {
     public var tasks: [TaskItem]
     public var cursors: [ListCursor]
     public var outbox: [OutboxRow]
+    /// What other people did that has not been seen yet (ADR 0012).
+    public var activity: [ActivityLine]
 
     public init(
         lists: [LocalList] = [],
         tasks: [TaskItem] = [],
         cursors: [ListCursor] = [],
-        outbox: [OutboxRow] = []
+        outbox: [OutboxRow] = [],
+        activity: [ActivityLine] = []
     ) {
         self.lists = lists
         self.tasks = tasks
         self.cursors = cursors
         self.outbox = outbox
+        self.activity = activity
     }
 }
 
@@ -155,14 +159,20 @@ public struct WriteBatch: Codable, Equatable, Sendable {
     public var putCursors: [ListCursor] = []
     public var putOutbox: [OutboxRow] = []
     public var deleteOutbox: [String] = []
-    /// Drop the list, its tasks and its cursor.
+    /// Drop every activity line of these lists. Done before `putActivity`, so
+    /// a list cleared and written to in one batch keeps what was written after.
+    public var clearActivity: [String] = []
+    /// Add each line, or replace the one with the same list, task and kind.
+    public var putActivity: [ActivityLine] = []
+    /// Drop the list, its tasks, its cursor and its activity.
     public var forgetLists: [String] = []
 
     public init() {}
 
     public var isEmpty: Bool {
         putLists.isEmpty && putTasks.isEmpty && putCursors.isEmpty && putOutbox.isEmpty
-            && deleteOutbox.isEmpty && forgetLists.isEmpty
+            && deleteOutbox.isEmpty && clearActivity.isEmpty && putActivity.isEmpty
+            && forgetLists.isEmpty
     }
 }
 
@@ -194,6 +204,7 @@ public final class Replica {
     private var tasks: [String: TaskItem] = [:]
     private var cursors: [String: Int] = [:]
     private var outbox: [String: OutboxRow] = [:]
+    private var activity: [String: ActivityLine] = [:]
     private var nextSeq = 1
     private var batch: WriteBatch?
     private var closed = false
@@ -206,6 +217,13 @@ public final class Replica {
     /// Set once the first `/auth/memberships` answer has landed this session.
     /// Before that, an empty replica means "not asked yet", not "no lists".
     public private(set) var hasMemberships = false
+
+    /// Who is signed in here. Until it is set nothing is recorded as somebody
+    /// else's doing: unknown is not "somebody else" (ADR 0012).
+    public var accountUserId: String?
+    /// Whether the app is on screen. A change that lands while it is, is
+    /// already in front of the person, and is not recorded as news.
+    public var isOnScreen = false
 
     public init(persistence: any Persistence = NoPersistence()) {
         self.persistence = persistence
@@ -230,6 +248,8 @@ public final class Replica {
             uniquingKeysWith: { _, last in last }
         )
         outbox = Dictionary(data.outbox.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
+        activity = Dictionary(
+            data.activity.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
         nextSeq = (data.outbox.map(\.seq).max() ?? 0) + 1
         changed()
     }
@@ -335,12 +355,19 @@ public final class Replica {
     /// The single place a server change becomes local state. Socket push,
     /// `?since=` catch-up and mutation ack all come through here (F5.6), and
     /// the cursor only ever moves in the same write as the change (F5.8).
+    ///
+    /// `quietThrough` is the head of a list's first pull: every change up to
+    /// it is history this device is only now catching up on, and is applied
+    /// without being recorded as news (ADR 0012).
     @discardableResult
-    public func apply(_ change: ChangeEnvelope) -> ApplyOutcome {
+    public func apply(_ change: ChangeEnvelope, quietThrough: Int = 0) -> ApplyOutcome {
         transact {
             let current = cursor(change.listId)
             if change.seq <= current { return .alreadyApplied }
             if change.seq != current + 1 { return .gap }
+            // In the same write as the change, so a change is recorded exactly
+            // when it is applied: a crash before the commit replays both.
+            if change.seq > quietThrough { record(change) }
             write(change)
             putCursor(change.listId, change.seq)
             return .applied
@@ -348,10 +375,65 @@ public final class Replica {
     }
 
     /// A page of catch-up in one write rather than one per change.
-    public func applyAll(_ changes: [ChangeEnvelope]) {
+    public func applyAll(_ changes: [ChangeEnvelope], quietThrough: Int = 0) {
         transact {
-            for change in changes { apply(change) }
+            for change in changes { apply(change, quietThrough: quietThrough) }
         }
+    }
+
+    // MARK: - What other people did (ADR 0012)
+
+    /// The lines still recorded for a list, oldest first.
+    public func activity(in listId: String) -> [ActivityLine] {
+        activity.values.filter { $0.listId == listId }
+            .sorted { ($0.seq, $0.key) < ($1.seq, $1.key) }
+    }
+
+    /// Lists with at least one line nobody has been shown yet, by id.
+    public func listsWithNews() -> [String] {
+        Set(activity.values.filter { !$0.posted }.map(\.listId)).sorted()
+    }
+
+    /// The list's lines are on screen in a notification: showing them again
+    /// would not be news.
+    public func markActivityPosted(_ listId: String) {
+        transact {
+            for var line in activity.values where line.listId == listId && !line.posted {
+                line.posted = true
+                putActivity(line)
+            }
+        }
+    }
+
+    /// The list was opened, or its notification dismissed: what it said has
+    /// been seen, and the next change starts afresh.
+    public func clearActivity(_ listId: String) {
+        guard activity.values.contains(where: { $0.listId == listId }) else { return }
+        transact {
+            activity = activity.filter { $0.value.listId != listId }
+            batch?.putActivity.removeAll { $0.listId == listId }
+            batch?.clearActivity.append(listId)
+        }
+    }
+
+    /// Records `change` if it is news to this account. Called before the
+    /// change is written, so the task it reads is the task as it was.
+    private func record(_ change: ChangeEnvelope) {
+        if isOnScreen { return }
+        guard
+            let line = activityLine(
+                for: change, before: tasks[change.entity.id], list: lists[change.listId],
+                me: accountUserId)
+        else { return }
+        // Replaces the line for the same task and kind, unposted: it is news again.
+        putActivity(line)
+    }
+
+    private func putActivity(_ line: ActivityLine) {
+        precondition(batch != nil, "replica write outside transact()")
+        activity[line.key] = line
+        batch?.putActivity.removeAll { $0.key == line.key }
+        batch?.putActivity.append(line)
     }
 
     /// The server acknowledged `key`: apply its echo and drop the row, together.
@@ -493,6 +575,7 @@ public final class Replica {
         lists[listId] = nil
         cursors[listId] = nil
         tasks = tasks.filter { $0.value.listId != listId }
+        activity = activity.filter { $0.value.listId != listId }
         batch?.forgetLists.append(listId)
     }
 

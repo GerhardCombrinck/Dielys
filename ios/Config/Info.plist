@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The rest of the Info.plist is generated from the target's build
+	     settings (GENERATE_INFOPLIST_FILE). Only what has no build setting
+	     is written here. -->
+
+	<!-- remote-notification: a wake push may start the app in the background
+	     to sync (ADR 0023). fetch: the system's own schedule, the floor under
+	     a push that never arrives. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>za.co.dielys.refresh</string>
+	</array>
+
+	<!-- The server this build talks to: the dev deployment for Debug, the
+	     real one for Release. Set per configuration in the project. -->
+	<key>DielysAPIBaseURL</key>
+	<string>$(DIELYS_API_BASE_URL)</string>
+
+	<!-- HTTPS and nothing of its own: no export paperwork per build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

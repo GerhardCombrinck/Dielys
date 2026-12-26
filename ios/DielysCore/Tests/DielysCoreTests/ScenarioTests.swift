@@ -7,9 +7,14 @@
 //
 // The step vocabulary is `protocol/src/scenario.ts`. A step this runner does
 // not know throws, so a new kind of step cannot be skipped by accident.
+//
+// Each scenario is played twice: with storage that is a dictionary, and with
+// the SQLite store the app uses, so "the app is killed and started again"
+// really does read everything back from a database.
 import Testing
 
 @testable import DielysCore
+@testable import DielysStore
 
 @Suite("The scenarios every client shares (ADR 0022)")
 @MainActor
@@ -19,15 +24,32 @@ struct ScenarioTests {
         #expect(!Fixtures.names(in: "scenarios").isEmpty)
     }
 
-    @Test("this client does what the scenario says", arguments: Fixtures.names(in: "scenarios"))
-    func scenario(_ file: String) async throws {
+    @Test(
+        "this client does what the scenario says",
+        arguments: Fixtures.names(in: "scenarios"),
+        StorageKind.allCases
+    )
+    func scenario(_ file: String, _ kind: StorageKind) async throws {
         let scenario = try Fixtures.json("scenarios/\(file)")
         guard let steps = scenario["steps"]?.array else {
             throw TestFailure("\(file) has no steps")
         }
-        let runner = ScenarioRunner()
+        let runner = ScenarioRunner(storage: try kind.make())
         for (index, step) in steps.enumerated() {
-            try await runner.play(step, at: "\(file), step \(index + 1)")
+            try await runner.play(step, at: "\(file) on \(kind.rawValue), step \(index + 1)")
+        }
+    }
+}
+
+enum StorageKind: String, CaseIterable, Sendable {
+    case memory
+    case sqlite
+
+    @MainActor
+    func make() throws -> any TestStorage {
+        switch self {
+        case .memory: MemoryPersistence()
+        case .sqlite: try SQLiteStore(path: ":memory:")
         }
     }
 }
@@ -38,7 +60,7 @@ private final class ScenarioRunner {
     private static let deviceId = "this-device"
 
     private let server = FakeServer()
-    private let storage = MemoryPersistence()
+    private let storage: any TestStorage
     private let clock = TestClock()
     private var replica: Replica
     private var repository: Repository
@@ -47,8 +69,11 @@ private final class ScenarioRunner {
     private var tasks: [String: String] = [:]
     private var theirKeys = 0
 
-    init() {
+    init(storage: any TestStorage) {
+        self.storage = storage
         let replica = Replica(persistence: storage)
+        // Nothing is stored yet; for SQLite this is also what claims the file.
+        replica.load(storage.snapshot())
         let clock = clock
         self.replica = replica
         repository = Repository(

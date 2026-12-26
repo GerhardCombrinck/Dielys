@@ -12,6 +12,8 @@
  */
 import {
   type AcceptInviteRequest,
+  APNS_ENVIRONMENTS,
+  type ApnsEnvironment,
   type CatchUpRequest,
   type ClientHello,
   type ConfirmAccountDeletionRequest,
@@ -19,6 +21,7 @@ import {
   type ListPatch,
   type LoginRequest,
   MAGIC_LINK_PURPOSES,
+  MAX_APNS_TOKEN_LENGTH,
   MAX_EMAIL_LENGTH,
   MAX_FCM_TOKEN_LENGTH,
   MAX_ID_LENGTH,
@@ -489,13 +492,48 @@ export function validateSyncSettingsPatch(input: unknown): Validated<SyncSetting
   return { ok: true, value: patch as SyncSettingsPatch };
 }
 
+/** An APNs device token as hex: whole bytes, and nothing else (ADR 0023). */
+const APNS_TOKEN = /^(?:[0-9a-f]{2})+$/i;
+
 /**
  * `POST /devices/token` (M2). There is deliberately no `deviceId` here — the
  * one the token is filed under comes from the caller's access token, so a
  * client cannot register a push token against somebody else's device.
+ *
+ * One of two shapes (ADR 0023): `{ fcmToken }` from Android, or
+ * `{ apnsToken, apnsEnvironment }` from an iPhone. A body that names both
+ * tokens is refused: a device is one or the other, and guessing which the
+ * client meant would file a token under a service that cannot use it.
  */
 export function validateRegisterDeviceRequest(input: unknown): Validated<RegisterDeviceRequest> {
   if (!isRecord(input)) return fail("not an object");
+  const hasFcm = input.fcmToken !== undefined;
+  const hasApns = input.apnsToken !== undefined;
+  if (hasFcm && hasApns) return fail("both fcmToken and apnsToken");
+
+  if (hasApns) {
+    const token = input.apnsToken;
+    if (
+      typeof token !== "string" ||
+      token.length > MAX_APNS_TOKEN_LENGTH ||
+      !APNS_TOKEN.test(token)
+    ) {
+      return fail("apnsToken");
+    }
+    const environment = input.apnsEnvironment;
+    if (
+      typeof environment !== "string" ||
+      !APNS_ENVIRONMENTS.includes(environment as ApnsEnvironment)
+    ) {
+      return fail("apnsEnvironment");
+    }
+    // Hex is the same token in either case; one spelling is stored.
+    return {
+      ok: true,
+      value: { apnsToken: token.toLowerCase(), apnsEnvironment: environment as ApnsEnvironment },
+    };
+  }
+
   const token = input.fcmToken;
   if (typeof token !== "string" || token.length === 0 || token.length > MAX_FCM_TOKEN_LENGTH) {
     return fail("fcmToken");

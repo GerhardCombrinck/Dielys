@@ -119,7 +119,14 @@ describe("registering a device token (M2)", () => {
 
     const devices = await users().devicesForList(listId);
     expect(devices).toEqual([
-      { deviceId: "phone-a", userId: session.userId, fcmToken: "fcm-token-a", notify: false },
+      {
+        deviceId: "phone-a",
+        userId: session.userId,
+        token: "fcm-token-a",
+        service: "fcm",
+        apnsEnvironment: null,
+        notify: false,
+      },
     ]);
   });
 
@@ -166,7 +173,7 @@ describe("registering a device token (M2)", () => {
 
     const devices = await users().devicesForList(listId);
     expect(devices).toHaveLength(1);
-    expect(devices[0]?.fcmToken).toBe("second");
+    expect(devices[0]?.token).toBe("second");
   });
 
   it("re-points a handed-on phone at whoever signs in on it", async () => {
@@ -183,6 +190,158 @@ describe("registering a device token (M2)", () => {
 
     expect(await users().devicesForList(listId)).toEqual([]);
     expect((await users().devicesForList(otherList))[0]?.userId).toBe(second.userId);
+  });
+});
+
+const APNS_TOKEN = "8a1f6c0d3b5e79240f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6";
+
+describe("registering an iPhone's token (ADR 0023)", () => {
+  it("stores the token with the service that issued it", async () => {
+    const session = await signedIn("iphone-a");
+    const listId = crypto.randomUUID();
+    await post(`/lists/${listId}`, {}, session.accessToken);
+
+    const registered = await post(
+      "/devices/token",
+      { apnsToken: APNS_TOKEN, apnsEnvironment: "sandbox" },
+      session.accessToken,
+    );
+    expect(registered.status).toBe(204);
+
+    expect(await users().devicesForList(listId)).toEqual([
+      {
+        deviceId: "iphone-a",
+        userId: session.userId,
+        token: APNS_TOKEN,
+        service: "apns",
+        apnsEnvironment: "sandbox",
+        notify: false,
+      },
+    ]);
+  });
+
+  it("stores hex in one spelling, however the phone wrote it", async () => {
+    const session = await signedIn("iphone-a");
+    const listId = crypto.randomUUID();
+    await post(`/lists/${listId}`, {}, session.accessToken);
+
+    await post(
+      "/devices/token",
+      { apnsToken: APNS_TOKEN.toUpperCase(), apnsEnvironment: "production" },
+      session.accessToken,
+    );
+
+    expect((await users().devicesForList(listId))[0]?.token).toBe(APNS_TOKEN);
+  });
+
+  it("refuses a token that is not hex, is too long, or names no service", async () => {
+    const session = await signedIn("iphone-a");
+    const bodies: unknown[] = [
+      { apnsToken: APNS_TOKEN },
+      { apnsToken: APNS_TOKEN, apnsEnvironment: "staging" },
+      { apnsToken: "", apnsEnvironment: "production" },
+      { apnsToken: "not-hex-at-all", apnsEnvironment: "production" },
+      { apnsToken: "abc", apnsEnvironment: "production" },
+      { apnsToken: "ab".repeat(101), apnsEnvironment: "production" },
+      { apnsToken: 12, apnsEnvironment: "production" },
+    ];
+    for (const body of bodies) {
+      const response = await post("/devices/token", body, session.accessToken);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+    }
+  });
+
+  it("refuses a body that names both kinds of token", async () => {
+    // A device is one or the other. Picking one would file a token under a
+    // service that cannot use it.
+    const session = await signedIn("iphone-a");
+    const response = await post(
+      "/devices/token",
+      { fcmToken: "fcm-token-a", apnsToken: APNS_TOKEN, apnsEnvironment: "production" },
+      session.accessToken,
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("replaces an Android registration on the same device id, and the other way round", async () => {
+    const session = await signedIn("device-a");
+    const listId = crypto.randomUUID();
+    await post(`/lists/${listId}`, {}, session.accessToken);
+
+    await post("/devices/token", { fcmToken: "fcm-token-a" }, session.accessToken);
+    await post(
+      "/devices/token",
+      { apnsToken: APNS_TOKEN, apnsEnvironment: "production" },
+      session.accessToken,
+    );
+    let devices = await users().devicesForList(listId);
+    expect(devices).toHaveLength(1);
+    expect(devices[0]).toMatchObject({ service: "apns", apnsEnvironment: "production" });
+
+    await post("/devices/token", { fcmToken: "fcm-token-b" }, session.accessToken);
+    devices = await users().devicesForList(listId);
+    expect(devices).toHaveLength(1);
+    // Nothing of the iPhone registration is left on the row.
+    expect(devices[0]).toMatchObject({
+      token: "fcm-token-b",
+      service: "fcm",
+      apnsEnvironment: null,
+    });
+  });
+
+  it("puts an iPhone and an Android phone on one list in the same fan-out", async () => {
+    const owner = await signedIn("android-a");
+    const listId = crypto.randomUUID();
+    await post(`/lists/${listId}`, {}, owner.accessToken);
+    await post("/devices/token", { fcmToken: "token-a" }, owner.accessToken);
+
+    const guestEmail = uniqueEmail();
+    const inviteToken = await mintInvite(listId, owner.accessToken, guestEmail);
+    const guest = await signedIn("iphone-b", guestEmail);
+    expect((await post("/invites/accept", { inviteToken }, guest.accessToken)).status).toBe(200);
+    await post(
+      "/devices/token",
+      { apnsToken: APNS_TOKEN, apnsEnvironment: "production" },
+      guest.accessToken,
+    );
+
+    const devices = await users().devicesForList(listId);
+    expect(devices.map((device) => [device.deviceId, device.service])).toEqual([
+      ["android-a", "fcm"],
+      ["iphone-b", "apns"],
+    ]);
+  });
+
+  it("commits a write on a list with an iPhone on it when Apple push is not configured", async () => {
+    // APNS_KEY_JSON is unset here, as on any deployment before the key exists.
+    const owner = await signedIn("iphone-a");
+    const listId = crypto.randomUUID();
+    await post(`/lists/${listId}`, {}, owner.accessToken);
+    await post(
+      "/devices/token",
+      { apnsToken: APNS_TOKEN, apnsEnvironment: "production" },
+      owner.accessToken,
+    );
+
+    const response = await post(
+      `/lists/${listId}/mutate`,
+      {
+        type: "mutate",
+        protocolVersion: 2,
+        listId,
+        idempotencyKey: crypto.randomUUID(),
+        deviceId: "another-device",
+        entityType: "list",
+        entityId: listId,
+        patch: { title: "Groceries" },
+      },
+      owner.accessToken,
+    );
+
+    // The stubbed `fetch` throws on any address it does not know, so this also
+    // shows nothing was sent to Apple.
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ type: "ack", duplicate: false });
   });
 });
 
