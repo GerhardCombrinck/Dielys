@@ -160,8 +160,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
       `DIELYS_ADMIN_TOKEN` in the environment. Smoke run against a local Worker: 32 checks green.
       Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
-- [ ] **The web client on an iPhone's Home Screen** (ADR 0021) — built on 2026-12-24, not yet
-      released and **not yet tried on a real iPhone**. There is no iPhone app, and one iPhone in a
+- [ ] **The web client on an iPhone's Home Screen** (ADR 0021) — built on 2026-12-24, on prod
+      since web 0.5.39 (2026-12-26) and **not yet tried on a real iPhone**. There is no iPhone app, and one iPhone in a
       household was stopping that household from using Die Lys. The web client now has a manifest
       and icons, opens full screen from a home screen, and has a service worker that keeps the
       client's own files (never an API answer) so it starts with no signal. An iPhone or iPad in a
@@ -176,14 +176,15 @@ Where Dielys is and what comes next. Short by design — the standard is in
       screens is written, and none of it has run on a phone. Swift and SwiftUI
       in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
       through TestFlight. The order of work, each step useful without the next:
-      1. **One source for colours and words** — built on 2026-12-25, not yet released.
+      1. **One source for colours and words** — built on 2026-12-25, released with web 0.5.39
+         and Android 0.5.35.
          `design/tokens.json` and `design/words.json`, with `design/generate.mjs`
          writing the Android, web and email files and `scripts/verify.sh design` (and CI)
          failing when one is out of date. Moving the words changed none of them, checked string
          by string against the old files, with one exception: eight background-sync strings on
          Android had no Afrikaans and showed in English; they now have it, and the owner has
          not yet read those eight. Not covered: the public site's stylesheets.
-      2. **Shared offline scenarios** — built on 2026-12-25, not yet released. Fifteen files in
+      2. **Shared offline scenarios** — built on 2026-12-25; tests only, nothing to release. Fifteen files in
          `protocol/fixtures/scenarios/`, each one thing a client must do when the network is
          missing, late or wrong (offline write, lost answer, redelivery, gap, paging, refused
          edit, ended session, tombstone, and the star, tick and delete rules), played by
@@ -195,7 +196,7 @@ Where Dielys is and what comes next. Short by design — the standard is in
          ticked task" without looking at the unticked tasks in between, so it can get exactly
          the position another task already has (Milk, Bread, Eggs; tick Bread, then Eggs: Eggs
          gets Milk's `a0`). The two are then ordered by id.
-      3. **The Swift logic package** — built on 2026-12-25, not yet released.
+      3. **The Swift logic package** — built on 2026-12-25. No iPhone build has shipped.
          `ios/DielysCore`: the wire types, positions and ordering, the replica and outbox, the
          repository and the sync engine, ported from the web client file for file, with no
          screens and no dependency but Foundation. It passes all fifteen shared scenarios, the
@@ -204,7 +205,10 @@ Where Dielys is and what comes next. Short by design — the standard is in
          6.4 Linux image), and `scripts/verify.sh ios` and two CI jobs run it. Pushed on
          2026-12-25; both CI jobs passed, the macOS one included. Not tried: Swift 6.0, which
          `Package.swift` promises; only 6.4.
-      4. **Everything under the screens** — built on 2026-12-26, not yet committed or released.
+      4. **Everything under the screens** — built on 2026-12-26. The server half (Apple push,
+         migration 0017) is on prod with web 0.5.39 and does nothing until `APNS_KEY_JSON` is
+         set; no iPhone build has shipped. On its first run, the macOS CI job built the
+         hand-written Xcode project for the simulator.
          Done on the PC so that time on a rented Mac goes to screens:
          - The package gained the rest of the app: the sync run loop with backoff, the timer
            under the socket, the API client (sign-in, refresh, every route), both sockets, a
@@ -221,7 +225,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
          - [PARITY.md](PARITY.md), the table ADR 0022 asked for and the build list for the screens.
 
          **Not proven**, and the first things to check on a Mac (`ios/AGENTS.md`, "Not proven
-         yet"): the Xcode project was written by hand and Xcode has never opened it; the app
+         yet"): the Xcode project was written by hand and has only been built by CI, never
+         opened in Xcode or run; the app
          shell, the keychain, the notification centre and the WebSocket adapter have never
          run; the server has never spoken to Apple; and how reliably a background push arrives
          on a real phone is unknown, which decides whether ADR 0023's alternative is needed.
@@ -231,8 +236,9 @@ Where Dielys is and what comes next. Short by design — the standard is in
          Apple. Then: the Apple push key into `APNS_KEY_JSON` (README), an app icon, the
          universal link for the emailed sign-in link, TestFlight, and the App Store's privacy
          answers.
-- [ ] **A logo that says "list", and a home page about live sync** — built on 2026-12-26, not yet
-      committed or released. The mark is now a D with three bulleted rows cut out of it, in the
+- [ ] **A logo that says "list", and a home page about live sync** — released on 2026-12-26 as web
+      0.5.39 (on prod) and Android 0.5.35 (on Play's internal track, for the owner to promote
+      after looking at the icon and the add button on a phone, which nobody has yet). The mark is now a D with three bulleted rows cut out of it, in the
       web client, the public pages, both favicons, the install icons, Android's launcher and
       status-bar icons, and a first icon for the iPhone app. The home page leads with shopping
       together: its hero is two phones drawn in CSS, where an item added on one and a tick on

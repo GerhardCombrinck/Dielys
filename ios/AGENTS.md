@@ -7,8 +7,8 @@ The iPhone app ([ADR 0022](../docs/adr/0022-native-iphone-app.md)). Two things l
 - `Dielys.xcodeproj` and `Dielys/`, the app: its entry point, the app delegate and, for now, a
   placeholder where the screens will be. `Config/` holds what the build needs that is not Swift.
 
-**Nothing under `Dielys/` or `Dielys.xcodeproj` has been run on a phone or a simulator**, and
-the screens do not exist. See "Not proven yet" before you rely on any of it.
+**Nothing under `Dielys/` or `Dielys.xcodeproj` has been run on a phone or a simulator**: CI
+builds it, and that is all. The screens do not exist. See "Not proven yet" before you rely on any of it.
 
 ## Running it without a Mac
 
@@ -155,8 +155,10 @@ there is a Mac.
 - **`KeychainTokenStore`, `DeviceIdentity` and `SystemNotificationPoster`.** Apple-only, so on
   Linux they compile to nothing. The macOS runner compiles them; nothing has called them.
 - **`Dielys.xcodeproj`.** Written by hand, in the format Xcode 16 writes (folders that follow
-  the disk, a local package). Xcode has never opened it. If it does not open, make a new
-  project in Xcode with the same settings and add the `DielysCore` package from disk; the
+  the disk, a local package). `xcodebuild` on CI's macOS runner builds it for the simulator
+  (the `ios-app` job), so the project and every Swift file under `Dielys/` compile. Nobody
+  has opened it in Xcode itself, signed it or run the result. If Xcode will not open it, make
+  a new project there with the same settings and add the `DielysCore` package from disk; the
   Swift under `Dielys/` does not depend on the project file.
 - **`AppDelegate` and `AppModel`.** Background push, the background refresh task and the
   hand-off of the push token have never run. On the simulator a push can be sent with
