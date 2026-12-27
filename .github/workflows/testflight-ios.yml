@@ -30,7 +30,9 @@ jobs:
 
   testflight:
     needs: key
-    runs-on: macos-latest
+    # The Intel image, not macos-latest: the same macOS and Xcode, and on
+    # 2026-12-27 GitHub had no Apple silicon runner to give for an hour.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     # Its own environment, open to main only: the App Store Connect key in it
     # is an Admin key, and no other workflow has a reason to be able to read it.
