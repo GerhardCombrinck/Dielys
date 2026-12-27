@@ -248,7 +248,7 @@ Where Dielys is and what comes next. Short by design — the standard is in
       icon, feature graphics and screenshots were redrawn (`docs/play/graphics/make-graphics.mjs`)
       and sent to Google for review on 2026-12-27. The home page's link preview
       (`img/social.png`, drawn by the same script) and its grocery screenshot were replaced the
-      same day and reach dielys.com with the next web release.
+      same day, on prod as web 0.5.40.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in the app
       (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`). Little used,
       and it sent recordings and list content to the server. The code stays; the idea to return to
