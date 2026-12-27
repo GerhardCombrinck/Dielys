@@ -247,17 +247,22 @@ Die Lys word in Suid-Afrika gemaak deur Invisionsoft.
 
 ### Graphics
 
-In [`graphics/`](graphics/): `make_graphics.py` draws the icon and both feature graphics,
-`frame_screenshots.py` frames phone captures into the `screenshot-<lang>-N.png` set. None of
-it is AI-generated imagery, so the store listing's AI asset declaration is **Don't label assets**.
+In [`graphics/`](graphics/), all drawn by `make-graphics.mjs` there (its header says how to run
+it): the icon and both feature graphics from the logo's one drawing in
+`web/src/ui/logoMark.ts`, and the `screenshot-<lang>-N.png` set by framing phone captures. Run it
+again when the logo changes, then upload the results: Play keeps its own copy. The
+screenshots are real captures and the rest is drawn from code, none of it by an image generator,
+so the owner's answer to the store listing's AI asset declaration is **Don't label assets**
+(2026-12-27). Google's help page does not define the term; ask again if an image generator is
+ever used.
 
 | Asset | Size | Notes |
 |---|---|---|
-| App icon | 512 × 512 PNG, 32-bit, no transparency | The navy "D" mark, full-bleed; Play applies its own rounding |
+| App icon | 512 × 512 PNG, no transparency | The navy "D" mark with the list in it, full-bleed; Play applies its own rounding |
 | Feature graphic | 1024 × 500 PNG or JPEG | Navy ground, the mark, "Sit dit op die lys" |
-| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px per side | Lists screen, a list with starred and done items, sharing sheet, sign-in with code |
+| Phone screenshots | 2–8, 16:9 or 9:16, 320–3840 px per side | Lists screen, then three lists with starred and done items |
 
-Screenshots can be taken from a debug build on the phone over Wi-Fi ADB
+Screenshots can be taken from a debug build on an emulator or on the phone over Wi-Fi ADB
 (`adb exec-out screencap -p > shot.png`) — use a demo account with realistic Afrikaans and
 English list names, never a real household's lists.
 

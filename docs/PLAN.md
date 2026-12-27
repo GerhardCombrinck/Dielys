@@ -238,17 +238,17 @@ Where Dielys is and what comes next. Short by design — the standard is in
          universal link for the emailed sign-in link, TestFlight, and the App Store's privacy
          answers.
 - [ ] **A logo that says "list", and a home page about live sync** — released on 2026-12-26 as web
-      0.5.39 (on prod) and Android 0.5.35 (on Play's internal track, for the owner to promote
-      after looking at the icon and the add button on a phone, which nobody has yet). The mark is now a D with three bulleted rows cut out of it, in the
+      0.5.39 (on prod) and Android 0.5.35 (promoted to Play production by the owner the same
+      day). The mark is now a D with three bulleted rows cut out of it, in the
       web client, the public pages, both favicons, the install icons, Android's launcher and
       status-bar icons, and a first icon for the iPhone app. The home page leads with shopping
       together: its hero is two phones drawn in CSS, where an item added on one and a tick on
       the other each show up on the other phone (no script; still under reduced motion), and
-      a new section says in plain words why it is quick. Still showing the old mark: the Play
-      Store listing's icon and feature graphics (`docs/play/graphics/`, drawn by a Python
-      script that needs Pillow, then uploaded by hand), the screenshots on the home page and
-      in the listing (the add button), and `img/social.png`. `img/lists.png` and
-      `img/braai-dark.png` are no longer used by the home page.
+      a new section says in plain words why it is quick. The Play Store listing's
+      icon, feature graphics and screenshots were redrawn (`docs/play/graphics/make-graphics.mjs`)
+      and sent to Google for review on 2026-12-27. The home page's link preview
+      (`img/social.png`, drawn by the same script) and its grocery screenshot were replaced the
+      same day and reach dielys.com with the next web release.
 - [ ] **Voice input** (ADR 0016, [VOICE.md](VOICE.md)) — **switched off on 2026-12-24**, in the app
       (no button, no microphone permission) and on the server (`VOICE_CLEANUP=off`). Little used,
       and it sent recordings and list content to the server. The code stays; the idea to return to
