@@ -35,8 +35,8 @@ simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phon
 ## TestFlight
 
 `.github/workflows/testflight-ios.yml` builds the app on a macOS runner, signs it and uploads
-it. **It has not uploaded a build yet**: on 2026-12-27 it got as far as signing, where Apple
-refused the key. It is started by hand and runs on `main` only:
+it, in about eight minutes. Its first upload was 0.1.0 (4.1) on 2026-12-27; nobody has
+installed it yet. It is started by hand and runs on `main` only:
 
 ```sh
 gh workflow run testflight-ios.yml
@@ -69,6 +69,7 @@ Why it is built the way it is:
 - **Builds are for internal testers only** (`Config/ExportOptions.plist`): people with a user in
   App Store Connect. Such a build can never be submitted to the App Store. Remove that key once
   the app has its screens.
+- **From April 2027 Apple takes only builds made with Xcode 27 or later.** The runner has 26.6.
 - **It is a Release build, so it talks to `https://dielys.com`**: real accounts and real lists.
 
 ## The package
@@ -221,5 +222,4 @@ there is a Mac.
   nothing calls it. It belongs where somebody first turns a list's notifications on.
 - **Opening the list a tapped notification was about.** The delegate clears the notification;
   there is no navigation to send it to.
-- **A build on TestFlight**, and the App Store. The workflow has not uploaded one yet (see
-  "TestFlight").
+- **The App Store.** Builds reach TestFlight and stop there (see "TestFlight").
