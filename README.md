@@ -289,6 +289,10 @@ other out: tagging `web-v*` deploys `prod` (`dielys-prod`, gated on a required
 reviewer), and tagging `android-v*` builds a signed Android release APK
 attached to the GitHub Release.
 
+The iPhone app goes to TestFlight by hand: `gh workflow run testflight-ios.yml` builds `main`,
+signs it and uploads it for the team's own phones. See "TestFlight" in
+[ios/AGENTS.md](ios/AGENTS.md) for the key it needs.
+
 One Worker answers on two hosts in `prod` ([ADR 0018](docs/adr/0018-public-site-and-app-host.md)):
 `dielys.com` is the public site, the address every emailed link uses and the one the Android
 app talks to; `app.dielys.com` is the web app. `dev` has one host and no public site.

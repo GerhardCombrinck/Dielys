@@ -1,0 +1,133 @@
+name: TestFlight iOS
+# Started by hand, from main: Actions -> TestFlight iOS -> Run workflow, or
+# `gh workflow run testflight-ios.yml`. Not on a tag like the other two
+# release trains: a build here goes to the team's own phones and no further
+# (testFlightInternalTestingOnly in ios/Config/ExportOptions.plist).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two uploads at once would race to create the same signing certificate.
+concurrency:
+  group: testflight-ios
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    # Its own environment, open to main only: the App Store Connect key in it
+    # is an Admin key, and no other workflow has a reason to be able to read it.
+    environment: testflight
+    env:
+      ARCHIVE: ${{ github.workspace }}/build/Dielys.xcarchive
+      # Apple refuses a build number it has seen. A re-run keeps its run number,
+      # so the attempt is part of it: 7.1, then 7.2, then 8.1.
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+      - run: swift test
+        working-directory: ios/DielysCore
+
+      # Unsigned on purpose. Signing an archive takes a *development*
+      # certificate, whatever it is later exported as, and a fresh runner has
+      # none: Xcode would make a new one on every run until the account hit
+      # Apple's limit. Nothing in this step talks to Apple.
+      - name: Archive, unsigned
+        run: >
+          xcodebuild archive
+          -project ios/Dielys.xcodeproj
+          -scheme Dielys
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath "$ARCHIVE"
+          CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+          CODE_SIGNING_ALLOWED=NO
+
+      # The export below keeps only the entitlements it finds in the archived
+      # app's signature, and an unsigned app has none: it would upload without
+      # complaint and never receive a push. So the app is signed here with no
+      # identity ("-"), only to carry them across.
+      - name: Put the entitlements on the archived app
+        run: |
+          app="$ARCHIVE/Products/Applications/Dielys.app"
+          entitlements="$RUNNER_TEMP/Dielys.entitlements"
+          cp ios/Config/Dielys.entitlements "$entitlements"
+          /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$entitlements"
+          codesign --force --sign - --timestamp=none --entitlements "$entitlements" "$app"
+          codesign --verify --deep --strict "$app"
+
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set on the testflight environment (ios/AGENTS.md, TestFlight)"
+              exit 1
+            fi
+          done
+          umask 077
+          # A secret piped in from PowerShell arrives with Windows line endings.
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc-key.p8"
+
+      # Apple signs with a distribution certificate it keeps itself, so there
+      # is no certificate or profile to store here. Asking for one takes a key
+      # with the Admin role.
+      - name: Sign
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: >
+          xcodebuild -exportArchive
+          -archivePath "$ARCHIVE"
+          -exportOptionsPlist ios/Config/ExportOptions.plist
+          -exportPath "$RUNNER_TEMP/signed"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc-key.p8"
+          -authenticationKeyID "$ASC_KEY_ID"
+          -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Check the signed app can receive a push
+        run: |
+          unzip -q "$RUNNER_TEMP"/signed/*.ipa -d "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/Payload/Dielys.app"
+          codesign -d --xml --entitlements "$RUNNER_TEMP/signed.plist" "$app"
+          plutil -p "$RUNNER_TEMP/signed.plist"
+          push=$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$RUNNER_TEMP/signed.plist" || true)
+          if [ "$push" != production ]; then
+            echo "::error::the signed app has aps-environment '$push', not 'production', so no push would reach it"
+            exit 1
+          fi
+
+      # The same export again, sent to Apple this time instead of to a folder.
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          options="$RUNNER_TEMP/UploadOptions.plist"
+          cp ios/Config/ExportOptions.plist "$options"
+          /usr/libexec/PlistBuddy -c 'Set :destination upload' "$options"
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE" \
+            -exportOptionsPlist "$options" \
+            -exportPath "$RUNNER_TEMP/uploaded" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc-key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Remove the App Store Connect key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc-key.p8"
+
+      - name: Record what was uploaded
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ARCHIVE/Products/Applications/Dielys.app/Info.plist")
+          echo "Uploaded $version ($BUILD_NUMBER) from $GITHUB_SHA to TestFlight" >> "$GITHUB_STEP_SUMMARY"

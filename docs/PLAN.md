@@ -231,12 +231,17 @@ Where Dielys is and what comes next. Short by design — the standard is in
          run; the server has never spoken to Apple; and how reliably a background push arrives
          on a real phone is unknown. The owner has settled on the background push all the same
          (2026-12-26), so ADR 0023's alternative is not planned.
-      5. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
-         Mac (the plan is to rent one for a few days) and Apple's developer programme: the
-         enrolment as InVisionSoft (Pty) Ltd was submitted on 2026-12-25 and is waiting on
-         Apple. Then: the Apple push key into `APNS_KEY_JSON` (README), an app icon, the
-         universal link for the emailed sign-in link, TestFlight, and the App Store's privacy
-         answers.
+      5. **The placeholder app on a real iPhone** — next, before any screen, because it is
+         enough to try the keychain, the store, the sockets, background sync and push. Apple
+         accepted the enrolment as InVisionSoft (Pty) Ltd on 2026-12-25; the app's identifier
+         and its App Store Connect entry were made on 2026-12-27. The workflow that signs and
+         uploads it is written (`testflight-ios.yml`; "TestFlight" in `ios/AGENTS.md`) and has
+         **never run**. Still to do: the App Store Connect key into GitHub, a first build, the
+         list under "Not proven yet" on the phone, and the Apple push key into `APNS_KEY_JSON`
+         (README).
+      6. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
+         Mac (the plan is to rent one for a few days). Then: the universal link for the emailed
+         sign-in link, and the App Store's privacy answers.
 - [ ] **A logo that says "list", and a home page about live sync** — released on 2026-12-26 as web
       0.5.39 (on prod) and Android 0.5.35 (promoted to Play production by the owner the same
       day). The mark is now a D with three bulleted rows cut out of it, in the

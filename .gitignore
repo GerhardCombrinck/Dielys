@@ -2,6 +2,7 @@
 .dev.vars
 *.keystore
 *.jks
+*.p8
 
 # Workers
 .wrangler/

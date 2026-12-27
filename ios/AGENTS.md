@@ -30,7 +30,42 @@ together, and raise `IMAGE_REVISION` in `scripts/swift.sh` so the local image is
 a macOS runner may have: do not use a language feature newer than 6.0 without raising it there.
 
 The app itself cannot be built without a Mac. The `ios-app` job in CI builds it for the
-simulator on a macOS runner, unsigned, which is the only check it gets until there is a Mac.
+simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phone.
+
+## TestFlight
+
+`.github/workflows/testflight-ios.yml` builds the app on a macOS runner, signs it and uploads
+it. **It has never run.** It is started by hand and runs on `main` only:
+
+```sh
+gh workflow run testflight-ios.yml
+```
+
+What it needs, all of it Gerhard's to make and none of it in the repository:
+
+- The app's entry in App Store Connect and its identifier, `za.co.dielys`. Both were made on
+  2026-12-27, under InVisionSoft (Pty) Ltd, team `S4N7BH57U6`.
+- A GitHub environment named `testflight`, open to `main` only, with three secrets:
+  `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole `.p8` file). They come from a team
+  key made in App Store Connect under Users and Access → Integrations, with the **Admin** role:
+  a lesser one cannot use the distribution certificate Apple keeps for the account.
+
+Why it is built the way it is:
+
+- **The archive is unsigned, and signed at the export.** Signing an archive takes a development
+  certificate, and a fresh runner would make a new one on every run until the account hit
+  Apple's limit.
+- **The entitlements are put on by hand in between.** The export keeps only what it finds in the
+  archived app's signature, so an unsigned app would upload cleanly and never receive a push. A
+  new entitlement in `Config/Dielys.entitlements` is carried across too, but one that contains a
+  `$(…)` is not expanded, and an app extension would need the same step of its own.
+- **The signed app is checked for `aps-environment` before it is uploaded**, for the same reason.
+- **The build number is the run number and the attempt** (`7.1`), because Apple refuses one it
+  has seen. The version is `MARKETING_VERSION` in the project.
+- **Builds are for internal testers only** (`Config/ExportOptions.plist`): people with a user in
+  App Store Connect. Such a build can never be submitted to the App Store. Remove that key once
+  the app has its screens.
+- **It is a Release build, so it talks to `https://dielys.com`**: real accounts and real lists.
 
 ## The package
 
@@ -182,4 +217,5 @@ there is a Mac.
   nothing calls it. It belongs where somebody first turns a list's notifications on.
 - **Opening the list a tapped notification was about.** The delegate clears the notification;
   there is no navigation to send it to.
-- **Signing, TestFlight and the App Store.**
+- **A build on TestFlight**, and the App Store. The workflow is written and has never run (see
+  "TestFlight").

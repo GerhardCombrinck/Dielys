@@ -103,7 +103,8 @@ Dielys/
 │   ├── workflows/
 │   │   ├── ci.yml                   ← [J2] Lint, typecheck, test — all components
 │   │   ├── deploy-server.yml        ← [J3] Workers deploy (dev auto, prod gated)
-│   │   └── release-android.yml      ← [J4] Signed APK on tag
+│   │   ├── release-android.yml      ← [J4] Signed APK on tag
+│   │   └── testflight-ios.yml       ← [J5] iPhone build to TestFlight, by hand
 │   └── pull_request_template.md     ← [C4] PR template
 ├── android/                         ← [E1] Kotlin app (Gradle project root)
 │   ├── app/
@@ -1020,6 +1021,9 @@ Android, tabs and the account signal socket on the web.
 | `dev`       | `dielys-dev`   | push to `main`           | none — auto-deploys    |
 | `prod`      | `dielys-prod`  | tag `web-v*`             | required reviewer      |
 
+A third GitHub Environment, `testflight`, deploys no Worker. It holds the App Store Connect key
+for [J5](#standard-j5).
+
 `web-v*` is its own release train, independent of Android's `android-v*` ([J4](#standard-j4)) —
 tagging one never triggers the other's workflow, so a web-only fix doesn't force an Android
 release and vice versa.
@@ -1138,6 +1142,27 @@ jobs:
   so an omitted track is a misdirected release rather than a skipped one.
 - Losing the keystore means no upgrade path for installed apps. It MUST be backed up outside
   this repo, encrypted, before the first release.
+
+---
+
+<a id="standard-j5"></a>
+
+### J5 — iPhone Builds
+
+**Requirement ID:** J5
+**Applicability:** `.github/workflows/testflight-ios.yml`.
+
+#### Rules
+
+- A build MUST be started by hand and MUST go to TestFlight only. Submitting one to the App
+  Store stays a deliberate App Store Connect action.
+- The App Store Connect key MUST come from the `testflight` GitHub environment, which MUST be
+  open to `main` only. The key has the Admin role, so no other workflow may read it.
+- The job MUST NOT create a development certificate: it archives unsigned and signs at the
+  export, with the distribution certificate Apple holds.
+- The signed app MUST be checked for `aps-environment` = `production` before it is uploaded.
+  Without it the build works in every way except that no push reaches it.
+- The build number MUST be derived from the run, not set by hand.
 
 ---
 
@@ -1688,6 +1713,8 @@ Use to verify the repo before first release, and to audit periodically.
 | J3.2 | Rollback documented in README                      |        |
 | J4.1 | `versionCode` derived, monotonic                   |        |
 | J4.2 | Publishes to Play `internal` track only            |        |
+| J5.1 | `testflight` environment open to `main` only       |        |
+| J5.2 | Push entitlement checked before upload             |        |
 
 ### K: Evaluate Documentation
 
