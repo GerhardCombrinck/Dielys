@@ -15,7 +15,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Seconds on a Linux runner, so a key Apple refuses is known before the queue
+  # for a Mac.
+  key:
+    runs-on: ubuntu-latest
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/asc-key.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
   testflight:
+    needs: key
     runs-on: macos-latest
     timeout-minutes: 45
     # Its own environment, open to main only: the App Store Connect key in it
@@ -65,16 +79,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!name}" ]; then
-              echo "::error::$name is not set on the testflight environment (ios/AGENTS.md, TestFlight)"
-              exit 1
-            fi
-          done
-          umask 077
-          # A secret piped in from PowerShell arrives with Windows line endings.
-          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/asc-key.p8"
+        run: node scripts/asc-key.mjs "$RUNNER_TEMP/asc-key.p8"
 
       # Apple signs with a distribution certificate it keeps itself, so there
       # is no certificate or profile to store here. Asking for one takes a key

@@ -35,7 +35,8 @@ simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phon
 ## TestFlight
 
 `.github/workflows/testflight-ios.yml` builds the app on a macOS runner, signs it and uploads
-it. **It has never run.** It is started by hand and runs on `main` only:
+it. **It has not uploaded a build yet**: on 2026-12-27 it got as far as signing, where Apple
+refused the key. It is started by hand and runs on `main` only:
 
 ```sh
 gh workflow run testflight-ios.yml
@@ -49,6 +50,9 @@ What it needs, all of it Gerhard's to make and none of it in the repository:
   `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole `.p8` file). They come from a team
   key made in App Store Connect under Users and Access → Integrations, with the **Admin** role:
   a lesser one cannot use the distribution certificate Apple keeps for the account.
+  `scripts/asc-key.mjs` signs in with them before anything is built and says what is wrong. It
+  also takes off the byte order mark Windows PowerShell puts on a file piped into
+  `gh secret set`.
 
 Why it is built the way it is:
 
@@ -217,5 +221,5 @@ there is a Mac.
   nothing calls it. It belongs where somebody first turns a list's notifications on.
 - **Opening the list a tapped notification was about.** The delegate clears the notification;
   there is no navigation to send it to.
-- **A build on TestFlight**, and the App Store. The workflow is written and has never run (see
+- **A build on TestFlight**, and the App Store. The workflow has not uploaded one yet (see
   "TestFlight").

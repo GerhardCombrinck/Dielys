@@ -236,9 +236,9 @@ Where Dielys is and what comes next. Short by design — the standard is in
          accepted the enrolment as InVisionSoft (Pty) Ltd on 2026-12-25; the app's identifier
          and its App Store Connect entry were made on 2026-12-27. The workflow that signs and
          uploads it is written (`testflight-ios.yml`; "TestFlight" in `ios/AGENTS.md`) and has
-         **never run**. Still to do: the App Store Connect key into GitHub, a first build, the
-         list under "Not proven yet" on the phone, and the Apple push key into `APNS_KEY_JSON`
-         (README).
+         **not uploaded a build yet**: the app compiles for a phone, and signing is where it
+         stops. Still to do: a first build, the list under "Not proven yet" on the phone, and
+         the Apple push key into `APNS_KEY_JSON` (README).
       6. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
          Mac (the plan is to rent one for a few days). Then: the universal link for the emailed
          sign-in link, and the App Store's privacy answers.
