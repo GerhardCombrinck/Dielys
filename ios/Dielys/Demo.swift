@@ -24,6 +24,17 @@
             }
         }
 
+        /// Leaves a file named `ready` once the first screen has been drawn: what
+        /// the workflow waits for before it takes the picture.
+        @MainActor static func screenIsUp() {
+            guard isOn else { return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("ready")
+                try? Data().write(to: file)
+            }
+        }
+
         static let data = ReplicaData(
             lists: [
                 list("groceries", "Groceries", at: "a0", people: 2, notify: [.added]),
