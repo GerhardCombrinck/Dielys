@@ -73,6 +73,7 @@ jobs:
           for screen in signin lists list archived settings help; do
             shot "$screen" -demo "$screen"
           done
+          shot help-again -demo help
           shot list-done -demo list -openDone '(groceries)'
           shot lists-archived -demo lists -archivedOpen YES
           shot signin-password -demo signin -signInMethod password

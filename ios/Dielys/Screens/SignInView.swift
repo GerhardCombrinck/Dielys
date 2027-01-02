@@ -52,13 +52,18 @@ struct SignInView: View {
         ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 6) {
+                    Image(.logo)
+                        .resizable()
+                        .frame(width: 64, height: 64)
+                        .padding(.bottom, 14)
+                        .accessibilityHidden(true)
                     Text(words.appName).font(.largeTitle.bold())
                     Text(words.brandTagline)
                         .font(.footnote.weight(.semibold))
                         .kerning(1.5)
                         .foregroundStyle(Theme.secondary)
                 }
-                .padding(.top, 56)
+                .padding(.top, 24)
                 .padding(.bottom, 12)
 
                 if let sent { checkEmail(sent) } else { first }

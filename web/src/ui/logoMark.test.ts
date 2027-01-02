@@ -5,6 +5,8 @@ import deletePage from "../../../server/public-static/account/delete.html?raw";
 import staticFavicon from "../../../server/public-static/favicon.svg?raw";
 import homePage from "../../../server/public-static/home.html?raw";
 import privacyPage from "../../../server/public-static/privacy.html?raw";
+import iosLogoDark from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo-dark.svg?raw";
+import iosLogo from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo.svg?raw";
 import favicon from "../../public/favicon.svg?raw";
 import { MARK_GLYPH, MARK_OUTLINE, MARK_VIEW_BOX } from "./logoMark.js";
 
@@ -16,6 +18,8 @@ import { MARK_GLYPH, MARK_OUTLINE, MARK_VIEW_BOX } from "./logoMark.js";
  */
 const COPIES: Record<string, string> = {
   "web/public/favicon.svg": favicon,
+  "ios/Dielys/Assets.xcassets/Logo.imageset/logo.svg": iosLogo,
+  "ios/Dielys/Assets.xcassets/Logo.imageset/logo-dark.svg": iosLogoDark,
   "server/public-static/favicon.svg": staticFavicon,
   "server/public-static/home.html": homePage,
   "server/public-static/privacy.html": privacyPage,
