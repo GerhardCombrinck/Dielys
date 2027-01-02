@@ -100,8 +100,14 @@ window to run it. Before Android 12, expedited work runs as a foreground service
   backgrounded phone only hears about changes on the periodic floor (H3.12), and a notification
   can be up to that interval late. Both `dielys-dev` and `dielys-prod` have it, each with its
   own key.
-- Android 13+ asks for `POST_NOTIFICATIONS` when somebody first turns a list's notifications on,
-  not at start-up. Refused, the dialog says so. Rows recorded while posting is not allowed are
+- Android 13+ asks for `POST_NOTIFICATIONS` when somebody first turns a list's notifications on.
+  Refused, the dialog says so. The choice belongs to the account and the permission to the
+  phone, so a second phone was never asked and silently showed nothing. Since 2027-01-02 both
+  phone apps also ask at start-up, once, and only when a list already has notifications on.
+- Settings on both phones has a switch for the whole phone. It is the app's own, kept on the
+  phone, because no app may change the system's permission: off posts nothing, and choosing
+  something with a list's bell turns it on again. Where the system itself refuses, turning it
+  on opens the system's page for the app. Rows recorded while posting is not allowed are
   dropped rather than saved up for later.
 - Names are fetched from the server at post time, once per list per process, and fall back to
   "Someone". A member who has since left is still "Someone".

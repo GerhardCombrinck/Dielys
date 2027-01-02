@@ -112,6 +112,11 @@ struct ListsView: View {
         .onChange(of: known.map(\.id), initial: true) { _, ids in
             model.preferences.colourAsTheyArrive(ids)
         }
+        // Not while a list is open over this: its bell asks for itself.
+        .task(id: model.path.isEmpty && known.contains { !$0.notify.isEmpty }) {
+            guard model.path.isEmpty, known.contains(where: { !$0.notify.isEmpty }) else { return }
+            await model.askForNotifications()
+        }
         .alert(
             naming == .new ? words.newListLabel : words.renameListTitle,
             isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),

@@ -19,6 +19,7 @@ import za.co.dielys.data.DeviceStack
 import za.co.dielys.data.local.ListActivityEntity
 import za.co.dielys.data.local.ListEntity
 import za.co.dielys.data.local.TaskEntity
+import za.co.dielys.data.local.UiPrefs
 import za.co.dielys.data.local.encodeNotifyEvents
 import za.co.dielys.data.remote.NotifyEvent
 import za.co.dielys.data.sync.FakeSyncApi
@@ -32,6 +33,7 @@ class ListNotifierTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val api = FakeSyncApi()
+    private val prefs = UiPrefs(context)
     private lateinit var phone: DeviceStack
     private lateinit var notifier: ListNotifier
 
@@ -42,7 +44,7 @@ class ListNotifierTest {
                 context as Application,
             ).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
             phone = DeviceStack(api, "device-b")
-            notifier = ListNotifier(context, phone.db, api)
+            notifier = ListNotifier(context, phone.db, api, prefs)
             phone.db.lists().upsert(
                 ListEntity(
                     id = LIST,
@@ -145,6 +147,21 @@ class ListNotifierTest {
 
             assertEquals(0, shadowOf(manager).size())
             assertEquals(emptyList<ListActivityEntity>(), phone.db.listActivity().forList(LIST))
+        }
+
+    @Test
+    fun `with this phone's own switch off, nothing is posted until it is on again`() =
+        runTest {
+            prefs.setNotifications(false)
+            line("milk", NotifyEvent.ADDED, "Milk", seq = 2)
+            notifier.postPending()
+            assertEquals(0, shadowOf(manager).size())
+
+            notifier.switchOn()
+            line("eggs", NotifyEvent.ADDED, "Eggs", seq = 3)
+            notifier.postPending()
+
+            assertEquals(1, shadowOf(manager).size())
         }
 
     @Test

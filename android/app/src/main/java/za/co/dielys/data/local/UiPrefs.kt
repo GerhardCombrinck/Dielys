@@ -182,6 +182,17 @@ class UiPrefs
             _tickSound.value = value
         }
 
+        private val _notifications = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATIONS, true))
+
+        /** This phone's own switch for notifications, on top of what Android
+         *  allows. Off shows nothing, whatever a list's bell says (ADR 0012). */
+        val notifications: StateFlow<Boolean> = _notifications.asStateFlow()
+
+        fun setNotifications(value: Boolean) {
+            prefs.edit().putBoolean(KEY_NOTIFICATIONS, value).apply()
+            _notifications.value = value
+        }
+
         private val _syncEnabled = MutableStateFlow(prefs.getBoolean(KEY_SYNC_ENABLED, true))
 
         override val syncEnabled: StateFlow<Boolean> = _syncEnabled.asStateFlow()
@@ -277,6 +288,7 @@ class UiPrefs
         private companion object {
             const val KEY_NEW_ITEMS_ON_TOP = "new-items-on-top"
             const val KEY_TICK_SOUND = "tick-sound"
+            const val KEY_NOTIFICATIONS = "notifications"
             const val KEY_DONE_EXPANDED_PREFIX = "done-expanded-"
             const val KEY_SYNC_ENABLED = "sync-enabled"
             const val KEY_SYNC_INTERVAL_MINUTES = "sync-interval-minutes"

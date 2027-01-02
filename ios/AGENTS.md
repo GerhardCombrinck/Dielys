@@ -81,9 +81,8 @@ Why it is built the way it is:
 - **The signed app is checked for `aps-environment` before it is uploaded**, for the same reason.
 - **The build number is the run number and the attempt** (`7.1`), because Apple refuses one it
   has seen. The version is `MARKETING_VERSION` in the project.
-- **Builds are for internal testers only** (`Config/ExportOptions.plist`): people with a user in
-  App Store Connect. Such a build can never be submitted to the App Store. Remove that key once
-  the app has its screens.
+- **The same build can go to testers and to the App Store.** An upload reaches nobody by itself:
+  both are chosen by hand in App Store Connect.
 - **From April 2027 Apple takes only builds made with Xcode 27 or later.** The runner has 26.6.
 - **It is a Release build, so it talks to `https://dielys.com`**: real accounts and real lists.
 

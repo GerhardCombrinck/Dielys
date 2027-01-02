@@ -17,6 +17,7 @@ import za.co.dielys.data.local.DielysDatabase
 import za.co.dielys.data.local.ListActivityEntity
 import za.co.dielys.data.local.ListEntity
 import za.co.dielys.data.local.TaskEntity
+import za.co.dielys.data.local.UiPrefs
 import za.co.dielys.data.local.withChosenLocale
 import za.co.dielys.data.remote.ApiException
 import za.co.dielys.data.remote.NotifyEvent
@@ -32,6 +33,10 @@ import javax.inject.Singleton
 interface ListNotifications {
     /** The list is on screen: its notification and the lines behind it go. */
     suspend fun forget(listId: String)
+
+    /** A list's notifications were just asked for, so this phone's own switch
+     *  in Settings goes on with them. */
+    fun switchOn()
 }
 
 /**
@@ -50,7 +55,10 @@ class ListNotifier
         @ApplicationContext private val context: Context,
         private val db: DielysDatabase,
         private val api: SyncApi,
+        private val prefs: UiPrefs,
     ) : ListNotifications {
+        override fun switchOn() = prefs.setNotifications(true)
+
         /** Who a user id is, as shown in a line. In memory only: the list's
          * members are asked again after a process start, which is cheap and never
          * stale for longer than that. */
@@ -212,7 +220,7 @@ class ListNotifier
         }
 
         private fun allowed(manager: NotificationManagerCompat): Boolean =
-            permitted() && manager.areNotificationsEnabled()
+            prefs.notifications.value && permitted() && manager.areNotificationsEnabled()
 
         /** Android 13 made posting a runtime permission, asked for when somebody
          * first turns a list's notifications on (TaskListScreen). */

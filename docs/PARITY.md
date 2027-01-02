@@ -110,6 +110,7 @@ A word that only one client shows is a hint that a feature is on one client only
 | Bell on a shared list: choose which changes to hear about (added, ticked, deleted, changed) | yes [NotifyDialog.kt] | yes [NotifyDialog.tsx] | yes [TaskListView.swift] | `Repository.setNotify`. [ADR 0012]. Per account and per list, off until chosen. Web says they arrive on the phone. |
 | A notification when somebody else changes a list | yes [ListNotifier.kt] | no | logic only | Written on the phone after the sync, never carried in the push (M1). One per list, naming who did it. iPhone: `Replica.apply` records each line in the same write as the change ([Activity.swift]), `ListNotifier.postPending` composes one notification per list from the replica, and `SystemNotificationPoster` shows it. None has been shown on a phone. |
 | Asks for the notification permission the first time one is turned on, and says when they are blocked | yes [NotifyDialog.kt] | n/a | yes [TaskListView.swift] | Web shows no notifications. |
+| Asks at start-up when a list's notifications were turned on with another phone | yes [NotificationAccess.kt] | n/a | yes [ListsView.swift] | Once, and never again after a no. |
 | Tapping a notification opens its list; opening the list clears it | yes [DielysApp.kt] | n/a | yes [AppModel.swift] | iPhone: `opened(listId:)`. Never run. |
 | A wake push starts a sync | yes [PushHandler.kt] | n/a | logic only | FCM, data only. A browser has the account socket in its place. iPhone: the server sends a background push through Apple's push service ([ADR 0023]) to the token `AppSession.registerForPush(deviceToken:environment:)` gave it. [AppDelegate.swift] checks it is a `WakePush` and calls `AppSession.wake()`. A push has gone from prod through Apple to a simulator, which does not hand silent ones to an app; the handler has run only in the `-demo news` rehearsal. |
 | Sync in the background on a timer | yes [SyncWorker.kt] | n/a | logic only | Every 30 minutes unless changed. A browser has no background worker. iPhone: [AppDelegate.swift] asks the system for a background refresh task 30 minutes after the app leaves the screen (`scheduleRefresh`), and the task calls `AppSession.wake()`. Written, never run. The system decides when, and the background sync setting is not read. |
@@ -121,6 +122,7 @@ A word that only one client shows is a hint that a feature is on one client only
 |---|---|---|---|---|
 | Settings screen | yes [SettingsScreen.kt] | yes [SettingsPage.tsx] | yes [SettingsView.swift] | Reached from the lists screen and from inside a list. iPhone: from the lists screen only. |
 | New items go to: Top or Bottom | yes [UiPrefs.kt] | yes [uiPrefs.ts] | yes [Preferences.swift] | Kept on the device. |
+| Notifications on this phone: on or off | yes [UiPrefs.kt] | n/a | yes [Preferences.swift] | The app's own switch, kept on the device ([ADR 0012]). Opens the phone's settings when those say no. |
 | Tick sound on or off | yes [UiPrefs.kt] | yes [uiPrefs.ts] | yes [Preferences.swift] | On to begin with. Kept on the device. |
 | Language: system default, Afrikaans or English | yes [AppLanguage.kt] | yes [I18nContext.tsx] | yes [SettingsView.swift] | `design/generate.mjs` writes the iPhone's words in both languages (`Words` in `DielysDesign`). `words` in [AppModel.swift] follows the phone's language. Nothing lets a person choose. |
 | Light and dark, following the system | yes [Theme.kt] | yes [theme.css] | yes [Theme.swift] | No switch in the app, on purpose. |
@@ -256,6 +258,7 @@ from the code.
 [TaskListViewModel.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/TaskListViewModel.kt
 [ListTitle.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/ListTitle.kt
 [MoveToListDialog.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/MoveToListDialog.kt
+[NotificationAccess.kt]: ../android/app/src/main/java/za/co/dielys/ui/NotificationAccess.kt
 [NotifyDialog.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/NotifyDialog.kt
 [TickChime.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/TickChime.kt
 [VoiceButton.kt]: ../android/app/src/main/java/za/co/dielys/ui/tasks/VoiceButton.kt

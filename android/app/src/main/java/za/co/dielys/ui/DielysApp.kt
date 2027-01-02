@@ -69,6 +69,12 @@ fun DielysApp() {
         }
     }
 
+    // Not while a list is open: its bell asks for itself.
+    val rows by lists.lists.collectAsStateWithLifecycle()
+    AskForNotifications(
+        wanted = openList == null && rows.orEmpty().any { it.list.notify.isNotEmpty() },
+    )
+
     // A tapped notification opens its list over whatever was showing — the
     // same place tapping it on the lists screen would have got to (ADR 0012).
     val tapped by lists.listToOpen.collectAsStateWithLifecycle()

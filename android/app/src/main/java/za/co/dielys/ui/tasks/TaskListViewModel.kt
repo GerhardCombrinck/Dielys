@@ -164,6 +164,7 @@ class TaskListViewModel
          */
         fun setNotify(events: Set<String>) {
             val id = listId.value ?: return
+            if (events.isNotEmpty()) notifications.switchOn()
             viewModelScope.launch { repo.setNotify(id, events) }
         }
 

@@ -1,8 +1,8 @@
 name: TestFlight iOS
 # Started by hand, from main: Actions -> TestFlight iOS -> Run workflow, or
 # `gh workflow run testflight-ios.yml`. Not on a tag like the other two
-# release trains: a build here goes to the team's own phones and no further
-# (testFlightInternalTestingOnly in ios/Config/ExportOptions.plist).
+# release trains: this only uploads a build. Giving it to testers or sending it
+# to the App Store is done by hand in App Store Connect.
 on:
   workflow_dispatch:
 

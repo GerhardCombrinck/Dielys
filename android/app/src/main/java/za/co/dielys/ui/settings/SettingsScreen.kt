@@ -1,8 +1,5 @@
 package za.co.dielys.ui.settings
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -75,6 +72,9 @@ import za.co.dielys.BuildConfig
 import za.co.dielys.R
 import za.co.dielys.data.local.SyncPrefs
 import za.co.dielys.ui.ConfirmPrompt
+import za.co.dielys.ui.findActivity
+import za.co.dielys.ui.notificationsAllowed
+import za.co.dielys.ui.openNotificationSettings
 
 /**
  * Account details, signing out and deleting the account — everything that is
@@ -168,6 +168,8 @@ fun SettingsScreen(
                     onSelect = { viewModel.setNewItemsOnTop(it == 0) },
                 )
             }
+
+            NotificationsSection(viewModel)
 
             TickSoundSection(viewModel)
 
@@ -467,12 +469,6 @@ private fun LanguagePickerDialog(
     )
 }
 
-/** The Activity behind a Compose `LocalContext`, which is it or wraps it. */
-private fun Context.findActivity(): Activity? =
-    generateSequence(this) { (it as? ContextWrapper)?.baseContext }
-        .filterIsInstance<Activity>()
-        .firstOrNull()
-
 @Composable
 private fun LanguageOption(
     label: String,
@@ -487,6 +483,46 @@ private fun LanguageOption(
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Text(label, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/**
+ * Whether this phone shows anything at all; what it shows is chosen per list,
+ * with the bell (ADR 0012). The switch is the app's own, so it works both ways.
+ * Only where Android itself says no does it open the page where that is changed.
+ */
+@Composable
+private fun NotificationsSection(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val allowed = notificationsAllowed()
+    val switchedOn by viewModel.notifications.collectAsStateWithLifecycle()
+    val hint =
+        when {
+            !allowed -> R.string.settings_notifications_blocked_hint
+            switchedOn -> R.string.settings_notifications_hint
+            else -> R.string.settings_notifications_off_hint
+        }
+
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardTitle(
+                stringResource(R.string.settings_notifications),
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+            )
+            SettingsSwitch(
+                checked = allowed && switchedOn,
+                onCheckedChange = {
+                    viewModel.setNotifications(it)
+                    if (it && !allowed) openNotificationSettings(context)
+                },
+            )
+        }
+        Text(
+            stringResource(hint),
+            fontSize = 12.5.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 

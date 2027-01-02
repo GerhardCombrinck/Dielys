@@ -240,9 +240,9 @@ Where Dielys is and what comes next. Short by design — the standard is in
          "Seeing the screens without a Mac" in `ios/AGENTS.md` says how to look at them.
       6. **The app on a real iPhone, through TestFlight** — the signing and upload workflow works
          (`testflight-ios.yml`; build 0.1.0 (4.1) on 2026-12-27, which still has the placeholder and
-         which nobody has installed). The first tester outside the team is a friend of the
-         owner's, invited as an external tester: that takes a build without
-         `testFlightInternalTestingOnly` and Apple's review of it. Then the list under "Not proven yet" on that phone.
+         which nobody has installed). On 2027-01-02 the owner
+         chose to skip outside testers and go straight to the App Store. Nothing under "Not proven
+         yet" in `ios/AGENTS.md`, push above all, has been tried on a real iPhone.
       7. **The App Store** — the privacy answers, whether the owner is a trader in the EU, the
          description and pictures, and an account for Apple's reviewer. After the first release:
          opening the app from an emailed sign-in link or invite.

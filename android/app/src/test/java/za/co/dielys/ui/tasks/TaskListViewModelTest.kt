@@ -68,6 +68,8 @@ class TaskListViewModelTest {
                 placement,
                 object : ListNotifications {
                     override suspend fun forget(listId: String) = Unit
+
+                    override fun switchOn() = Unit
                 },
                 object : TickChime {
                     override fun play() {

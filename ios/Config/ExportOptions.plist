@@ -17,10 +17,5 @@
 	<!-- The workflow numbers the build, so that a number leads back to a run. -->
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
-	<!-- For the team's own phones only: such a build cannot be given to outside
-	     testers or submitted to the App Store. Remove this once the app has its
-	     screens. -->
-	<key>testFlightInternalTestingOnly</key>
-	<true/>
 </dict>
 </plist>
