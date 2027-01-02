@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        Theme.colourTitles()
         UNUserNotificationCenter.current().delegate = self
         // A background push needs no permission from the person, only a
         // token. Asking to show notifications waits until they turn a list's

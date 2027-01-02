@@ -24,6 +24,14 @@ enum Theme {
     static let error = following(\.error)
     static let border = following(\.border)
 
+    /// The titles in the bars belong to the system, which would draw them black
+    /// or white. Called once, before the first screen.
+    @MainActor static func colourTitles() {
+        let title = [NSAttributedString.Key.foregroundColor: UIColor(onBackground)]
+        UINavigationBar.appearance().titleTextAttributes = title
+        UINavigationBar.appearance().largeTitleTextAttributes = title
+    }
+
     /// One of the colours a list can wear.
     static func list(_ index: Int) -> Color {
         Color(uiColor: UIColor(Accents.all[index % Accents.all.count]))

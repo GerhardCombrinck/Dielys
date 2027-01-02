@@ -228,6 +228,8 @@ struct TaskListView: View {
                     .focused($focus, equals: .item(task.id))
                     .submitLabel(.done)
                     .onSubmit(saveEdit)
+                    // Focus asked for before the field exists is lost.
+                    .onAppear { focus = .item(task.id) }
             } else {
                 Button { edit(task) } label: {
                     Text(task.title)
@@ -317,7 +319,6 @@ struct TaskListView: View {
         if editing != nil { saveEdit() }
         draft = task.title
         editing = task.id
-        focus = .item(task.id)
     }
 
     /// An empty draft changes nothing, like Cancel.

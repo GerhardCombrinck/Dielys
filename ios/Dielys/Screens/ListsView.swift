@@ -76,16 +76,20 @@ struct ListsView: View {
             }
 
             if !archived.isEmpty {
+                // The heading is not a row, so the card under it keeps its corners.
                 Section {
+                    if model.preferences.archivedOpen {
+                        ForEach(archived) { row($0) }
+                    }
+                } header: {
                     FoldButton(
                         title: words.archivedCount(n: archived.count),
                         isOpen: model.preferences.archivedOpen,
                         label: model.preferences.archivedOpen
                             ? words.cdCollapseArchived : words.cdExpandArchived
                     ) { model.preferences.archivedOpen.toggle() }
-                    if model.preferences.archivedOpen {
-                        ForEach(archived) { row($0) }
-                    }
+                    .textCase(nil)
+                    .foregroundStyle(Theme.onBackground)
                 }
             }
         }

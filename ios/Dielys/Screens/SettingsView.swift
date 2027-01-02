@@ -66,6 +66,7 @@ struct SettingsView: View {
                         Text(
                             isDeleting ? words.settingsDeletingAccount : words.settingsDeleteAccount)
                     }
+                    .foregroundStyle(Theme.error)
                 }
                 if let problem { Text(problem).foregroundStyle(Theme.error) }
             } footer: {
