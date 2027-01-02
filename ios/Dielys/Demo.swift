@@ -12,6 +12,8 @@
         static let screen = UserDefaults.standard.string(forKey: "demo")
         /// `-dark YES`: for a simulator whose own switch does nothing (Run Cloud's).
         static let isDark = UserDefaults.standard.bool(forKey: "dark")
+        /// For the App Store pictures (docs/appstore): no title that is only long.
+        static let isForStore = UserDefaults.standard.bool(forKey: "store")
         static let deviceId = "demo-phone"
         private static let me = "demo-me"
         private static let then = "2027-01-01T08:00:00.000Z"
@@ -36,7 +38,10 @@
                 list("groceries", "Groceries", at: "a0", people: 2, notify: [.added]),
                 list("hardware", "Hardware shop", at: "a1"),
                 list(
-                    "long", "Everything that has to be fixed before the family comes to stay",
+                    "long",
+                    isForStore
+                        ? "Weekend away"
+                        : "Everything that has to be fixed before the family comes to stay",
                     at: "a2", role: .member, people: 3),
                 list("empty", "Books to read", at: "a3"),
                 list("camping", "Camping", at: "a4", archived: true),
