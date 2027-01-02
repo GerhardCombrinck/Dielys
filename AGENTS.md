@@ -63,8 +63,8 @@ One repo, two runtimes, one contract:
 
 - `ios/` — the iPhone app (ADR 0022): Swift and SwiftUI. Its logic, storage, networking and
   notifications are a Swift package, `ios/DielysCore`, tested on Linux and on a Mac. The app
-  around it (`ios/Dielys`, `ios/Dielys.xcodeproj`) is a shell with a placeholder screen that
-  has never run on a phone. See `ios/AGENTS.md`.
+  around it (`ios/Dielys`, `ios/Dielys.xcodeproj`) is its
+  screens and little else; it has never run on a phone. See `ios/AGENTS.md`.
 
 The three clients are not at parity, and a change to one is not automatically owed to the
 others. [docs/PARITY.md](docs/PARITY.md) has a row for every feature and a column for each
