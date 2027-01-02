@@ -7,11 +7,6 @@ import SwiftUI
 struct RootView: View {
     let model: AppModel
 
-    private var isStarting: Bool {
-        if case .starting = model.state { return true }
-        return false
-    }
-
     var body: some View {
         Group {
             switch model.state {
@@ -25,7 +20,7 @@ struct RootView: View {
             }
         }
         #if DEBUG
-            .task(id: isStarting) { if !isStarting { Demo.screenIsUp() } }
+            .preferredColorScheme(Demo.isDark ? .dark : nil)
         #endif
         .background(Theme.background.ignoresSafeArea())
         .foregroundStyle(Theme.onBackground)
