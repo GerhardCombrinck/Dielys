@@ -236,7 +236,7 @@ code out of a stubbed send.
 
 ## On a phone's home screen
 
-There is no iPhone app, so this client is what an iPhone uses
+Until the iPhone app is on the App Store, this client is what an iPhone uses
 ([ADR 0021](../docs/adr/0021-installable-web-client.md)): added to the Home Screen it opens
 full screen and starts with no signal.
 
@@ -258,7 +258,8 @@ full screen and starts with no signal.
   the same path; the Play Store listing's graphics (`docs/play/graphics/`) are drawn by a
   separate Python script and are not held to it.
 - **`src/domain/installAdvice.ts` decides what a visitor is told**: the Play Store link, the
-  Home Screen steps (an iPhone or iPad in a browser), or nothing (already opened from a home
+  Home Screen steps (an iPhone or iPad in a browser; an iPhone should get the App Store link once
+  the app is there), or nothing (already opened from a home
   screen). `ui/AppFooter.tsx` shows it, and the sign-in card hides its Play button to match.
 - **The Home Screen copy has its own storage, apart from Safari's.** Someone who signs in in
   Safari and then adds it signs in again; the emailed link opens Safari, so sign-in there is by

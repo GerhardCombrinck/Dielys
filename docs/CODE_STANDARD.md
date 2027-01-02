@@ -43,9 +43,10 @@ per-commit. Everything below is decided once, here, before the first line of pro
 | Protocol   | `protocol/` | TypeScript types + JSON fixtures      | 1        |
 | Android    | `android/`  | Kotlin — Jetpack Compose + Room       | 1        |
 | Web client | `web/`      | TypeScript — React + Vite, local-first  | 3      |
+| iPhone app | `ios/`      | Swift — SwiftUI + SQLite              | 1        |
 
-**Out of scope:** iOS. The protocol MUST NOT acquire Android-specific assumptions that would
-block an iOS client later, but no iOS code is written or maintained.
+The iPhone app was out of scope until [ADR 0022](adr/0022-native-iphone-app.md). The protocol
+MUST NOT acquire assumptions that hold on one platform only.
 
 ---
 
@@ -1154,8 +1155,9 @@ jobs:
 
 #### Rules
 
-- A build MUST be started by hand and MUST go to TestFlight only. Submitting one to the App
-  Store stays a deliberate App Store Connect action.
+- A build MUST be started by hand, and the workflow MUST only upload it. Submitting one to the
+  App Store stays a deliberate App Store Connect action
+  ([the steps](appstore/README.md#releasing-the-next-version)).
 - The App Store Connect key MUST come from the `testflight` GitHub environment, which MUST be
   open to `main` only. The key has the Admin role, so no other workflow may read it.
 - The job MUST NOT create a development certificate: it archives unsigned and signs at the

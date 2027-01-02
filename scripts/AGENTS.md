@@ -10,7 +10,7 @@ Utility and maintenance scripts. POSIX `sh` or Node only — CI runs on Linux
 | `build-web-public.sh` | Builds `web/` and merges it into `server/public/` (gitignored) with `server/public-static/` — what `server/`'s Worker actually deploys as its static assets. Called by `verify.sh`, `ci.yml`'s `server` job, and `deploy-server.yml`. | No |
 | `check-r8-keeps.sh` | Fails if R8 dropped a class or constructor the release build only reaches by reflection (WorkManager's InputMergers, `SyncWorker`, wire serializers). Reads `seeds.txt` after `assembleRelease`. Called by `verify.sh` and `ci.yml`. | No |
 | `swift.sh`        | Runs `swift` for `ios/DielysCore`: a local `swift` when there is one, otherwise the image `ios/Dockerfile` describes (the official Swift image plus SQLite's headers), built the first time, with build output in the `dielys-swift-build` volume. Exits 3 when neither is there. Called by `verify.sh`; the Swift version is pinned in `ios/Dockerfile` and in `ci.yml`. | Only when `DIELYS_LIVE_URL`, `DIELYS_LIVE_EMAIL` and `DIELYS_LIVE_PASSWORD` are set: then `LiveServerTests` signs in to that server, creates and deletes one list and leaves two device rows. Never point it at production |
-| `ios-cloud.sh`    | Builds `ios/` on Run Cloud's Macs and takes a picture of every screen on a simulator there ([ios/AGENTS.md](../ios/AGENTS.md)). Needs `runcloud login`; a simulator costs $0.02 a minute. | No |
+| `ios-cloud.sh`    | Builds `ios/` on Run Cloud's Macs and takes a picture of every screen on a simulator there ([ios/AGENTS.md](../ios/AGENTS.md)). Needs `runcloud login`; a simulator costs $0.02 a minute, one at a time. Trying something by hand, and what is odd about Run Cloud, is there too. | No |
 | `apns-key.mjs`    | Signs in to both of Apple's push services with a `.p8` push key and, when given `dev` or `prod`, stores it there as the secret `APNS_KEY_JSON`. Run by the owner: the key is theirs. | The secret, on the deployments named |
 | `asc-key.mjs`     | Signs in to App Store Connect with the key `testflight-ios.yml` uses and says what is wrong with it; writes the key to a file when given a path. Needs `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`. Called by that workflow. | No |
 | `smoke.sh`        | End-to-end check against a running server — local, dev or prod. Run after a deploy. Needs `DIELYS_ADMIN_TOKEN`. | Creates two throwaway accounts, one list and two device rows, and deletes them at the end |
@@ -126,6 +126,12 @@ node --experimental-strip-types scripts/create-user.ts someone@example.com
 It calls the Worker's `/admin/users` route rather than touching storage, so it behaves the
 same against dev and prod and needs no local binding. The password is **prompted for, never
 passed as an argument** — argv lands in shell history and in the process list.
+
+It is also how the account for Apple's reviewers is made, on prod
+([docs/appstore/README.md](../docs/appstore/README.md#app-review-information)). The admin token
+is the owner's to type: read it hidden into the environment (`read -rs DIELYS_ADMIN_TOKEN` in Git
+Bash, then `export DIELYS_ADMIN_TOKEN`), never on the command line. A password is at least 10
+characters. Close the terminal afterwards if the password showed on screen.
 
 Use a password manager to generate it. That is not a style preference: `PASSWORD_ITERATIONS`
 is capped at 10,000 by the free plan's CPU budget, and a generated password is what makes

@@ -161,22 +161,21 @@ Where Dielys is and what comes next. Short by design — the standard is in
       Still to do: a smoke run against dev after the deploy, and removing the unused
       `AuthApi.register` / `SessionRepository.signUp` from the Android app.
 - [ ] **The web client on an iPhone's Home Screen** (ADR 0021) — built on 2026-12-24, on prod
-      since web 0.5.39 (2026-12-26) and **not yet tried on a real iPhone**. There is no iPhone app, and one iPhone in a
+      since web 0.5.39 (2026-12-26) and **not yet tried on a real iPhone**. There was no iPhone app, and one iPhone in a
       household was stopping that household from using Die Lys. The web client now has a manifest
       and icons, opens full screen from a home screen, and has a service worker that keeps the
       client's own files (never an API answer) so it starts with no signal. An iPhone or iPad in a
       browser is shown the three steps; everyone else still sees the Play Store link. The home page
       says the same under its buttons. Checked in a desktop browser against a local Worker: with
       the server stopped, a fresh page load opened the signed-in lists from the device, and a new
-      build replaced the kept copy on the next open. Still to do: release it, then on an iPhone
+      build replaced the kept copy on the next open. Still to do: on an iPhone
       add it to the Home Screen, sign in there with the code, and open it in flight mode. Open
       beyond that: a native iPhone app (the only way into the App Store) and notifications on an
       iPhone.
-- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, under way: the app and
-      its screens are written. On a simulator, signing in and live sync with Android and web
-      work (2027-01-02); none of it has run on a phone. Swift and SwiftUI
-      in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
-      through TestFlight. The order of work, each step useful without the next:
+- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25. **1.0.0 was sent to Apple for
+      review on 2027-01-02** and goes public by itself once approved. On a simulator, signing in
+      and live sync with Android and web work; nobody here has run it on a real iPhone. Swift and
+      SwiftUI in `ios/`, built on GitHub's macOS runners because there is no Mac. The order of work, each step useful without the next:
       1. **One source for colours and words** — built on 2026-12-25, released with web 0.5.39
          and Android 0.5.35.
          `design/tokens.json` and `design/words.json`, with `design/generate.mjs`
@@ -197,7 +196,7 @@ Where Dielys is and what comes next. Short by design — the standard is in
          ticked task" without looking at the unticked tasks in between, so it can get exactly
          the position another task already has (Milk, Bread, Eggs; tick Bread, then Eggs: Eggs
          gets Milk's `a0`). The two are then ordered by id.
-      3. **The Swift logic package** — built on 2026-12-25. No iPhone build has shipped.
+      3. **The Swift logic package** — built on 2026-12-25.
          `ios/DielysCore`: the wire types, positions and ordering, the replica and outbox, the
          repository and the sync engine, ported from the web client file for file, with no
          screens and no dependency but Foundation. It passes all fifteen shared scenarios, the
@@ -208,7 +207,7 @@ Where Dielys is and what comes next. Short by design — the standard is in
          `Package.swift` promises; only 6.4.
       4. **Everything under the screens** — built on 2026-12-26. The server half (Apple push,
          migration 0017) is on prod with web 0.5.39, and Apple's push key with it since
-         2027-01-02; no iPhone build has shipped. On its first run, the macOS CI job built the
+         2027-01-02. On its first run, the macOS CI job built the
          hand-written Xcode project for the simulator.
          Done on the PC so that time on a rented Mac goes to screens:
          - The package gained the rest of the app: the sync run loop with backoff, the timer
@@ -225,27 +224,28 @@ Where Dielys is and what comes next. Short by design — the standard is in
            CI job that builds it on a macOS runner.
          - [PARITY.md](PARITY.md), the table ADR 0022 asked for and the build list for the screens.
 
-         **Not proven**, and the first things to check on a Mac (`ios/AGENTS.md`, "Not proven
-         yet"): the Xcode project was written by hand and has only been built by CI, never
-         opened in Xcode or run; the app
-         shell, the keychain, the notification centre and the WebSocket adapter have never
-         run; the server has never spoken to Apple; and how reliably a background push arrives
-         on a real phone is unknown. The owner has settled on the background push all the same
+         **Not proven** (`ios/AGENTS.md`, "Not proven yet"): the Xcode project was written by
+         hand and has never been opened in Xcode, and how reliably a background push arrives
+         on a real phone is unknown. The rest has since been seen working on a simulator. The owner has settled on the background push all the same
          (2026-12-26), so ADR 0023's alternative is not planned.
       5. **The app in a simulator, then the screens** — the placeholder started in a simulator
          (Appetize, in a browser) on 2027-01-02 with no crash. The owner then chose to build the
          screens before putting it on a phone, without renting a Mac. Sign-in by email or
          password, lists, items, sharing, the notifications choice, settings and help are
-         written, on the branch `ios-simulator-build`; `docs/PARITY.md` has each one, and
-         "Seeing the screens without a Mac" in `ios/AGENTS.md` says how to look at them.
-      6. **The app on a real iPhone, through TestFlight** — the signing and upload workflow works
-         (`testflight-ios.yml`; build 0.1.0 (4.1) on 2026-12-27, which still has the placeholder and
-         which nobody has installed). On 2027-01-02 the owner
-         chose to skip outside testers and go straight to the App Store. Nothing under "Not proven
-         yet" in `ios/AGENTS.md`, push above all, has been tried on a real iPhone.
-      7. **The App Store** — the privacy answers, whether the owner is a trader in the EU, the
-         description and pictures, and an account for Apple's reviewer. After the first release:
-         opening the app from an emailed sign-in link or invite.
+         written and merged; `docs/PARITY.md` has each one, and "Where to test what" in
+         `ios/AGENTS.md` says how to look at them.
+      6. **The App Store** — submitted on 2027-01-02, build 1.0.0 (5.1), without TestFlight
+         testers, by the owner's choice. `docs/appstore/README.md` has what Apple was told and how
+         to release the next version.
+      7. **Once it is approved:**
+         - On a real iPhone, try what is under "Not proven yet" in `ios/AGENTS.md`, push above all.
+         - Link to the App Store from the home page (`server/public-static/home.html`), the web
+           app's install advice (`web/src/domain/installAdvice.ts`) and the README. They still
+           send an iPhone to the web app.
+         - Opening the app from an emailed sign-in link or invite.
+- [ ] **A switch for notifications in Android's Settings** — merged on 2027-01-02, not released:
+      it waits for the next `android-v*` tag. Its tests pass; nobody has looked at it on a screen.
+      The iPhone's 1.0.0 has the same switch.
 - [ ] **A logo that says "list", and a home page about live sync** — released on 2026-12-26 as web
       0.5.39 (on prod) and Android 0.5.35 (promoted to Play production by the owner the same
       day). The mark is now a D with three bulleted rows cut out of it, in the
