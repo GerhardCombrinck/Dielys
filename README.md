@@ -85,16 +85,18 @@ one line of JSON with four fields:
 Certificates, Identifiers & Profiles → Keys with "Apple Push Notifications service" ticked
 (the `.p8` file, which Apple lets you download once), and `topic` is the app's bundle
 identifier. One key serves dev and prod: which of Apple's two services a push goes to is decided
-per device, not per deployment. To set it without the key ever being typed or pasted:
+per device, not per deployment. Apple asks two things when the key is made: choose **Sandbox &
+Production** and **Team Scoped (All Topics)**. Then, without the key ever being typed or pasted:
 
 ```bash
-node -e 'const [team,key,file]=process.argv.slice(1);process.stdout.write(JSON.stringify({team_id:team,key_id:key,private_key:require("fs").readFileSync(file,"utf8"),topic:"za.co.dielys"}))' TEAMID KEYID /path/to/AuthKey_KEYID.p8 | npx wrangler secret put APNS_KEY_JSON --env dev
+node scripts/apns-key.mjs /path/to/AuthKey_KEYID.p8 dev prod
 ```
 
-Then delete the `.p8` file and empty the recycle bin, as for the FCM key below. **This has
-never been run against Apple**: the request the server composes is tested against a stub, and
-the first real push is the first proof (`apns.send.rejected` in `wrangler tail` names Apple's
-reason when it refuses one).
+It signs in to both of Apple's services with the key first, and stores nothing if either
+refuses it. Keep the `.p8` somewhere safe or delete it and empty the recycle bin, as for the
+FCM key below. **No push has reached an iPhone yet**: the request the server composes is tested
+against a stub, and the first real push is the first proof (`apns.send.rejected` in
+`wrangler tail` names Apple's reason when it refuses one).
 
 #### Rotating the FCM key
 

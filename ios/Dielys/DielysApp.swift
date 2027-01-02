@@ -15,6 +15,9 @@ struct DielysApp: App {
         .onChange(of: scenePhase) { _, phase in
             delegate.model.setOnScreen(phase == .active)
             if phase == .background { delegate.scheduleRefresh() }
+            #if DEBUG
+                if phase == .background, Demo.screen == "news" { delegate.rehearsePush() }
+            #endif
         }
     }
 }
