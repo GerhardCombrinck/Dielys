@@ -2,7 +2,7 @@
 
 What every client must show alike: the colours and the words
 ([ADR 0022](../docs/adr/0022-native-iphone-app.md)). Two source files, one generator, and
-eleven generated files in the clients.
+twelve generated files in the clients.
 
 | File | What it is |
 |---|---|
@@ -20,7 +20,7 @@ node design/generate.mjs           # write
 node design/generate.mjs --check   # what verify.sh and CI run
 ```
 
-Each generated file says so on its first line. `--check` fails when one differs from what the
+Each generated file says so on its first line, except the JSON one, which cannot. `--check` fails when one differs from what the
 sources would write, so a hand edit and a forgotten run both stop the build. The generated
 files are committed: the Android build needs no Node, and a diff shows what a change does on
 each client.
@@ -33,6 +33,7 @@ Generated today:
 - `web/src/i18n/messages/en.ts`, `web/src/i18n/messages/af.ts`
 - `server/src/email/palette.ts`
 - `ios/DielysCore/Sources/DielysDesign/Tokens.swift`, `.../DielysDesign/Words.swift`
+- `ios/Dielys/Assets.xcassets/LaunchBackground.colorset/Contents.json`, the launch screen's colour
 
 Not generated: `server/public-static/*.css` (the public site has no build step), the web
 manifest and `index.html` theme colours, and the two composited greys per scheme in the email

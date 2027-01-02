@@ -19,6 +19,14 @@
 		<string>za.co.dielys.refresh</string>
 	</array>
 
+	<!-- The screen the phone shows until the app has drawn its own: the
+	     app's background and nothing on it. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+
 	<!-- The server this build talks to: the dev deployment for Debug, the
 	     real one for Release. Set per configuration in the project. -->
 	<key>DielysAPIBaseURL</key>

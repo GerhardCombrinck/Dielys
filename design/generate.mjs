@@ -226,6 +226,31 @@ function swiftRoles(tokens, scheme) {
 }
 
 /**
+ * `ios/Dielys/Assets.xcassets/LaunchBackground.colorset`: the background colour
+ * once more, where the phone can read it before the app is running. JSON, so it
+ * cannot say that it is generated.
+ */
+export function renderLaunchColour(tokens) {
+  const colour = (scheme) => {
+    const hex = tokens.palette[tokens.roles.background[scheme]].slice(1);
+    const [red, green, blue] = [0, 2, 4].map((at) => `0x${hex.slice(at, at + 2)}`);
+    return { "color-space": "srgb", components: { alpha: "1.000", blue, green, red } };
+  };
+  const contents = {
+    colors: [
+      { color: colour("light"), idiom: "universal" },
+      {
+        appearances: [{ appearance: "luminosity", value: "dark" }],
+        color: colour("dark"),
+        idiom: "universal",
+      },
+    ],
+    info: { author: "xcode", version: 1 },
+  };
+  return `${JSON.stringify(contents, null, 2)}\n`;
+}
+
+/**
  * `ios/DielysCore/Sources/DielysDesign/Tokens.swift`: the colours as plain
  * numbers. The package has no SwiftUI in it (ADR 0022), so the app turns an
  * `RGBA` into a colour it can draw with.
@@ -628,6 +653,10 @@ export function outputs(tokens, words) {
     ["server/src/email/palette.ts", renderEmailPalette(tokens)],
     ["ios/DielysCore/Sources/DielysDesign/Tokens.swift", renderSwiftTokens(tokens)],
     ["ios/DielysCore/Sources/DielysDesign/Words.swift", renderSwiftWords(words)],
+    [
+      "ios/Dielys/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+      renderLaunchColour(tokens),
+    ],
   ].map(([path, content]) => ({ path, content }));
 }
 
