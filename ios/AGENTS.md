@@ -34,16 +34,18 @@ simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phon
 
 ## Seeing the screens without a Mac
 
-`.github/workflows/simulator-ios.yml` builds the app for an iPhone simulator and keeps two
-downloads: `screens`, a picture of every screen, and `Dielys-simulator`, the app itself. It runs
-on a push to the branch `ios-simulator-build`, or by hand.
+`scripts/ios-cloud.sh` builds what is in `ios/`, committed or not, on Run Cloud's Macs in about
+80 seconds, and takes a picture of every screen in about two minutes. Building is free, a
+simulator is $0.02 a minute: run one at a time and close it. After `runcloud login`,
+`runcloud ios --help` has the rest; `accessibility-tree` lists what is on screen by its label,
+and `tap`, `type-text` and `gesture` use it.
 
-- **The pictures are free, so look there first.** They show the made-up lists in
-  `Dielys/Demo.swift`, which a Debug build starts with when it is given `-demo <screen>`. Any
-  preference can be set the same way: `-language af`, `-archivedOpen YES`.
-- **Tapping is done in Appetize**, which runs the download in a browser. The free plan is 30
-  minutes a month in sessions of three, so go in with a list of what to try. Upload the zip at
-  appetize.io/upload. It is a Debug build: it talks to the dev server.
+- **Screens start with made-up lists** (`Dielys/Demo.swift`) when a Debug build is given
+  `-demo <screen>`. Any preference can be set the same way: `-language af`, `-dark YES`.
+- **By hand, in a browser**: Appetize. `.github/workflows/simulator-ios.yml` builds the zip it
+  takes, on a push to the branch `ios-simulator-build`. The free plan is 30 minutes a month in
+  sessions of three, so go in with a list of what to try.
+- Without `-demo` a Debug build talks to the dev server.
 
 ## TestFlight
 

@@ -1,13 +1,15 @@
 // Made-up lists for looking at the screens: no account, no server, nothing
 // kept. Debug builds only. Started with `-demo <screen>`, where the screen is
-// `signin`, `lists`, `list`, `archived`, `settings` or `help`. The simulator
-// workflow uses it to take a picture of each.
+// `signin`, `lists`, `list`, `archived`, `settings` or `help`.
+// `scripts/ios-cloud.sh` uses it to take a picture of each.
 #if DEBUG
     import DielysCore
     import Foundation
 
     enum Demo {
         static let screen = UserDefaults.standard.string(forKey: "demo")
+        /// `-dark YES`: for a simulator whose own switch does nothing (Run Cloud's).
+        static let isDark = UserDefaults.standard.bool(forKey: "dark")
         static let deviceId = "demo-phone"
         private static let me = "demo-me"
         private static let then = "2027-01-01T08:00:00.000Z"
@@ -21,17 +23,6 @@
             case "settings": [.settings]
             case "help": [.help]
             default: []
-            }
-        }
-
-        /// Leaves a file named `ready` once the first screen has been drawn: what
-        /// the workflow waits for before it takes the picture.
-        @MainActor static func screenIsUp() {
-            guard isOn else { return }
-            Task {
-                try? await Task.sleep(for: .milliseconds(500))
-                let file = FileManager.default.temporaryDirectory.appendingPathComponent("ready")
-                try? Data().write(to: file)
             }
         }
 
@@ -80,7 +71,7 @@
             titles.enumerated().map { index, title in
                 TaskItem(
                     id: "\(listId)-\(done ? "done" : "open")-\(index)", listId: listId, title: title,
-                    done: done, starred: index < starred, position: "\(done ? "b" : "a")\(index)",
+                    done: done, starred: index < starred, position: "\(done ? "b0" : "a")\(index)",
                     deletedAt: nil, updatedAt: then)
             }
         }

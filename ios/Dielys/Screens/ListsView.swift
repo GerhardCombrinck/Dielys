@@ -41,6 +41,7 @@ struct ListsView: View {
     @State private var question: Question?
     @State private var sheet: Sheet?
     @State private var problem: String?
+    @ScaledMetric private var countWidth: CGFloat = 22
 
     private var words: Words { model.words }
 
@@ -182,11 +183,11 @@ struct ListsView: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    if open > 0 { Text("\(open)").monospacedDigit().opacity(0.7) }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(open > 0 ? "\(open)" : "")
 
             if list.memberCount > 1 {
                 Button { sheet = .members(list.id) } label: {
@@ -195,6 +196,14 @@ struct ListsView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(words.cdSharedList)
             }
+            // Room for two digits in every row, so the people icons line up.
+            Text(open > 0 ? "\(open)" : "")
+                .monospacedDigit()
+                .opacity(0.7)
+                .frame(minWidth: countWidth, alignment: .trailing)
+                .contentShape(Rectangle())
+                .onTapGesture { model.path.append(.list(list.id)) }
+                .accessibilityHidden(true)
             Menu { menu(list) } label: {
                 Image(systemName: "ellipsis")
                     .frame(width: 32, height: 32)

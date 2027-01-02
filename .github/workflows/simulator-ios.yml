@@ -3,6 +3,8 @@ name: Simulator iOS
 # the app by hand in a browser (Appetize), because nobody here has a Mac.
 # A phone cannot install it; testflight-ios.yml makes the one a phone can.
 #
+# For everyday work scripts/ios-cloud.sh is much faster.
+#
 # A Debug build, so it talks to the dev server and never to real accounts.
 on:
   workflow_dispatch:
@@ -24,16 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: xcodebuild -version
-
-      # A fresh simulator takes minutes to start, so it does that while the app
-      # is being built.
-      - name: Start a simulator
-        run: |
-          id=$(xcrun simctl list devices available -j | jq -r '
-            [.devices | to_entries[] | select(.key | contains("iOS")) | .value[]
-             | select(.name | startswith("iPhone"))][-1].udid')
-          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
 
       # Signed with no identity ("-"), which takes no certificate. CI's ios-app
       # job does not sign at all, and the keychain refuses an app like that:
@@ -65,59 +57,4 @@ jobs:
           name: Dielys-simulator
           path: Dielys-simulator.zip
           if-no-files-found: error
-          retention-days: 14
-
-      # Free, where a session in Appetize is not: every screen with the made-up
-      # lists in ios/Dielys/Demo.swift, so only tapping is left to do by hand.
-      - name: Take a picture of every screen
-        run: |
-          xcrun simctl bootstatus "$SIMULATOR" -b
-          xcrun simctl install "$SIMULATOR" build/Build/Products/Debug-iphonesimulator/Dielys.app
-          mkdir -p screens
-          ready=$(xcrun simctl get_app_container "$SIMULATOR" za.co.dielys data)/tmp/ready
-          picture() { xcrun simctl io "$SIMULATOR" screenshot --display=internal "$1"; }
-          # Taken when the app says its screen is up (Demo.screenIsUp), and kept
-          # once two in a row are the same: nothing is still sliding in.
-          shot() {
-            name=$1; shift
-            rm -f "$ready"
-            xcrun simctl launch --terminate-running-process "$SIMULATOR" za.co.dielys "$@"
-            for _ in $(seq 60); do
-              if [ -e "$ready" ]; then break; fi
-              sleep 0.5
-            done
-            if [ ! -e "$ready" ]; then echo "::warning::$name never said it was ready"; fi
-            picture "screens/$name.png"
-            for _ in 1 2 3 4 5 6 7 8 9 10; do
-              sleep 1
-              picture next.png
-              if cmp -s next.png "screens/$name.png"; then return; fi
-              mv next.png "screens/$name.png"
-            done
-            echo "::warning::$name was still moving when its picture was taken"
-          }
-          # The first start on a fresh simulator is slow; this one is thrown away.
-          shot warm-up -demo lists; rm screens/warm-up.png
-          for screen in signin lists list archived settings help; do
-            shot "$screen" -demo "$screen"
-          done
-          shot list-done -demo list -openDone '(groceries)'
-          shot lists-archived -demo lists -archivedOpen YES
-          shot signin-password -demo signin -signInMethod password
-          shot lists-af -demo lists -language af
-          shot settings-af -demo settings -language af
-          xcrun simctl ui "$SIMULATOR" appearance dark
-          for screen in signin lists list settings; do
-            shot "$screen-dark" -demo "$screen"
-          done
-          xcrun simctl ui "$SIMULATOR" appearance light
-          xcrun simctl ui "$SIMULATOR" content_size accessibility-large
-          for screen in lists list; do shot "$screen-large-text" -demo "$screen"; done
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: screens
-          path: screens
-          if-no-files-found: ignore
           retention-days: 14

@@ -274,6 +274,7 @@ struct TaskListView: View {
                 Button(words.actionDelete, systemImage: "trash", role: .destructive) {
                     session.repository.deleteTask(task.id)
                 }
+                .tint(Theme.error)
             }
         }
     }
@@ -434,13 +435,18 @@ private struct NotifySheet: View {
                                 set: { if $0 { chosen.insert(event) } else { chosen.remove(event) } }
                             ))
                     }
+                } header: {
+                    // Too long for a title between two buttons.
+                    Text(model.words.notifyDialogTitle)
+                        .font(.headline)
+                        .textCase(nil)
+                        .foregroundStyle(Theme.onBackground)
                 } footer: {
                     if blocked { Text(model.words.notifyBlocked).foregroundStyle(Theme.error) }
                 }
                 .listRowBackground(Theme.elevated)
             }
             .onAppBackground()
-            .navigationTitle(model.words.notifyDialogTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
