@@ -677,6 +677,26 @@
       "af": "Nuwe items gaan na"
     },
     {
+      "android": "settings_notifications",
+      "en": "Notifications on this phone",
+      "af": "Kennisgewings op hierdie foon"
+    },
+    {
+      "android": "settings_notifications_hint",
+      "en": "Choose what to hear about with the bell in each shared list.",
+      "af": "Kies met die klokkie in elke gedeelde lys waarvan jy wil hoor."
+    },
+    {
+      "android": "settings_notifications_off_hint",
+      "en": "This phone shows nothing from Die Lys, whatever you choose in a list.",
+      "af": "Hierdie foon wys niks van Die Lys nie, wat jy ook al in 'n lys kies."
+    },
+    {
+      "android": "settings_notifications_blocked_hint",
+      "en": "Your phone is blocking notifications from Die Lys. Switch this on to open your phone's settings, and allow them there.",
+      "af": "Jou foon blokkeer kennisgewings van Die Lys. Skakel dit aan om jou foon se instellings oop te maak, en laat dit daar toe."
+    },
+    {
       "android": "settings_tick_sound",
       "web": "settings.tickSound",
       "en": "Sound when ticking off",

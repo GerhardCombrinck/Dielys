@@ -3,8 +3,10 @@
 // system decides when a background refresh runs.
 import DielysCore
 import DielysDesign
+import DielysPlatform
 import DielysRuntime
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Bindable var model: AppModel
@@ -12,6 +14,9 @@ struct SettingsView: View {
     @State private var isAsking = false
     @State private var isDeleting = false
     @State private var problem: String?
+    /// Nil until the system has said.
+    @State private var permission: SystemNotificationPoster.Permission?
+    @Environment(\.scenePhase) private var scenePhase
 
     private static let privacyPolicy = URL(string: "https://dielys.com/privacy")!
 
@@ -38,6 +43,15 @@ struct SettingsView: View {
                     Text(words.settingsBottom).tag(false)
                 }
                 .pickerStyle(.segmented)
+            }
+            .listRowBackground(Theme.elevated)
+
+            Section {
+                Toggle(
+                    words.settingsNotifications,
+                    isOn: Binding(get: { notifies }, set: { setNotifies($0) }))
+            } footer: {
+                Text(notificationsHint)
             }
             .listRowBackground(Theme.elevated)
 
@@ -81,6 +95,8 @@ struct SettingsView: View {
         .disabled(isDeleting)
         .navigationTitle(words.settingsTitle)
         .navigationBarTitleDisplayMode(.inline)
+        // Again on every return: it may have been changed in the phone's settings.
+        .task(id: scenePhase) { permission = await model.poster.permission() }
         .alert(words.confirmDeleteAccountTitle, isPresented: $isAsking) {
             Button(words.actionCancel, role: .cancel) {}
             Button(words.actionDeleteAccount, role: .destructive, action: deleteAccount)
@@ -102,6 +118,31 @@ struct SettingsView: View {
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return "v\(version) (\(build))"
     }()
+
+    private var notifies: Bool {
+        model.preferences.notifications && permission == .allowed
+    }
+
+    private var notificationsHint: String {
+        if permission == .refused { return words.settingsNotificationsBlockedHint }
+        return notifies ? words.settingsNotificationsHint : words.settingsNotificationsOffHint
+    }
+
+    /// The switch is the app's own, so it works both ways. Only where the system
+    /// itself says no does it take the person to where that is changed.
+    private func setNotifies(_ on: Bool) {
+        model.preferences.notifications = on
+        guard on else { return }
+        Task {
+            if permission == .notAsked { _ = await model.poster.requestPermission() }
+            if permission == .refused,
+                let settings = URL(string: UIApplication.openNotificationSettingsURLString)
+            {
+                await UIApplication.shared.open(settings)
+            }
+            permission = await model.poster.permission()
+        }
+    }
 
     private func deleteAccount() {
         isDeleting = true

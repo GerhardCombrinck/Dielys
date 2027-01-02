@@ -58,6 +58,10 @@ class SettingsViewModel
 
         fun setTickSound(value: Boolean) = uiPrefs.setTickSound(value)
 
+        val notifications: StateFlow<Boolean> = uiPrefs.notifications
+
+        fun setNotifications(value: Boolean) = uiPrefs.setNotifications(value)
+
         val syncEnabled: StateFlow<Boolean> = syncPrefs.syncEnabled
         val syncIntervalMinutes: StateFlow<Long> = syncPrefs.syncIntervalMinutes
 

@@ -23,7 +23,7 @@
 
         static var path: [Route] {
             switch screen {
-            case "list", "news": [.list("groceries")]
+            case "list": [.list("groceries")]
             case "archived": [.list("camping")]
             case "settings": [.settings]
             case "help": [.help]

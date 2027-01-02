@@ -46,7 +46,7 @@ final class AppModel {
     let api: APIClient
     let deviceId: String
     let preferences = Preferences()
-    let poster = SystemNotificationPoster()
+    let poster: SystemNotificationPoster
     private let timers = TaskTimers()
 
     /// The words in the language chosen in Settings, or else the phone's:
@@ -58,6 +58,7 @@ final class AppModel {
     }
 
     init() {
+        poster = SystemNotificationPoster { [preferences] in preferences.notifications }
         let configured = Bundle.main.object(forInfoDictionaryKey: "DielysAPIBaseURL") as? String
         // A build with no server address is a broken build, and says so at once.
         guard let configured, let url = URL(string: configured), url.host != nil else {
@@ -150,6 +151,15 @@ final class AppModel {
         if case .starting = state { await start() }
         guard case .signedIn(let session) = state else { return false }
         return await session.wake()
+    }
+
+    /// A list's notifications were turned on with another phone, so nobody has
+    /// asked on this one (ADR 0012).
+    func askForNotifications() async {
+        #if DEBUG
+            if Demo.isOn && Demo.screen != "news" { return }
+        #endif
+        if preferences.notifications, await poster.permission() == .notAsked { _ = await poster.requestPermission() }
     }
 
     /// The system handed over this install's push token.

@@ -13,19 +13,40 @@
         public nonisolated static let listIdKey = "listId"
 
         private let center: UNUserNotificationCenter
+        /// The app's own switch: off shows nothing, whatever the system allows.
+        private let isSwitchedOn: @MainActor () -> Bool
 
-        public init(center: UNUserNotificationCenter = .current()) {
+        public init(
+            center: UNUserNotificationCenter = .current(),
+            isSwitchedOn: @escaping @MainActor () -> Bool
+        ) {
             self.center = center
+            self.isSwitchedOn = isSwitchedOn
+        }
+
+        public enum Permission: Sendable {
+            case allowed
+            /// Said no, or turned off since. Only the phone's settings undo it.
+            case refused
+            case notAsked
+        }
+
+        public func permission() async -> Permission {
+            switch await center.notificationSettings().authorizationStatus {
+            case .authorized, .provisional, .ephemeral: .allowed
+            case .notDetermined: .notAsked
+            default: .refused
+            }
         }
 
         public func isAllowed() async -> Bool {
-            let status = await center.notificationSettings().authorizationStatus
-            return status == .authorized || status == .provisional
+            guard isSwitchedOn() else { return false }
+            return await permission() == .allowed
         }
 
-        /// Asks the person, the first time. Called when somebody first turns a
-        /// list's notifications on, not when the app starts: a question with
-        /// no reason attached is one people answer "no" to.
+        /// Asks the person, the first time; after that it only answers. Never
+        /// before a list's notifications are on, here or on another phone: a
+        /// question with no reason attached is one people answer "no" to.
         public func requestPermission() async -> Bool {
             (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         }

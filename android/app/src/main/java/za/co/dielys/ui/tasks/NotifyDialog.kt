@@ -1,8 +1,6 @@
 package za.co.dielys.ui.tasks
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -51,11 +49,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import za.co.dielys.R
 import za.co.dielys.data.local.ListEntity
 import za.co.dielys.domain.TaskActivityKind
 import za.co.dielys.ui.SyncStatus
+import za.co.dielys.ui.needsNotificationPermission
 import za.co.dielys.ui.theme.PillShape
 
 /**
@@ -103,8 +101,8 @@ fun NotifyButton(
  * Saved on Save, not on each tick: it is a set of four chosen together, and the
  * server takes the whole set at once. Android 13 and later ask for the
  * notification permission here, the first time anything is turned on — asking
- * at start-up, before anybody has chosen to be notified about anything, is the
- * prompt most people say no to. A permission already refused, or notifications
+ * before anybody has chosen to be notified about anything is the prompt most
+ * people say no to. Chosen on another phone, `AskForNotifications` asks. A permission already refused, or notifications
  * turned off for the app, is said out loud rather than leaving the choice to
  * silently do nothing.
  */
@@ -161,7 +159,7 @@ fun NotifyDialog(
                 onClick = {
                     val events = selected.toSet()
                     onSave(events)
-                    if (events.isNotEmpty() && needsPermission(context)) {
+                    if (events.isNotEmpty() && needsNotificationPermission(context)) {
                         // Closed by the result, so a refusal can still be shown.
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
@@ -278,8 +276,3 @@ private fun TaskActivityKind.label(): Int =
         TaskActivityKind.DELETED -> R.string.notify_event_deleted
         TaskActivityKind.UPDATED -> R.string.notify_event_updated
     }
-
-private fun needsPermission(context: android.content.Context): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-        PackageManager.PERMISSION_GRANTED

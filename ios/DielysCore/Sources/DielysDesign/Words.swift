@@ -789,6 +789,34 @@ public struct Words: Equatable, Sendable {
         )
     }
 
+    public var settingsNotifications: String {
+        pick(
+            "Notifications on this phone",
+            "Kennisgewings op hierdie foon"
+        )
+    }
+
+    public var settingsNotificationsHint: String {
+        pick(
+            "Choose what to hear about with the bell in each shared list.",
+            "Kies met die klokkie in elke gedeelde lys waarvan jy wil hoor."
+        )
+    }
+
+    public var settingsNotificationsOffHint: String {
+        pick(
+            "This phone shows nothing from Die Lys, whatever you choose in a list.",
+            "Hierdie foon wys niks van Die Lys nie, wat jy ook al in 'n lys kies."
+        )
+    }
+
+    public var settingsNotificationsBlockedHint: String {
+        pick(
+            "Your phone is blocking notifications from Die Lys. Switch this on to open your phone's settings, and allow them there.",
+            "Jou foon blokkeer kennisgewings van Die Lys. Skakel dit aan om jou foon se instellings oop te maak, en laat dit daar toe."
+        )
+    }
+
     public var settingsTickSound: String {
         pick(
             "Sound when ticking off",

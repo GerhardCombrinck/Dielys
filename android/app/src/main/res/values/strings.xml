@@ -128,6 +128,10 @@
     <string name="settings_account">Account</string>
     <string name="settings_email_unknown">Unknown</string>
     <string name="settings_new_items_go_to">New items go to</string>
+    <string name="settings_notifications">Notifications on this phone</string>
+    <string name="settings_notifications_hint">Choose what to hear about with the bell in each shared list.</string>
+    <string name="settings_notifications_off_hint">This phone shows nothing from Die Lys, whatever you choose in a list.</string>
+    <string name="settings_notifications_blocked_hint">Your phone is blocking notifications from Die Lys. Switch this on to open your phone\'s settings, and allow them there.</string>
     <string name="settings_tick_sound">Sound when ticking off</string>
     <string name="settings_top">Top</string>
     <string name="settings_bottom">Bottom</string>

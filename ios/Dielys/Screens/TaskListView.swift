@@ -484,6 +484,8 @@ private struct NotifySheet: View {
             dismiss()
             return
         }
+        // Whoever asks to be told about a list wants this phone to say it.
+        model.preferences.notifications = true
         Task {
             if await model.poster.requestPermission() { dismiss() } else { blocked = true }
         }

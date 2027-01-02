@@ -112,6 +112,10 @@
     <string name="settings_account">Rekening</string>
     <string name="settings_email_unknown">Onbekend</string>
     <string name="settings_new_items_go_to">Nuwe items gaan na</string>
+    <string name="settings_notifications">Kennisgewings op hierdie foon</string>
+    <string name="settings_notifications_hint">Kies met die klokkie in elke gedeelde lys waarvan jy wil hoor.</string>
+    <string name="settings_notifications_off_hint">Hierdie foon wys niks van Die Lys nie, wat jy ook al in \'n lys kies.</string>
+    <string name="settings_notifications_blocked_hint">Jou foon blokkeer kennisgewings van Die Lys. Skakel dit aan om jou foon se instellings oop te maak, en laat dit daar toe.</string>
     <string name="settings_tick_sound">Klank wanneer jy afmerk</string>
     <string name="settings_top">Bo</string>
     <string name="settings_bottom">Onder</string>
