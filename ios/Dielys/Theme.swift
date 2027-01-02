@@ -17,6 +17,7 @@ enum Theme {
     static let primary = following(\.primary)
     static let onPrimary = following(\.onPrimary)
     static let secondary = following(\.secondary)
+    static let onSecondary = following(\.onSecondary)
     static let background = following(\.background)
     static let onBackground = following(\.onBackground)
     static let elevated = following(\.elevated)

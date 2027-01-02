@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import launcherIcon from "../../../android/app/src/main/res/drawable/ic_launcher_foreground.xml?raw";
+import iosLogo from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo.svg?raw";
+import iosLogoDark from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo-dark.svg?raw";
 import deleteConfirmPage from "../../../server/public-static/account/delete/confirm.html?raw";
 import deletePage from "../../../server/public-static/account/delete.html?raw";
 import staticFavicon from "../../../server/public-static/favicon.svg?raw";
 import homePage from "../../../server/public-static/home.html?raw";
 import privacyPage from "../../../server/public-static/privacy.html?raw";
-import iosLogoDark from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo-dark.svg?raw";
-import iosLogo from "../../../ios/Dielys/Assets.xcassets/Logo.imageset/logo.svg?raw";
 import favicon from "../../public/favicon.svg?raw";
 import { MARK_GLYPH, MARK_OUTLINE, MARK_VIEW_BOX } from "./logoMark.js";
 
