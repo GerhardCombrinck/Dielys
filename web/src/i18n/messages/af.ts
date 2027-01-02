@@ -36,7 +36,7 @@ export const af: Messages = {
   "deleteAccount.submitCta": "Pos my 'n skraplenk",
   "deleteAccount.title": "Skrap jou Dielys-rekening",
   "help.accountBody":
-    "Daar is geen wagwoord nie. Meld aan met jou e-posadres en ons stuur vir jou 'n skakel en 'n 6-syferkode — gebruik wat ook al makliker is. Meld op jou foon en op die web met dieselfde e-pos aan om dieselfde lyste te sien.",
+    "Meld aan met jou e-posadres en ons stuur vir jou 'n skakel en 'n 6-syferkode — gebruik wat ook al makliker is. Meld op jou foon en op die web met dieselfde e-pos aan om dieselfde lyste te sien.",
   "help.accountTitle": "Jou rekening",
   "help.archiveBody":
     "'n Lys wat jy weer gaan nodig hê — soos die paklys vir volgende jaar se reis — kan geargiveer word in plaas van uitgevee. Die eienaar argiveer dit via sy {menu}-kieslys, en dan skuif dit vir almal op die lys na die Geargiveer-afdeling onderaan die lyste. Herstel dit via dieselfde kieslys; as iets daarop nog afgemerk is, kan jy alles terugmerk sodat die lys weer gereed is.",
@@ -54,7 +54,7 @@ export const af: Messages = {
     "Die Lys werk sonder 'n verbinding. Jou veranderinge word op jou toestel gehou en gestuur sodra jy weer aanlyn is.",
   "help.offlineTitle": "Sonder verbinding",
   "help.sharingBody":
-    "Net die persoon wat 'n lys gemaak het, kan dit deel. Maak die {menu}-kieslys oop, kies Deel en tik die ander persoon se e-posadres in. Hulle kry 'n e-pos met 'n uitnodigingskakel. Die skakel werk vir sewe dae en net daardie e-posadres kan dit aanvaar, so hulle moet met dieselfde adres aanmeld — op die web of in die Android-toep.",
+    "Net die persoon wat 'n lys gemaak het, kan dit deel. Maak die {menu}-kieslys oop, kies Deel en tik die ander persoon se e-posadres in. Hulle kry 'n e-pos met 'n uitnodigingskakel. Die skakel werk vir sewe dae en net daardie e-posadres kan dit aanvaar, so hulle moet met dieselfde adres aanmeld — op die web of in die toep.",
   "help.sharingTitle": "'n Lys deel",
   "help.title": "Hulp",
   "help.togetherBody":

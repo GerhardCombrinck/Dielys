@@ -1015,8 +1015,8 @@ public struct Words: Equatable, Sendable {
 
     public func helpListsBody(menu: String) -> String {
         pick(
-            "Type a name in the box at the bottom to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The \(menu) menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, tap its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.",
-            "Tik 'n naam in die blokkie onderaan om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die \(menu)-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Binne-in 'n lys tik jy op sy naam bo-aan om dit te hernoem. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie."
+            "Tap New list to make a list, and tap a list to open it. Drag lists to change their order — on a phone, press and hold first. The \(menu) menu beside each list renames it, changes its colour, shares it or deletes it. Inside a list, tap its name at the top to rename it. Colours are only on your device; anyone you share with picks their own.",
+            "Tik op Nuwe lys om 'n lys te maak, en tik op 'n lys om dit oop te maak. Sleep lyste om hul volgorde te verander — op 'n foon druk en hou jy eers. Die \(menu)-kieslys langs elke lys hernoem dit, verander sy kleur, deel dit of vee dit uit. Binne-in 'n lys tik jy op sy naam bo-aan om dit te hernoem. Kleure is net op jou toestel; enigiemand met wie jy deel, kies hul eie."
         )
     }
 
@@ -1043,8 +1043,8 @@ public struct Words: Equatable, Sendable {
 
     public func helpSharingBody(menu: String) -> String {
         pick(
-            "Only the person who made a list can share it. Open the \(menu) menu, choose Share and type the other person's email address. They get an email with an invite link. The link works for seven days and only that email address can accept it, so they must sign in with the same address — on the web or in the Android app.",
-            "Net die persoon wat 'n lys gemaak het, kan dit deel. Maak die \(menu)-kieslys oop, kies Deel en tik die ander persoon se e-posadres in. Hulle kry 'n e-pos met 'n uitnodigingskakel. Die skakel werk vir sewe dae en net daardie e-posadres kan dit aanvaar, so hulle moet met dieselfde adres aanmeld — op die web of in die Android-toep."
+            "Only the person who made a list can share it. Open the \(menu) menu, choose Share and type the other person's email address. They get an email with an invite link. The link works for seven days and only that email address can accept it, so they must sign in with the same address — on the web or in the app.",
+            "Net die persoon wat 'n lys gemaak het, kan dit deel. Maak die \(menu)-kieslys oop, kies Deel en tik die ander persoon se e-posadres in. Hulle kry 'n e-pos met 'n uitnodigingskakel. Die skakel werk vir sewe dae en net daardie e-posadres kan dit aanvaar, so hulle moet met dieselfde adres aanmeld — op die web of in die toep."
         )
     }
 
@@ -1113,8 +1113,8 @@ public struct Words: Equatable, Sendable {
 
     public var helpAccountBody: String {
         pick(
-            "There is no password. Sign in with your email address and we send you a link and a 6-digit code — use whichever is easier. Sign in with the same email on your phone and on the web to see the same lists.",
-            "Daar is geen wagwoord nie. Meld aan met jou e-posadres en ons stuur vir jou 'n skakel en 'n 6-syferkode — gebruik wat ook al makliker is. Meld op jou foon en op die web met dieselfde e-pos aan om dieselfde lyste te sien."
+            "Sign in with your email address and we send you a link and a 6-digit code — use whichever is easier. Sign in with the same email on your phone and on the web to see the same lists.",
+            "Meld aan met jou e-posadres en ons stuur vir jou 'n skakel en 'n 6-syferkode — gebruik wat ook al makliker is. Meld op jou foon en op die web met dieselfde e-pos aan om dieselfde lyste te sien."
         )
     }
 

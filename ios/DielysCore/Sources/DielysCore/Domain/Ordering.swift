@@ -75,4 +75,27 @@ public enum Ordering {
         }
         return seeded
     }
+
+    /// A row that was dragged, and the rows it now lies between.
+    public struct Landing: Equatable, Sendable {
+        public var id: String
+        public var after: String?
+        public var before: String?
+    }
+
+    /// Where a drag ended, as `Repository`'s moves want it: the neighbours on
+    /// either side. `to` is counted before the row is taken out, which is how
+    /// a list on the iPhone reports a drag. Nil when the row did not move.
+    public static func landing(in ids: [String], from: Int, to: Int) -> Landing? {
+        guard ids.indices.contains(from), (0...ids.count).contains(to) else { return nil }
+        let at = to > from ? to - 1 : to
+        if at == from { return nil }
+        var rest = ids
+        let id = rest.remove(at: from)
+        return Landing(
+            id: id,
+            after: at > 0 ? rest[at - 1] : nil,
+            before: at < rest.count ? rest[at] : nil
+        )
+    }
 }

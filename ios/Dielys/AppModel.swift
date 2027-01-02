@@ -12,6 +12,13 @@ import DielysStore
 import Foundation
 import Observation
 
+/// A screen on top of the lists.
+enum Route: Hashable {
+    case list(String)
+    case settings
+    case help
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -25,6 +32,9 @@ final class AppModel {
     private(set) var state = State.starting
     /// Changes on every write to the replica: what a screen watches to read again.
     private(set) var version = 0
+    /// The screens open on top of the lists. Here and not in a view, because a
+    /// tapped notification opens one too.
+    var path: [Route] = []
     /// What the phone was last told its push token is, kept so it can be sent
     /// once somebody is signed in.
     private var deviceToken: [UInt8]?
@@ -35,12 +45,14 @@ final class AppModel {
     let baseURL: URL
     let api: APIClient
     let deviceId: String
+    let preferences = Preferences()
     let poster = SystemNotificationPoster()
     private let timers = TaskTimers()
 
-    /// The words in the phone's language: Afrikaans where that comes first,
-    /// English everywhere else.
+    /// The words in the language chosen in Settings, or else the phone's:
+    /// Afrikaans where that comes first, English everywhere else.
     var words: Words {
+        if let chosen = preferences.language { return Words(chosen) }
         let preferred = Locale.preferredLanguages.first ?? "en"
         return Words(preferred.hasPrefix("af") ? .af : .en)
     }
@@ -52,6 +64,13 @@ final class AppModel {
             fatalError("DielysAPIBaseURL is missing from Info.plist")
         }
         baseURL = url
+        #if DEBUG
+            if Demo.isOn {
+                api = APIClient(transport: Demo.Server(), store: Demo.Session())
+                deviceId = Demo.deviceId
+                return
+            }
+        #endif
         api = APIClient(transport: URLSessionTransport(baseURL: url), store: KeychainTokenStore())
         deviceId = DeviceIdentity().deviceId()
     }
@@ -78,15 +97,32 @@ final class AppModel {
         }
     }
 
-    /// Signing in with a password, the one way that needs no second screen.
-    /// The emailed code and link are the screens' to build (docs/PARITY.md).
     func signIn(email: String, password: String) async throws {
-        open(try await api.signIn(email: email, password: password, deviceId: deviceId))
+        let tokens = try await api.signIn(email: email, password: password, deviceId: deviceId)
+        preferences.email = email
+        preferences.signInMethod = .password
+        open(tokens)
+    }
+
+    /// Mails a link and a code. Answers what to ask about its delivery.
+    func requestCode(email: String, purpose: MagicLinkPurpose) async throws -> String {
+        try await api.requestMagicLink(email: email, purpose: purpose).requestId
+    }
+
+    /// Signing in with the typed code. With `password`, that becomes the
+    /// account's password in the same step (ADR 0019).
+    func signIn(email: String, code: String, password: String?) async throws {
+        let tokens = try await api.signIn(
+            email: email, code: code, deviceId: deviceId, password: password)
+        preferences.email = email
+        preferences.signInMethod = password == nil ? .email : .password
+        open(tokens)
     }
 
     /// Signing out on purpose: nothing of the account stays on the phone.
     func signOut() async {
         close(erase: true)
+        preferences.forgetAccount()
         await api.signOut()
         state = .signedOut
     }
@@ -97,6 +133,7 @@ final class AppModel {
     func deleteAccount() async throws {
         try await api.deleteAccount()
         close(erase: true)
+        preferences.forgetAccount()
         state = .signedOut
     }
 
@@ -125,6 +162,7 @@ final class AppModel {
     func opened(listId: String) {
         guard case .signedIn(let session) = state else { return }
         session.opened(listId: listId)
+        path = [.list(listId)]
     }
 
     private func open(_ tokens: AuthTokens) {
@@ -142,6 +180,12 @@ final class AppModel {
                     now: { Int64(Date().timeIntervalSince1970 * 1000) }
                 )
             )
+            #if DEBUG
+                if Demo.isOn {
+                    session.replica.load(Demo.data)
+                    path = Demo.path
+                }
+            #endif
             stopWatching = session.replica.subscribe { [weak self] in self?.version += 1 }
             state = .signedIn(session)
             if onScreen { session.becameActive() }
@@ -156,6 +200,7 @@ final class AppModel {
     private func close(erase: Bool) {
         stopWatching?()
         stopWatching = nil
+        path = []
         if case .signedIn(let session) = state { session.close(erase: erase) }
     }
 
@@ -179,6 +224,9 @@ final class AppModel {
     /// opened. Readable while the phone is locked, once it has been unlocked
     /// since it was switched on, because a push wakes the app in a pocket.
     private static func openStore() -> SQLiteStore? {
+        #if DEBUG
+            if Demo.isOn { return nil }
+        #endif
         let files = FileManager.default
         guard
             let folder = try? files.url(

@@ -37,7 +37,7 @@ export const en = {
   "deleteAccount.submitCta": "Email me a deletion link",
   "deleteAccount.title": "Delete your Dielys account",
   "help.accountBody":
-    "There is no password. Sign in with your email address and we send you a link and a 6-digit code — use whichever is easier. Sign in with the same email on your phone and on the web to see the same lists.",
+    "Sign in with your email address and we send you a link and a 6-digit code — use whichever is easier. Sign in with the same email on your phone and on the web to see the same lists.",
   "help.accountTitle": "Your account",
   "help.archiveBody":
     "A list you will need again — packing for next year's trip, say — can be archived instead of deleted. The owner archives it from its {menu} menu, and it moves to the Archived section at the bottom of the lists, for everyone on it. Restore it from the same menu; if anything on it is still ticked, you can untick it all so the list is ready to use again.",
@@ -55,7 +55,7 @@ export const en = {
     "Die Lys works without a connection. Your changes are kept on your device and sent as soon as you are back online.",
   "help.offlineTitle": "Offline",
   "help.sharingBody":
-    "Only the person who made a list can share it. Open the {menu} menu, choose Share and type the other person's email address. They get an email with an invite link. The link works for seven days and only that email address can accept it, so they must sign in with the same address — on the web or in the Android app.",
+    "Only the person who made a list can share it. Open the {menu} menu, choose Share and type the other person's email address. They get an email with an invite link. The link works for seven days and only that email address can accept it, so they must sign in with the same address — on the web or in the app.",
   "help.sharingTitle": "Sharing a list",
   "help.title": "Help",
   "help.togetherBody":

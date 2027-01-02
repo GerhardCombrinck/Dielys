@@ -51,3 +51,45 @@ jobs:
           path: Dielys-simulator.zip
           if-no-files-found: error
           retention-days: 14
+
+      # Free, where a session in Appetize is not: every screen with the made-up
+      # lists in ios/Dielys/Demo.swift, so only tapping is left to do by hand.
+      - name: Take a picture of every screen
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | contains("iOS")) | .value[]
+             | select(.name | startswith("iPhone"))][-1].udid')
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Dielys.app
+          mkdir -p screens
+          shot() {
+            name=$1; shift
+            xcrun simctl launch --terminate-running-process "$id" za.co.dielys "$@"
+            sleep 6
+            xcrun simctl io "$id" screenshot "screens/$name.png"
+          }
+          # The first start on a fresh simulator is slow; this one is thrown away.
+          shot warm-up -demo lists; sleep 20; rm screens/warm-up.png
+          for screen in signin lists list archived settings help; do
+            shot "$screen" -demo "$screen"
+          done
+          shot list-done -demo list -openDone '(groceries)'
+          shot lists-archived -demo lists -archivedOpen YES
+          shot signin-password -demo signin -signInMethod password
+          shot lists-af -demo lists -language af
+          shot settings-af -demo settings -language af
+          xcrun simctl ui "$id" appearance dark
+          for screen in signin lists list settings; do
+            shot "$screen-dark" -demo "$screen"
+          done
+          xcrun simctl ui "$id" appearance light
+          xcrun simctl ui "$id" content_size accessibility-large
+          for screen in lists list; do shot "$screen-large-text" -demo "$screen"; done
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screens
+          path: screens
+          if-no-files-found: ignore
+          retention-days: 14
