@@ -68,11 +68,10 @@ struct ListsView: View {
                     empty
                 }
             } header: {
-                // Afrikaans in every language, like the name.
-                Text(words.brandSaying)
-                    .font(.subheadline.italic())
+                // In line with the name above it, not with the rows' text.
+                SayingBubble(saying: words.brandSaying)
                     .textCase(nil)
-                    .foregroundStyle(Theme.onBackground.opacity(0.75))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
             }
 
             if !archived.isEmpty {
