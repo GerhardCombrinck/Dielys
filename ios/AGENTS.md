@@ -207,23 +207,24 @@ one copy. They need the whole repository checked out, not the package alone.
 
 ## Not proven yet
 
-Each of these is written and none has run where it will have to work. Check them first when
-there is a Mac.
+**What has been seen to work**, on a simulator (Run Cloud, iOS 26.5) on 2027-01-02: the owner
+signed in to production by emailed code, and adding, starring, deleting and archiving showed
+at once on the iPhone, Android and web. So `URLSessionSocket` connects there; on Linux it
+cannot ("WebSockets not supported by libcurl").
 
-- **`URLSessionSocket`.** It compiles on Linux and does not connect there: the Foundation for
-  Linux answers "WebSockets not supported by libcurl". Run `LiveServerTests` on the Mac, where
-  it includes the socket steps.
-- **`KeychainTokenStore`, `DeviceIdentity` and `SystemNotificationPoster`.** Apple-only, so on
-  Linux they compile to nothing. The macOS runner compiles them; nothing has called them.
+Each of these is written and has not been seen to work where it will have to:
+
+- **`KeychainTokenStore` and the database after the app is closed and opened again.** Staying
+  signed in has not been tried.
+- **`SystemNotificationPoster`.** Nothing has shown a notification.
 - **`Dielys.xcodeproj`.** Written by hand, in the format Xcode 16 writes (folders that follow
   the disk, a local package). `xcodebuild` on CI's macOS runner builds it for the simulator
-  (the `ios-app` job), so the project and every Swift file under `Dielys/` compile. Nobody
-  has opened it in Xcode itself, signed it or run the result. If Xcode will not open it, make
-  a new project there with the same settings and add the `DielysCore` package from disk; the
-  Swift under `Dielys/` does not depend on the project file.
+  (the `ios-app` job), and `testflight-ios.yml` signs it. Nobody has opened it in Xcode itself.
+  If Xcode will not open it, make a new project there with the same settings and add the
+  `DielysCore` package from disk; the Swift under `Dielys/` does not depend on the project file.
 - **`AppDelegate` and `AppModel`.** Background push, the background refresh task and the
   hand-off of the push token have never run. On the simulator a push can be sent with
-  `xcrun simctl push`; a real one needs a phone and the Apple key.
+  `runcloud ios push`; a real one needs a phone and the Apple key.
 - **A real push.** The server's `push/apns.ts` has never spoken to Apple. Its request is
   tested against a stub, and the first real one needs `APNS_KEY_JSON` set (README).
 - **How reliable a background push is** on real phones. Nobody has measured it. The owner has

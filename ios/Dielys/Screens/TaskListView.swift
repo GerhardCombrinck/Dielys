@@ -108,7 +108,7 @@ struct TaskListView: View {
                     .padding(16)
                     .background(Theme.background)
             } else {
-                addBar(colour)
+                addBar
             }
         }
         .task(id: Watch(claimed: claimed, onScreen: scenePhase == .active)) {
@@ -187,7 +187,7 @@ struct TaskListView: View {
         }
     }
 
-    private func addBar(_ colour: Color) -> some View {
+    private var addBar: some View {
         let isReady = !newItem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(spacing: 10) {
             TextField(words.addItemPlaceholder, text: $newItem)
@@ -196,12 +196,17 @@ struct TaskListView: View {
                 .onSubmit(add)
                 .fieldBox()
             Button(action: add) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(colour)
+                // The logo is what "add to this list" looks like, as on Android.
+                Image(.logoGlyph)
+                    .resizable()
+                    .frame(width: 21, height: 27)
+                    .foregroundStyle(.white)
+                    .frame(width: 50, height: 50)
+                    .background(
+                        isReady ? Theme.logoBox : Theme.onBackground.opacity(0.15), in: Circle())
             }
+            .buttonStyle(.plain)
             .disabled(!isReady)
-            .opacity(isReady ? 1 : 0.4)
             .accessibilityLabel(words.listAddItem)
         }
         .padding(.horizontal, 16)

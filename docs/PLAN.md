@@ -173,7 +173,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
       beyond that: a native iPhone app (the only way into the App Store) and notifications on an
       iPhone.
 - [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, under way: the app and
-      its screens are written, and none of it has run on a phone. Swift and SwiftUI
+      its screens are written. On a simulator, signing in and live sync with Android and web
+      work (2027-01-02); none of it has run on a phone. Swift and SwiftUI
       in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
       through TestFlight. The order of work, each step useful without the next:
       1. **One source for colours and words** — built on 2026-12-25, released with web 0.5.39
