@@ -71,8 +71,20 @@ struct SignInView: View {
             .padding(24)
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { focus = nil }
         }
         .scrollDismissesKeyboard(.interactively)
+        // The number pad has no key to send with and covers the button, so
+        // while it is up the button sits on top of it.
+        .safeAreaInset(edge: .bottom) {
+            if let sent, focus == .code {
+                codeButton(sent)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .background(Theme.background)
+            }
+        }
         .background(Theme.background)
         .disabled(busy)
     }
@@ -208,16 +220,7 @@ struct SignInView: View {
 
         problemText
 
-        Button(action: submitCode) {
-            buttonLabel(
-                busy
-                    ? words.signinSigningIn
-                    : sent.password == nil
-                        ? words.authSignInWithCode : words.signinSavePasswordWithCode)
-        }
-        .buttonStyle(MainButtonStyle())
-        // Six digits as a rule; the account an app reviewer uses has a longer one.
-        .disabled(code.count < 6)
+        if focus != .code { codeButton(sent) }
 
         if !sent.delivered {
             TimelineView(.periodic(from: sent.at, by: 1)) { context in
@@ -235,6 +238,19 @@ struct SignInView: View {
             problem = nil
         }
         .task(id: sent.requestId) { await watchDelivery(of: sent.requestId) }
+    }
+
+    private func codeButton(_ sent: Sent) -> some View {
+        Button(action: submitCode) {
+            buttonLabel(
+                busy
+                    ? words.signinSigningIn
+                    : sent.password == nil
+                        ? words.authSignInWithCode : words.signinSavePasswordWithCode)
+        }
+        .buttonStyle(MainButtonStyle())
+        // Six digits as a rule; the account an app reviewer uses has a longer one.
+        .disabled(code.count < 6)
     }
 
     private func sentText(_ sent: Sent) -> String {

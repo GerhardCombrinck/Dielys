@@ -21,6 +21,7 @@ enum Theme {
     static let background = following(\.background)
     static let onBackground = following(\.onBackground)
     static let elevated = following(\.elevated)
+    static let logoBox = following(\.logoBox)
     static let field = following(\.field)
     static let error = following(\.error)
     static let border = following(\.border)

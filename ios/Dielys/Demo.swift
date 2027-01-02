@@ -98,6 +98,8 @@
                           {"userId":"demo-other","email":"someone@dielys.test","role":"member"}
                         ]}
                         """
+                } else if request.path == "/auth/magic/request" {
+                    answer = #"{"expiresIn":900,"requestId":"demo"}"#
                 } else if request.path == "/auth/password" {
                     answer = #"{"hasPassword":false}"#
                 } else {
