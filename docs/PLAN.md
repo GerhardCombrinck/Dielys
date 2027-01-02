@@ -172,8 +172,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
       add it to the Home Screen, sign in there with the code, and open it in flight mode. Open
       beyond that: a native iPhone app (the only way into the App Store) and notifications on an
       iPhone.
-- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, under way: everything but the
-      screens is written, and none of it has run on a phone. Swift and SwiftUI
+- [ ] **A native iPhone app** (ADR 0022) — decided on 2026-12-25, under way: the app and
+      its screens are written, and none of it has run on a phone. Swift and SwiftUI
       in `ios/`, built on GitHub's macOS runners because there is no Mac, reaching a phone
       through TestFlight. The order of work, each step useful without the next:
       1. **One source for colours and words** — built on 2026-12-25, released with web 0.5.39
@@ -231,17 +231,21 @@ Where Dielys is and what comes next. Short by design — the standard is in
          run; the server has never spoken to Apple; and how reliably a background push arrives
          on a real phone is unknown. The owner has settled on the background push all the same
          (2026-12-26), so ADR 0023's alternative is not planned.
-      5. **The placeholder app on a real iPhone** — next, before any screen, because it is
-         enough to try the keychain, the store, the sockets, background sync and push. Apple
-         accepted the enrolment as InVisionSoft (Pty) Ltd on 2026-12-25; the app's identifier
-         and its App Store Connect entry were made on 2026-12-27. The workflow that signs and
-         uploads it (`testflight-ios.yml`; "TestFlight" in `ios/AGENTS.md`) sent its first build,
-         0.1.0 (4.1), the same day, signed with push on. **Nobody has installed it yet.** Still
-         to do: a tester group, the list under "Not proven yet" on the phone, and the Apple push
-         key into `APNS_KEY_JSON` (README).
-      6. **The SwiftUI screens** — sign-in, lists, inside a list, sharing, settings. Needs a
-         Mac (the plan is to rent one for a few days). Then: the universal link for the emailed
-         sign-in link, and the App Store's privacy answers.
+      5. **The app in a simulator, then the screens** — the placeholder started in a simulator
+         (Appetize, in a browser) on 2027-01-02 with no crash. The owner then chose to build the
+         screens before putting it on a phone, without renting a Mac. Sign-in by email or
+         password, lists, items, sharing, the notifications choice, settings and help are
+         written, on the branch `ios-simulator-build`; `docs/PARITY.md` has each one, and
+         "Seeing the screens without a Mac" in `ios/AGENTS.md` says how to look at them.
+      6. **The app on a real iPhone, through TestFlight** — the signing and upload workflow works
+         (`testflight-ios.yml`; build 0.1.0 (4.1) on 2026-12-27, which still has the placeholder and
+         which nobody has installed). The first tester outside the team is a friend of the
+         owner's, invited as an external tester: that takes a build without
+         `testFlightInternalTestingOnly` and Apple's review of it. Before that: the Apple push key
+         into `APNS_KEY_JSON` (README). Then the list under "Not proven yet" on that phone.
+      7. **The App Store** — the privacy answers, whether the owner is a trader in the EU, the
+         description and pictures, and an account for Apple's reviewer. After the first release:
+         opening the app from an emailed sign-in link or invite.
 - [ ] **A logo that says "list", and a home page about live sync** — released on 2026-12-26 as web
       0.5.39 (on prod) and Android 0.5.35 (promoted to Play production by the owner the same
       day). The mark is now a D with three bulleted rows cut out of it, in the
