@@ -94,9 +94,8 @@ node scripts/apns-key.mjs /path/to/AuthKey_KEYID.p8 dev prod
 
 It signs in to both of Apple's services with the key first, and stores nothing if either
 refuses it. Keep the `.p8` somewhere safe or delete it and empty the recycle bin, as for the
-FCM key below. **No push has reached an iPhone yet**: the request the server composes is tested
-against a stub, and the first real push is the first proof (`apns.send.rejected` in
-`wrangler tail` names Apple's reason when it refuses one).
+FCM key below. Both deployments have had a key since 2027-01-02. When a push does not arrive,
+`apns.send.rejected` in `wrangler tail` names Apple's reason; no line means Apple took it.
 
 #### Rotating the FCM key
 

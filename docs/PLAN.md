@@ -207,8 +207,8 @@ Where Dielys is and what comes next. Short by design — the standard is in
          2026-12-25; both CI jobs passed, the macOS one included. Not tried: Swift 6.0, which
          `Package.swift` promises; only 6.4.
       4. **Everything under the screens** — built on 2026-12-26. The server half (Apple push,
-         migration 0017) is on prod with web 0.5.39 and does nothing until `APNS_KEY_JSON` is
-         set; no iPhone build has shipped. On its first run, the macOS CI job built the
+         migration 0017) is on prod with web 0.5.39, and Apple's push key with it since
+         2027-01-02; no iPhone build has shipped. On its first run, the macOS CI job built the
          hand-written Xcode project for the simulator.
          Done on the PC so that time on a rented Mac goes to screens:
          - The package gained the rest of the app: the sync run loop with backoff, the timer
@@ -242,8 +242,7 @@ Where Dielys is and what comes next. Short by design — the standard is in
          (`testflight-ios.yml`; build 0.1.0 (4.1) on 2026-12-27, which still has the placeholder and
          which nobody has installed). The first tester outside the team is a friend of the
          owner's, invited as an external tester: that takes a build without
-         `testFlightInternalTestingOnly` and Apple's review of it. Before that: the Apple push key
-         into `APNS_KEY_JSON` (README). Then the list under "Not proven yet" on that phone.
+         `testFlightInternalTestingOnly` and Apple's review of it. Then the list under "Not proven yet" on that phone.
       7. **The App Store** — the privacy answers, whether the owner is a trader in the EU, the
          description and pictures, and an account for Apple's reviewer. After the first release:
          opening the app from an emailed sign-in link or invite.
