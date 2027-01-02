@@ -63,8 +63,9 @@ One repo, two runtimes, one contract:
 
 - `ios/` — the iPhone app (ADR 0022): Swift and SwiftUI. Its logic, storage, networking and
   notifications are a Swift package, `ios/DielysCore`, tested on Linux and on a Mac. The app
-  around it (`ios/Dielys`, `ios/Dielys.xcodeproj`) is its
-  screens and little else; it has never run on a phone. See `ios/AGENTS.md`.
+  around it (`ios/Dielys`, `ios/Dielys.xcodeproj`) is its screens and little else. 1.0.0 was sent
+  to the App Store on 2027-01-02; nobody here has run it on a real iPhone. See `ios/AGENTS.md`,
+  which also says how to look at it on Run Cloud, as there is no Mac.
 
 The three clients are not at parity, and a change to one is not automatically owed to the
 others. [docs/PARITY.md](docs/PARITY.md) has a row for every feature and a column for each
@@ -203,3 +204,4 @@ spend a runner minute on per commit. Push when the change is complete and testab
   `server/migrations/AGENTS.md`, `web/AGENTS.md`.
 - `docs/play/README.md` — the Play Store listing, its data-safety answers and the review
   account.
+- `docs/appstore/README.md` — how to release an iPhone version, and the answers Apple has.

@@ -9,6 +9,8 @@ offline-tolerant, syncs over Cloudflare Durable Objects.
   in production since 2026-09-25
 - **Web:** [app.dielys.com](https://app.dielys.com), and the home page at
   [dielys.com](https://dielys.com)
+- **iPhone:** 1.0.0 was sent to Apple for review on 2027-01-02, and goes onto the App Store by
+  itself once approved
 
 <p>
   <img src="docs/screenshots/01-lists.png" alt="All lists, each with its own colour" width="200">
@@ -23,6 +25,8 @@ offline-tolerant, syncs over Cloudflare Durable Objects.
 - JDK 21, Android Studio (or command-line Gradle) for the Android client
 - A Cloudflare account (free plan) for deploying the server
 - `wrangler` CLI (installed via `npm ci` in `server/`)
+- Docker for the iPhone app's tests, and a [Run Cloud](https://run.cloud) account to see the app
+  itself. No Mac is needed ([ios/AGENTS.md](ios/AGENTS.md))
 
 A freshly-installed `gcloud` won't resolve in a shell (or an AI assistant's tool session) that
 was already open before the install — the installer updates PATH for new processes only. Open
@@ -250,6 +254,15 @@ npm run dev   # Vite, http://localhost:5173, pointed at the server above
 
 See `web/README.md` and `web/AGENTS.md` for more.
 
+**iPhone** (no Mac needed):
+
+```bash
+scripts/swift.sh test         # the logic, in Docker
+scripts/ios-cloud.sh build    # the app itself, on Run Cloud's Macs
+```
+
+See [ios/AGENTS.md](ios/AGENTS.md) for more.
+
 ### Project Layout
 
 | Path        | What                                                      |
@@ -258,7 +271,9 @@ See `web/README.md` and `web/AGENTS.md` for more.
 | `protocol/` | The wire contract — types and fixtures shared by both sides |
 | `android/`  | Kotlin + Compose + Room Android client                     |
 | `web/`      | React + Vite + TypeScript web client, local-first           |
-| `docs/`     | Coding standard, ADRs, sync and voice design, the plan, Play listing notes |
+| `ios/`      | Swift + SwiftUI iPhone app, and its logic as a Swift package |
+| `design/`   | The colours and words every client is generated from       |
+| `docs/`     | Coding standard, ADRs, sync and voice design, the plan, Play and App Store notes |
 | `scripts/`  | Verify, smoke and probe scripts, and account creation        |
 
 ### Running Tests
@@ -276,11 +291,23 @@ cd server && npm test        # Vitest in workerd
 cd protocol && npm test      # Vitest, Node
 cd web && npm test           # Vitest, Node
 cd android && ./gradlew testDebugUnitTest ktlintCheck detekt
+scripts/swift.sh test        # the iPhone app's logic, in Docker
 ```
 
 The Android leg needs a JDK 21 and an Android SDK; `scripts/verify.sh` finds them via
 `JAVA_HOME`/`ANDROID_HOME` or `~/.dielys-toolchain/`, and skips that leg with a warning if
 neither is present. See `scripts/AGENTS.md`.
+
+### Where to Try a Change
+
+| What changed | Try it | Talks to |
+|---|---|---|
+| Server | `npm run dev` in `server/`, then `scripts/smoke.sh` against dev after the merge | itself |
+| Web | `npm run dev` in `web/`, beside the local server | the local server |
+| Android | `./gradlew installDebug` on a USB phone | dev |
+| iPhone | Run Cloud, in a browser: [where to test what](ios/AGENTS.md#where-to-test-what) | dev, or made-up lists |
+| A push to Android | `scripts/push-probe.sh`, and a real phone | the server named |
+| A push to an iPhone | A real iPhone only. No simulator hands one to the app | `dielys.com` |
 
 ### Deploying
 
@@ -290,9 +317,9 @@ other out: tagging `web-v*` deploys `prod` (`dielys-prod`, gated on a required
 reviewer), and tagging `android-v*` builds a signed Android release APK
 attached to the GitHub Release.
 
-The iPhone app goes to TestFlight by hand: `gh workflow run testflight-ios.yml` builds `main`,
-signs it and uploads it for the team's own phones. See "TestFlight" in
-[ios/AGENTS.md](ios/AGENTS.md) for the key it needs.
+The iPhone app is released by hand: `gh workflow run testflight-ios.yml --ref main` builds `main`,
+signs it and uploads it to Apple, and App Store Connect does the rest. The steps are in
+[docs/appstore/README.md](docs/appstore/README.md#releasing-the-next-version).
 
 One Worker answers on two hosts in `prod` ([ADR 0018](docs/adr/0018-public-site-and-app-host.md)):
 `dielys.com` is the public site, the address every emailed link uses and the one the Android
@@ -307,8 +334,8 @@ Server: `wrangler rollback` from `server/`, or redeploy the previous `web-v*` ta
 `deploy-server.yml` workflow. Migrations are lazy per Durable Object and forward-only — rolling
 back code does not roll back schema (see [G1](docs/CODE_STANDARD.md#standard-g1)).
 
-Android: there is no live rollback for an installed APK; a fixed release must be shipped as a
-new version.
+Android and iPhone: there is no live rollback for an installed app; a fixed release must be
+shipped as a new version. On the iPhone that goes through Apple's review again.
 
 ### Authors
 

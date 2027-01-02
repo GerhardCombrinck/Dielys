@@ -26,6 +26,9 @@ setup checklist on the app's Dashboard).
 
 **All or some functionality is restricted** → **Add instructions**:
 
+This account is Google's only. Apple's reviewers have one of their own
+([docs/appstore/README.md](../appstore/README.md#app-review-information)).
+
 - **Name:** Review account
 - **Username / email:** the value of the prod `REVIEW_EMAIL` secret
 - **Password:** the value of the prod `REVIEW_CODE` secret (digits only, at least 12)

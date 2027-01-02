@@ -1,11 +1,12 @@
-# App Store Connect answers
+# The App Store: releasing, and the answers Apple has
 
-Ready-to-paste answers for the iPhone app's page, written against what version 1.0.0 does. The
-counterpart of [the Play answers](../play/README.md). When the app changes (a new SDK, a new
-kind of data, a new permission), update this file in the same change, then App Store Connect.
+How to release the next version, then the answers in App Store Connect, written against what
+version 1.0.0 does. The counterpart of [the Play answers](../play/README.md). When the app
+changes (a new SDK, a new kind of data, a new permission), update this file in the same change,
+then App Store Connect.
 
-The owner approved the store page's text and pictures on 2027-01-02. The text,
-the pictures and the version were entered in App Store Connect the same day; it has not been submitted.
+**1.0.0 (build 5.1) was submitted for review on 2027-01-02**, and goes public by itself once
+Apple approves it. Look in App Store Connect before assuming that it has.
 
 | | |
 |---|---|
@@ -18,13 +19,68 @@ the pictures and the version were entered in App Store Connect the same day; it 
 | Support and marketing URL | https://dielys.com (the support address is at the bottom of the page) |
 | Copyright | 2027 InVisionSoft (Pty) Ltd |
 
-## Only the owner can do these
+## Releasing the next version
 
-- The **EU trader status** (Business → Digital Services Act). It is a legal statement about the
-  company. Without an answer the app is not offered in the EU.
-- Confirm the **App Privacy** and **age rating** answers below: they are statements to Apple.
-- Make the review account, and put its address and password into **App Review Information**.
-- Press **Add for Review** and **Submit**, or say that it may be done.
+Most of the first release was setup that is done once (the table below). The next one is this:
+
+1. **Try it on Run Cloud**, and run `scripts/verify.sh` ([where to test
+   what](../../ios/AGENTS.md#where-to-test-what)).
+2. **Put the whole release in one pull request**: the change, the version, and this page if an
+   answer changed. `main` takes only an up-to-date branch, so a second open pull request has to
+   be rebased and checked again after the first is merged.
+   - Raise `MARKETING_VERSION` in `ios/Dielys.xcodeproj/project.pbxproj`, in **both** places.
+     Apple takes no more builds of a version it has approved. The build number looks after itself.
+   - A new kind of data, SDK or permission changes **App Privacy** below and
+     `server/public-static/privacy.html`.
+   - A changed table in `SQLiteStore` is now a migration, because phones have version 1
+     ([ios/AGENTS.md](../../ios/AGENTS.md#rules)).
+   - Redraw the pictures only if the screens in them changed.
+3. **Release the server and the privacy policy first, if they changed** (tag `web-v*`, which the
+   owner approves). The App Store app talks to `dielys.com`, and merging to `main` only reaches
+   dev.
+4. **Merge, then build and upload** (about seven minutes, then a wait while Apple processes it):
+
+   ```sh
+   gh workflow run testflight-ios.yml --ref main
+   ```
+
+5. **In App Store Connect**, the app's page: add a version with the same number, say what is new,
+   choose the build, save, then **Add for Review** and **Submit for Review**. The second is the
+   one that sends it. The text, pictures, price, countries, privacy answers and reviewer account
+   carry over. This step has not been done for an update yet: correct it here if it differs.
+6. **Wait for Apple's email.** Apple says up to 48 hours. To swap the build in the meantime the
+   version has to be removed from review first, and then submitted again.
+
+The owner gives the go-ahead to submit, and is the one who types any password.
+
+### What took time the first time
+
+| What happened | Now |
+|---|---|
+| A job waited 15 minutes for an Apple silicon Mac and was cancelled by GitHub | Every Mac job runs on `macos-26-intel`. If one is cancelled all the same, re-run that job alone: `gh run rerun <run> --failed` |
+| Signing failed with 401 after seven minutes, because a key id was saved wrong | `scripts/asc-key.mjs` checks the key in the first seconds of the run |
+| The first upload was marked for internal testers only, so it could not go to the App Store | `testFlightInternalTestingOnly` is out of `ios/Config/ExportOptions.plist`. Leave it out |
+| The pictures were drawn in a size Apple no longer asks for | `make-pictures.mjs` draws 1206 x 2622. Check the size named on the page before redrawing |
+| The version page would not save | It wants a contact phone number. It has one now |
+| It was not clear which account to give Apple | There is one made for this (see App Review Information) |
+| The privacy answers were saved but not public | They have a **Publish** button of their own |
+| The app was offered on Mac and Apple Vision Pro as well, where nobody has tried it | Both were switched off under Pricing and Availability. That does not disturb a review |
+| The store page cannot be in Afrikaans | App Store Connect does not offer the language |
+
+**From April 2027 Apple takes only builds made with Xcode 27 or later**, and the runner has 26.6.
+A release after that needs a newer runner image in the workflows first.
+
+## Set up once, by the owner
+
+All done on 2027-01-02. They are statements to Apple, so a change to one is the owner's to approve.
+
+- **EU trader status** (Business → Digital Services Act): trader. Without an answer the app is
+  not offered in the EU.
+- **Price and availability:** free, in 174 countries: all but mainland China, which asks for
+  papers of its own. New countries are added by themselves. iPhone only.
+- **Content rights:** No, the app shows nothing that belongs to somebody else.
+- **App Privacy**, published, and the **age rating**, which came out at 4+.
+- **Release:** automatic after approval.
 
 ## Store page
 
@@ -101,9 +157,16 @@ Already answered in the app (`ITSAppUsesNonExemptEncryption` in `ios/Config/Info
 
 ## App Review Information
 
-**Sign-in required:** yes, with an account made for Apple's reviewers that has a password. The owner
-made it and keeps its password; it is not the account Google's reviewers use, which signs in with a
-code. Keep it on a mailbox somebody reads, and do not delete it between reviews.
+**Sign-in required:** yes, with an account on prod made for Apple's reviewers with
+[`scripts/create-user.ts`](../../scripts/AGENTS.md#create-userts). Its address is on the version's page in
+App Store Connect, and not here because this repository is public. The owner keeps its password. Don't delete it between reviews. If Apple says it cannot sign in, a reviewer may have
+deleted the account, as the notes below allow: make it again.
+
+It is not the account Google's reviewers use. That one signs in with a fixed code
+([ADR 0008](../adr/0008-sign-in-code.md)), is never sent mail, and has no password.
+
+App Store Connect shows this password in plain text to anyone who opens the page, so it must be
+used for nothing else. Keep it out of screenshots.
 
 **Notes**
 

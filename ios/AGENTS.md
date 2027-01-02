@@ -8,7 +8,9 @@ The iPhone app ([ADR 0022](../docs/adr/0022-native-iphone-app.md)). Two things l
   (`Dielys/Screens/`). `Config/` holds what the build needs that is not Swift.
   The app icon is drawn by `node web/tools/make-icons.mjs`; don't edit the PNG.
 
-**Nothing here has run on a real phone.** See "Not proven yet" for what a simulator has shown.
+**Version 1.0.0 was sent to the App Store on 2027-01-02. Nobody here has run the app on a real
+iPhone.** See "Not proven yet" for what a simulator has shown. To release a version, follow
+[docs/appstore/README.md](../docs/appstore/README.md#releasing-the-next-version).
 
 ## Running it without a Mac
 
@@ -30,31 +32,102 @@ together, and raise `IMAGE_REVISION` in `scripts/swift.sh` so the local image is
 a macOS runner may have: do not use a language feature newer than 6.0 without raising it there.
 
 The app itself cannot be built without a Mac. The `ios-app` job in CI builds it for the
-simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phone.
+simulator on a macOS runner, unsigned. `testflight-ios.yml` builds it for a phone. All of them use
+`macos-26-intel`: GitHub is often out of Apple silicon Macs (`macos-latest`), and cancels a job that
+has waited 15 minutes for one.
 
-## Seeing the screens without a Mac
+## Where to test what
 
-`scripts/ios-cloud.sh` builds what is in `ios/`, committed or not, on Run Cloud's Macs in about
-80 seconds, and takes a picture of every screen in about two minutes. Building is free, a
-simulator is $0.02 a minute: run one at a time and close it. After `runcloud login`,
-`runcloud ios --help` has the rest; `accessibility-tree` lists what is on screen by its label,
-and `tap`, `type-text` and `gesture` use it.
+There is no Mac and no iPhone here. Use the first row that can answer the question:
 
-- **Screens start with made-up lists** (`Dielys/Demo.swift`) when a Debug build is given
-  `-demo <screen>`. Any preference can be set the same way: `-language af`, `-dark YES`.
-- **By hand, in a browser**: Appetize. `.github/workflows/simulator-ios.yml` builds the zip it
-  takes, on a push to the branch `ios-simulator-build`. The free plan is 30 minutes a month in
-  sessions of three, so go in with a list of what to try.
-- Without `-demo` a Debug build talks to the dev server.
+| To check | Use | Costs |
+|---|---|---|
+| A rule, sync, storage, wording in code | `scripts/swift.sh test`, or `scripts/verify.sh ios` | nothing |
+| That the app compiles | `scripts/ios-cloud.sh build` | nothing, about 80 seconds |
+| How a screen looks, in both languages, light and dark | `scripts/ios-cloud.sh screens` | about 4 cents |
+| Tapping, dragging, typing, the permission question, a notification | A Run Cloud simulator with `-demo` | $0.02 a minute |
+| Real sign-in, and live sync with Android and web | A Run Cloud simulator without `-demo` | $0.02 a minute |
+| A push arriving in the background, the background refresh, speed, battery | A real iPhone. Nothing else can | |
 
-## TestFlight
+## Run Cloud
 
-`.github/workflows/testflight-ios.yml` builds the app on a macOS runner, signs it and uploads
-it, in about eight minutes. Its first upload was 0.1.0 (4.1) on 2026-12-27; nobody has
-installed it yet. It is started by hand and runs on `main` only:
+The everyday way to see the app, set up on 2027-01-02. `scripts/ios-cloud.sh` builds what is in
+`ios/`, committed or not, on Run Cloud's Macs:
 
 ```sh
-gh workflow run testflight-ios.yml
+npm install -g runcloud && runcloud login     # once per machine
+scripts/ios-cloud.sh build                    # prints the build's id
+scripts/ios-cloud.sh screens <id> <folder>    # every screen, in about two minutes
+runcloud credits                              # what is left; the whole first day cost $0.83
+```
+
+**One simulator at a time, and always close it**: it is billed while it is open. Give every one
+both time limits, so that a forgotten one closes itself. `runcloud ios list` should be empty when
+you are done. To try something by hand:
+
+```sh
+runcloud ios create --install-asset <id> --platform-version 26.5 --device-name "iPhone 17e" \
+  --display-name "what it is for" --inactivity-timeout 2m --hard-timeout 10m --json
+runcloud ios launch-app <session> za.co.dielys --terminate-running --arg=-demo --arg=list
+runcloud ios accessibility-tree <session>     # what is on screen, by label, with positions
+runcloud ios tap <session> 0.5 0.9
+runcloud ios screenshot <session> -o look.png
+runcloud ios delete <session>
+```
+
+The owner can watch and tap it at https://run.cloud/dashboard/simulators (Open, on its row).
+
+**Made-up lists** (`Dielys/Demo.swift`, Debug builds only), so that no account is needed:
+
+| Argument | What it does |
+|---|---|
+| `-demo signin`, `lists`, `list`, `archived`, `settings` or `help` | Opens on that screen |
+| `-demo news` | Rehearses a push: leave the app, and three seconds later somebody has added an item to Groceries |
+| `-dark YES` | Dark mode |
+| `-language af` | Afrikaans |
+| `-signInMethod password`, `-archivedOpen YES`, `-openDone '(groceries)'` | That tab or fold open |
+| `-store YES` | Tidy titles, for the App Store pictures |
+
+**With a real account.** A Debug build talks to the dev server. For `dielys.com` the build must be
+a Release one; Run Cloud refuses a server address given as a build setting:
+
+```sh
+runcloud xcode build ios --project Dielys.xcodeproj --scheme Dielys --sdk iphonesimulator \
+  --configuration Release --until installable --idempotency-key "dielys-$(date +%s)" --json
+```
+
+The owner types their own address and code, and nobody takes pictures of the screen while they
+are signed in. Give that simulator a longer idle limit (10 minutes), or it closes while they wait
+for the email.
+
+What is odd about it:
+
+- The devices are iPhone 17e, iPad (A16) and iPhone Duo. iPhone 17e runs iOS 26.5 only, although
+  27.2 is offered.
+- `runcloud ios appearance` answers ok and changes nothing. Use `-dark YES`.
+- `tap`, `swipe` and `gesture` take positions from 0 to 1; `accessibility-tree` gives points. On
+  an iPhone 17e divide by 390 and 844.
+- The last step of a `gesture` must have `"delayMs": 0`. To drag a row, hold for 900 ms before
+  the first move.
+- `type-text` turns `@` into `2`. Use `press-key <session> 2 --shift`.
+- A choice made in the demo is kept on that simulator, and so is the page the phone's Settings
+  were last on. Start a new one before believing either.
+- A silent push never reaches the app (see "Not proven yet"). `runcloud ios push` is no way round.
+
+**If Run Cloud is not available:** Appetize, by hand in a browser.
+`.github/workflows/simulator-ios.yml` builds the zip it takes, on a push to the branch
+`ios-simulator-build`. The free plan is 30 minutes a month in sessions of three, so go in with a
+list of what to try.
+
+## Uploading to Apple
+
+`.github/workflows/testflight-ios.yml` builds the app on a macOS runner, signs it and uploads
+it, in about seven minutes. The same upload serves TestFlight and the App Store; the App Store
+is what is used ([how to release a version](../docs/appstore/README.md#releasing-the-next-version)).
+1.0.0 (5.1) went up on 2027-01-02. It is started by hand and runs on `main` only:
+
+```sh
+gh workflow run testflight-ios.yml --ref main
 ```
 
 What it needs, all of it Gerhard's to make and none of it in the repository:
@@ -165,8 +238,9 @@ because a tapped notification opens a list too. Choices that belong to the phone
 - **The session is in the keychain, and nowhere else** (D4): not a file, not the preferences,
   not a log. The device id is there too, and outlives a sign-out.
 - **The database schema has a version** (`SQLiteStore.schemaVersion`, kept in SQLite's
-  `user_version`). No build has shipped, so it is still 1 and tables have been added to it in
-  place. After the first TestFlight build, a change to it is a migration with a test.
+  `user_version`). Version 1 is in 1.0.0, the build sent to the App Store, so it is fixed: never
+  edit its tables in place. A change is version 2, as a migration with a test. `migrate()` has
+  only ever made version 1, so the first change has to teach it to go from one to the next.
 
 ## Tests
 
@@ -239,4 +313,3 @@ Each of these is written and has not been seen to work where it will have to:
   which exists. Signing in by the emailed code works; an invite is accepted on the website.
 - **The background sync setting** (ADR 0010). Nothing on the iPhone acts on it, so Settings does
   not show it.
-- **The App Store.** Builds reach TestFlight and stop there (see "TestFlight").
