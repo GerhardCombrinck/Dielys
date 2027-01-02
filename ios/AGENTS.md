@@ -209,22 +209,23 @@ one copy. They need the whole repository checked out, not the package alone.
 
 **What has been seen to work**, on a simulator (Run Cloud, iOS 26.5) on 2027-01-02: the owner
 signed in to production by emailed code, and adding, starring, deleting and archiving showed
-at once on the iPhone, Android and web. So `URLSessionSocket` connects there; on Linux it
-cannot ("WebSockets not supported by libcurl").
+at once on the iPhone, Android and web; they were still signed in after closing the app and
+opening it again. So `URLSessionSocket` connects there; on Linux it cannot ("WebSockets not
+supported by libcurl"). With made-up lists (`-demo news`) the app asked to show notifications,
+and a wake handed to `AppDelegate` synced and showed one.
 
 Each of these is written and has not been seen to work where it will have to:
 
-- **`KeychainTokenStore` and the database after the app is closed and opened again.** Staying
-  signed in has not been tried.
-- **`SystemNotificationPoster`.** Nothing has shown a notification.
 - **`Dielys.xcodeproj`.** Written by hand, in the format Xcode 16 writes (folders that follow
   the disk, a local package). `xcodebuild` on CI's macOS runner builds it for the simulator
   (the `ios-app` job), and `testflight-ios.yml` signs it. Nobody has opened it in Xcode itself.
   If Xcode will not open it, make a new project there with the same settings and add the
   `DielysCore` package from disk; the Swift under `Dielys/` does not depend on the project file.
-- **`AppDelegate` and `AppModel`.** Background push, the background refresh task and the
-  hand-off of the push token have never run. On the simulator a push can be sent with
-  `runcloud ios push`; a real one needs a phone and the Apple key.
+- **`AppDelegate` and `AppModel`.** The system has never handed them a push or a background
+  refresh. A simulator on Run Cloud does get a real push token, from Apple's sandbox, so a push
+  the server sends can be tried there. `runcloud ios push` (and
+  `simctl push`) cannot stand in for a wake: it accepts one and delivers an old-style background
+  fetch in its place, which this app does not use.
 - **A real push.** The server's `push/apns.ts` has never spoken to Apple. Its request is
   tested against a stub, and the first real one needs `APNS_KEY_JSON` set (README).
 - **How reliable a background push is** on real phones. Nobody has measured it. The owner has

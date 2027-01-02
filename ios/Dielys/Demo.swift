@@ -1,10 +1,12 @@
 // Made-up lists for looking at the screens: no account, no server, nothing
 // kept. Debug builds only. Started with `-demo <screen>`, where the screen is
 // `signin`, `lists`, `list`, `archived`, `settings` or `help`.
-// `scripts/ios-cloud.sh` uses it to take a picture of each.
+// `scripts/ios-cloud.sh` uses it to take a picture of each. `news` rehearses a
+// push: leave the app, and somebody else has added an item to Groceries.
 #if DEBUG
     import DielysCore
     import Foundation
+    import UIKit
 
     enum Demo {
         static let screen = UserDefaults.standard.string(forKey: "demo")
@@ -16,9 +18,12 @@
 
         static var isOn: Bool { screen != nil }
 
+        /// What a wake push carries (protocol `WakePush`).
+        static let push = ["type": "sync", "listId": "groceries", "seq": "2"]
+
         static var path: [Route] {
             switch screen {
-            case "list": [.list("groceries")]
+            case "list", "news": [.list("groceries")]
             case "archived": [.list("camping")]
             case "settings": [.settings]
             case "help": [.help]
@@ -76,6 +81,34 @@
             }
         }
 
+        /// The server's side of `news`: every list as it was, and Groceries one
+        /// change further.
+        private static func memberships() throws -> Data {
+            try JSONEncoder().encode(
+                MembershipsResponse(
+                    memberships: data.lists.map {
+                        Membership(
+                            listId: $0.id, role: $0.role ?? .owner, position: $0.position,
+                            memberCount: $0.memberCount, maxSeq: $0.id == "groceries" ? 2 : 1,
+                            notify: $0.notify)
+                    }))
+        }
+
+        private static func changes() throws -> Data {
+            let item = TaskItem(
+                id: "groceries-news", listId: "groceries", title: "Dog food", done: false,
+                starred: false, position: "Zz", deletedAt: nil, updatedAt: then)
+            return try JSONEncoder().encode(
+                CatchUpResponse(
+                    listId: "groceries", since: 1,
+                    changes: [
+                        ChangeEnvelope(
+                            seq: 2, listId: "groceries", idempotencyKey: "demo-news",
+                            deviceId: "demo-other-phone", serverTimestamp: then,
+                            authorUserId: "demo-other", entity: .task(item))
+                    ], maxSeq: 2, truncated: false))
+        }
+
         struct Session: TokenStore {
             func load() -> AuthTokens? {
                 screen == "signin"
@@ -91,6 +124,13 @@
         struct Server: HTTPTransport {
             func send(_ request: HTTPRequest) async throws -> HTTPResponse {
                 let answer: String
+                if screen == "news", await UIApplication.shared.applicationState == .background {
+                    if request.path == "/auth/memberships" {
+                        return HTTPResponse(status: 200, body: try memberships())
+                    } else if request.path.hasPrefix("/lists/groceries/changes") {
+                        return HTTPResponse(status: 200, body: try changes())
+                    }
+                }
                 if request.path.hasSuffix("/members") {
                     answer = """
                         {"members":[
@@ -100,6 +140,8 @@
                         """
                 } else if request.path == "/auth/magic/request" {
                     answer = #"{"expiresIn":900,"requestId":"demo"}"#
+                } else if request.path == "/auth/memberships/notify" {
+                    answer = "{}"
                 } else if request.path == "/auth/password" {
                     answer = #"{"hasPassword":false}"#
                 } else {

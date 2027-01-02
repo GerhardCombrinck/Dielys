@@ -69,6 +69,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return await model.wake() ? .newData : .noData
     }
 
+    #if DEBUG
+        /// A simulator cannot hand over a silent push: `simctl push` turns it into
+        /// an old-style background fetch. So `-demo news` does the handing over,
+        /// a few seconds after the app has left the screen.
+        func rehearsePush() {
+            let application = UIApplication.shared
+            let time = application.beginBackgroundTask()
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                _ = await self.application(application, didReceiveRemoteNotification: Demo.push)
+                application.endBackgroundTask(time)
+            }
+        }
+    #endif
+
     // MARK: - The system's own schedule
 
     /// Asks to be woken some time after the app leaves the screen: the floor

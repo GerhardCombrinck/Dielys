@@ -26,8 +26,14 @@ public enum PushEnvironment {
 
     /// For the running app.
     public static func current(bundle: Bundle = .main) -> ApnsEnvironment {
-        let profile = bundle.url(forResource: "embedded", withExtension: "mobileprovision")
-            .flatMap { try? Data(contentsOf: $0) }
-        return detect(provisioningProfile: profile)
+        #if targetEnvironment(simulator)
+            // It has no profile, like an App Store build, and only ever gets a
+            // token from the sandbox.
+            return .sandbox
+        #else
+            let profile = bundle.url(forResource: "embedded", withExtension: "mobileprovision")
+                .flatMap { try? Data(contentsOf: $0) }
+            return detect(provisioningProfile: profile)
+        #endif
     }
 }
