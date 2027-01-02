@@ -221,13 +221,15 @@ Each of these is written and has not been seen to work where it will have to:
   (the `ios-app` job), and `testflight-ios.yml` signs it. Nobody has opened it in Xcode itself.
   If Xcode will not open it, make a new project there with the same settings and add the
   `DielysCore` package from disk; the Swift under `Dielys/` does not depend on the project file.
-- **`AppDelegate` and `AppModel`.** The system has never handed them a push or a background
-  refresh. A simulator on Run Cloud does get a real push token, from Apple's sandbox, so a push
-  the server sends can be tried there. `runcloud ios push` (and
-  `simctl push`) cannot stand in for a wake: it accepts one and delivers an old-style background
-  fetch in its place, which this app does not use.
-- **A real push.** The server's `push/apns.ts` has never spoken to Apple. Its request is
-  tested against a stub, and the first real one needs `APNS_KEY_JSON` set (README).
+- **iOS handing a wake to the app.** Everything on either side of it has been seen: on
+  2027-01-02 a tick on another account's phone went from the live server through Apple's sandbox
+  to a simulator, and `-demo news` shows what the app does with a wake. Between the two, a
+  simulator logs "Content-available push notifications are only supported on-device" and drops
+  it. `runcloud ios push` (`simctl push`) is no way round: it delivers an old-style background
+  fetch, which this app does not use. It takes a real iPhone.
+- **The background refresh task.** The system has never run it.
+- **Apple's production push service**, which TestFlight and the App Store use. It accepts the
+  key; no push has gone through it.
 - **How reliable a background push is** on real phones. Nobody has measured it. The owner has
   settled on the background push all the same, so ADR 0023's alternative is not planned.
 
