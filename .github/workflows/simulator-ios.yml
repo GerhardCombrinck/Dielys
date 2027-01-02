@@ -1,0 +1,53 @@
+name: Simulator iOS
+# The app built for an iPhone simulator, kept as a download. It is for trying
+# the app by hand in a browser (Appetize), because nobody here has a Mac.
+# A phone cannot install it; testflight-ios.yml makes the one a phone can.
+#
+# A Debug build, so it talks to the dev server and never to real accounts.
+on:
+  workflow_dispatch:
+  push: { branches: [ios-simulator-build] }
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    # Intel for the same reason as testflight-ios.yml.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+
+      # Signed with no identity ("-"), which takes no certificate. CI's ios-app
+      # job does not sign at all, and the keychain refuses an app like that:
+      # nobody would stay signed in. Both processors, because Appetize
+      # recommends arm64 and the runner itself is Intel.
+      - name: Build
+        run: >
+          xcodebuild build
+          -project ios/Dielys.xcodeproj
+          -scheme Dielys
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build
+          ONLY_ACTIVE_ARCH=NO
+          CODE_SIGN_IDENTITY=-
+
+      - name: Check and pack
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          lipo Dielys.app/Dielys -verify_arch arm64 x86_64
+          codesign --verify --deep --strict Dielys.app
+          url=$(/usr/libexec/PlistBuddy -c 'Print :DielysAPIBaseURL' Dielys.app/Info.plist)
+          echo "Talks to $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          # ditto, not zip -r: it keeps the bundle's links and permissions.
+          ditto -c -k --keepParent Dielys.app "$GITHUB_WORKSPACE/Dielys-simulator.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dielys-simulator
+          path: Dielys-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
